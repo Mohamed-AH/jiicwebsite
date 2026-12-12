@@ -14,7 +14,7 @@
     "check": "astro check",
     "icons": "node --experimental-strip-types scripts/make-icons.mjs",
     "deploy": "astro build && cf deploy --prebuilt",
-    "test": "node --test --experimental-strip-types --no-warnings=ExperimentalWarning tests/"
+    "test": "node --test --experimental-strip-types --no-warnings=ExperimentalWarning tests/*.test.ts"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
