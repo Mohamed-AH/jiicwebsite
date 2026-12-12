@@ -1,6 +1,6 @@
 /**
  * Three.js hero accent: a roshan screen of instanced eight-point-star tiles with a
- * warm lamp moving slowly behind it, so light falls through the gaps.
+ * dim lamp drifting very slowly behind it, so a little light falls through the gaps.
  * One InstancedMesh (one draw call) plus a glow plane. Capped at 30 fps, paused when
  * off-screen or hidden, and it removes itself if the first frames run slow.
  */
@@ -56,8 +56,8 @@ export function start(host: HTMLElement): () => void {
       void main(){
         vec2 d = vUv - uCenter; d.x *= uAspect;
         float r = length(d);
-        float core = smoothstep(0.55, 0.0, r);
-        float halo = smoothstep(1.2, 0.1, r) * 0.35;
+        float core = smoothstep(0.45, 0.0, r) * 0.55;
+        float halo = smoothstep(1.0, 0.1, r) * 0.18;
         vec3 brass = vec3(0.95, 0.80, 0.45);
         vec3 deep = vec3(0.043, 0.239, 0.18);
         vec3 col = mix(deep, brass, core * core * 0.95 + halo * 0.3);
@@ -82,7 +82,7 @@ export function start(host: HTMLElement): () => void {
   scene.add(tiles);
 
   scene.add(new AmbientLight("#2f6b55", 0.7));
-  const key = new PointLight("#f1cf7a", 26, 18, 1.6);
+  const key = new PointLight("#f1cf7a", 14, 18, 1.6);
   key.position.set(3, 1, 3.2);
   scene.add(key);
   const rim = new DirectionalLight("#c9a24b", 0.5);
@@ -137,11 +137,11 @@ export function start(host: HTMLElement): () => void {
     last = now;
     const t = (now - t0) / 1000;
     // slow lamp drift, nudged by pointer or tilt
-    target.set(2.6 + Math.sin(t * 0.21) * 2.2 + pointer.x * 1.4, 0.8 + Math.cos(t * 0.17) * 1.3 + pointer.y * 1.0, 3.2);
+    target.set(2.6 + Math.sin(t * 0.08) * 1.2 + pointer.x * 0.6, 0.8 + Math.cos(t * 0.06) * 0.7 + pointer.y * 0.4, 3.2);
     key.position.lerp(target, 0.06);
     glowMat.uniforms.uCenter.value.set(0.5 + key.position.x / 22, 0.5 + key.position.y / 13);
     glowMat.uniforms.uDim.value += (dim - glowMat.uniforms.uDim.value) * 0.1;
-    key.intensity = 26 * (0.75 + 0.25 * dim) * (0.94 + Math.sin(t * 2.1) * 0.03 + Math.sin(t * 5.3) * 0.02);
+    key.intensity = 14 * (0.75 + 0.25 * dim);
     tiles.rotation.y = 0.14 + pointer.x * 0.05;
     tiles.rotation.x = -0.08 + pointer.y * 0.04;
     renderer.render(scene, camera);
