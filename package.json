@@ -13,7 +13,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "icons": "node --experimental-strip-types scripts/make-icons.mjs",
-    "deploy": "astro build && cf deploy --prebuilt"
+    "deploy": "astro build && cf deploy --prebuilt",
+    "test": "node --test --experimental-strip-types --no-warnings=ExperimentalWarning tests/"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
@@ -23,7 +24,9 @@
     "@fontsource/manjari": "^5.3.1",
     "@fontsource/reem-kufi": "^5.3.1",
     "@fontsource/young-serif": "^5.3.1",
+    "@mozilla/readability": "^0.6.0",
     "astro": "^7.5.1",
+    "linkedom": "^0.18.15",
     "three": "^0.187.0"
   },
   "devDependencies": {

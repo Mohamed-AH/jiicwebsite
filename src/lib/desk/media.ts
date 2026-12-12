@@ -78,3 +78,28 @@ export async function deleteMedia(key: string | null | undefined): Promise<void>
   if (!key || /^https?:|^\//.test(key)) return;
   try { await bucket().delete(key); } catch {}
 }
+
+const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
+
+/** Copies a picture from another site into the media bucket. Returns its key, or null if it isn't a usable picture. */
+export async function copyRemoteImage(src: string, prefix: string, name: string): Promise<Stored | null> {
+  let res: Response;
+  try {
+    res = await fetch(src, { signal: AbortSignal.timeout(10000), headers: { accept: "image/*" }, redirect: "follow" });
+  } catch { return null; }
+  if (!res.ok) return null;
+  const type = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+  const ext = EXT[type];
+  if (!ext) return null;
+  const len = Number(res.headers.get("content-length") ?? 0);
+  if (len > MAX_UPLOAD) return null;
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (bytes.byteLength > MAX_UPLOAD) return null;
+  const size = imageSize(bytes);
+  if (!size || size.width < 120 || size.height < 80) return null; // tracking pixels and icons
+  const year = new Date().getUTCFullYear();
+  const base = name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "image";
+  const key = `${prefix}/${year}/${crypto.randomUUID().slice(0, 8)}-${base}.${ext}`;
+  await bucket().put(key, bytes, { httpMetadata: { contentType: type, cacheControl: "public, max-age=31536000, immutable" } });
+  return { key, width: size.width, height: size.height };
+}
