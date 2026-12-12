@@ -9,7 +9,7 @@ const H = `h${headingLevel}` as "h2" | "h3";
 const name = label ?? DAY_NAMES[day.weekday];
 const ics = (id: number) => `/classes/${id}.ics`;
 ---
-<section class:list={["day", { today: day.isToday, past: day.isPast, compact }]} aria-label={`${name}, ${formatShort(day.date + "T12:00:00Z")}`}>
+<section class:list={["day", { today: day.isToday, past: day.isPast, friday: day.weekday === 5, compact }]} aria-label={`${name}, ${formatShort(day.date + "T12:00:00Z")}`}>
   <header class="day-head">
     <H class="day-name">{name}</H>
     <span class="day-date">{formatShort(day.date + "T12:00:00Z")}</span>
@@ -46,21 +46,15 @@ const ics = (id: number) => `/classes/${id}.ics`;
   )}
 </section>
 <style>
-  .day { background: var(--bg-raised); border-radius: var(--radius); padding: var(--space-s); position: relative; }
-  .day.today {
-    background:
-      radial-gradient(90% 70% at 0% 0%, color-mix(in oklab, var(--brass) 28%, transparent), transparent 70%),
-      var(--bg-raised);
-    outline: 1.5px solid color-mix(in oklab, var(--brass) 80%, transparent);
-  }
+  .day { padding: var(--space-s) 0; position: relative; border-block-start: 1px solid var(--rule-strong); }
+  .day.today { border-block-start: 3px solid var(--laterite); }
   .day.past { opacity: 0.62; }
-  .day-head { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; padding-block-end: 0.5rem; border-block-end: 1px dashed var(--rule-strong); }
+  .day-head { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; padding-block-end: 0.5rem; }
   .day-name { font-size: var(--step-1); }
   .day-date { font-size: var(--step--1); color: var(--fg-muted); }
   .today-badge {
     margin-inline-start: auto; font-size: var(--step--2); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-    background: var(--laterite); color: #fff8ee; padding: 0.2rem 0.55rem; border-radius: 2px;
-    animation: lamp 2.8s var(--ease-lamp) infinite;
+    color: var(--laterite);
   }
   .rows { padding: 0; margin: 0; }
   .row {

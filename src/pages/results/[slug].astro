@@ -135,7 +135,7 @@ const tsKey = turnstileSiteKey();
   </section>
 </Base>
 <style>
-  .lookup, .result, .rolls-box { display: grid; gap: var(--space-s); background: var(--bg-raised); padding: var(--space-m); border-radius: var(--radius); border-block-start: 3px solid var(--brass); }
+  .lookup, .result, .rolls-box { display: grid; gap: var(--space-s); padding: var(--space-m); border: 1px solid var(--rule); border-radius: var(--radius); }
   h2 { font-size: var(--step-2); }
   .field { display: grid; gap: 0.35rem; }
   label { font-weight: 700; font-size: var(--step--1); }
@@ -144,7 +144,7 @@ const tsKey = turnstileSiteKey();
   .lookup .btn { justify-self: start; }
   .msg { color: var(--accent); font-weight: 700; }
   .facts { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-  .facts div { background: var(--bg); border-radius: var(--radius); padding: 0.5rem 0.85rem; border-inline-start: 3px solid var(--brass); }
+  .facts div { padding: 0.25rem 0; }
   .facts dt { font-size: var(--step--2); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-muted); }
   .facts dd { margin: 0; font-weight: 700; font-size: var(--step-1); font-variant-numeric: tabular-nums; }
   .marks { border-collapse: collapse; inline-size: 100%; }

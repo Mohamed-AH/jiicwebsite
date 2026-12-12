@@ -24,6 +24,7 @@ const progs = (await getCollection("programmes")).sort((a, b) => a.data.order - 
   </section>
 </Base>
 <style>
-  .prog-grid { display: grid; gap: var(--space-s); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+  .prog-grid { display: grid; gap: 0 var(--space-l); }
+  @media (min-width: 760px) { .prog-grid { grid-template-columns: 1fr 1fr; } }
   .apply-line { margin-block-start: var(--space-m); color: var(--fg-muted); }
 </style>

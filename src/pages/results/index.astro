@@ -54,7 +54,7 @@ const href = (e: Exam) => (e.mode === "pdf" ? mediaUrl(e.pdf_key) : e.mode === "
 </Base>
 <style>
   .exams { padding: 0; display: grid; gap: var(--space-s); }
-  .exam { position: relative; display: grid; gap: 0.2rem; padding: var(--space-m) 3.5rem var(--space-m) var(--space-s); background: var(--bg-raised); border-radius: var(--radius); border-inline-start: 4px solid var(--brass); color: var(--fg); text-decoration: none; }
+  .exam { position: relative; display: grid; gap: 0.2rem; padding: var(--space-m) 3.5rem var(--space-m) var(--space-s); border-block-end: 1px solid var(--rule); color: var(--fg); text-decoration: none; }
   .exam:hover { border-inline-start-color: var(--accent); }
   .exam:hover .ex-title { color: var(--accent); }
   .ex-title { font-family: var(--font-display); font-size: var(--step-1); font-weight: 700; }

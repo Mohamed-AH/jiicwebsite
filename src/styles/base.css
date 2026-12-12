@@ -13,10 +13,6 @@ html {
 body {
   min-block-size: 100dvh;
   background-color: var(--bg);
-  background-image:
-    radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--bg) 100%, white 22%) 0%, transparent 60%),
-    radial-gradient(90% 60% at 100% 100%, color-mix(in oklab, var(--bg-raised) 70%, transparent) 0%, transparent 70%);
-  background-attachment: fixed;
   color: var(--fg);
   font-family: var(--font-body);
   font-size: var(--step-0);

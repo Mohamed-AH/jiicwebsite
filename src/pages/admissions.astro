@@ -200,7 +200,7 @@ const err = (k: string) => (errors[k] ? `${k}-err` : undefined);
 <style>
   .sub-h { font-size: var(--step-2); margin-block-end: var(--space-s); }
   .notices { display: grid; gap: var(--space-s); grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); padding: 0; }
-  .adm-form { display: grid; gap: var(--space-m); background: var(--bg-raised); padding: var(--space-m); border-radius: var(--radius); border-block-start: 3px solid var(--laterite, var(--accent)); }
+  .adm-form { display: grid; gap: var(--space-m); padding: var(--space-m); border: 1px solid var(--rule); border-radius: var(--radius); }
   .adm-form h2 { font-size: var(--step-2); }
   fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-s); }
   legend { font-family: var(--font-display); font-size: var(--step-1); font-weight: 700; margin-block-end: 0.5rem; padding: 0; }
@@ -220,5 +220,5 @@ const err = (k: string) => (errors[k] ? `${k}-err` : undefined);
   .hp { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
   .privacy { font-size: var(--step--1); }
   .adm-form .btn { justify-self: start; }
-  .done { display: grid; gap: var(--space-s); background: var(--bg-raised); padding: var(--space-m); border-radius: var(--radius); border-block-start: 3px solid var(--brass); }
+  .done { display: grid; gap: var(--space-s); padding: var(--space-m); border: 1px solid var(--rule); border-radius: var(--radius); }
 </style>

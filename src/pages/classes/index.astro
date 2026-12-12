@@ -33,7 +33,7 @@ const total = week.reduce((n, d) => n + d.items.length, 0);
     {total === 0 ? (
       <p class="empty-note">The timetable for this week hasn't been published yet. Call the office on <a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a> for class times.</p>
     ) : (
-      <div class="week-grid">
+      <div class="timetable">
         {week.map((d) => <DayClasses day={d} headingLevel={2} />)}
       </div>
     )}
@@ -41,8 +41,28 @@ const total = week.reduce((n, d) => n + d.items.length, 0);
   </section>
 </Base>
 <style>
-  .week-switch { margin-block-start: var(--space-s); }
-  .week-grid { display: grid; gap: var(--space-s); grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+  .week-switch { margin-block-start: 0.5rem; --cluster-space: 0; }
+  .week-switch .btn { min-block-size: 36px; padding: 0.4em 0.9em; border-radius: 0; box-shadow: none; }
+  .week-switch .btn:first-child { border-start-start-radius: var(--radius); border-end-start-radius: var(--radius); }
+  .week-switch .btn:last-child { border-start-end-radius: var(--radius); border-end-end-radius: var(--radius); }
+  .timetable { border-block-end: 1px solid var(--rule-strong); }
+  .timetable :global(.day.friday) { background: var(--green-900); color: var(--on-green); --fg: var(--on-green); --fg-muted: var(--on-green-muted); --accent: var(--brass-200); --rule: color-mix(in oklab, var(--brass) 35%, transparent); --rule-strong: var(--brass); padding-inline: var(--space-s); }
+  .timetable :global(.day.friday .day-name) { color: var(--on-green); }
+  .timetable :global(.day.friday .mini) { color: var(--on-green); }
+  @media (min-width: 760px) {
+    .timetable :global(.day) { display: grid; grid-template-columns: 11rem 1fr; gap: var(--space-m); align-items: start; }
+    .timetable :global(.day-head) { flex-direction: column; align-items: start; gap: 0.1rem; padding-block-start: 0.6rem; }
+    .timetable :global(.today-badge) { margin-inline-start: 0; }
+  }
+  @media print {
+    :global(.site-header), :global(.site-footer), :global(.mobile-dock), :global(.demo-banner), .week-switch, .note, :global(.crumbs) { display: none !important; }
+    :global(.page-head) { background: none; padding: 0 0 0.5rem; }
+    :global(body) { font-size: 10pt; padding: 0; }
+    .timetable :global(.day) { break-inside: avoid; padding-block: 0.3rem; grid-template-columns: 7rem 1fr; display: grid; }
+    .timetable :global(.day.friday) { background: none; color: #000; --fg: #000; --fg-muted: #333; --accent: #000; border-block-start: 2px solid #000; }
+    .timetable :global(.actions) { display: none; }
+    .timetable :global(.row) { padding-block: 0.15rem; }
+  }
   .note { margin-block-start: var(--space-m); display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
   .empty-note { color: var(--fg-muted); }
 </style>

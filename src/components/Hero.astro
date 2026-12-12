@@ -19,7 +19,7 @@ const words = ["Jeddah", "Indian", "Islahi", "Center"];
       <span class="almanac-ar" lang="ar" dir="rtl" aria-hidden="true">{formatHijriAr(now)}</span>
     </p>
     <h1 id="hero-title" class="hero-title">
-      {words.map((w, i) => <span class="w" style={`--i:${i}`}>{w}</span>)}
+      {words.map((w) => <span class="w">{w}</span>)}
     </h1>
     <p class="hero-ml" lang="ml">{site.nameMl}</p>
     <p class="hero-lede">
@@ -54,11 +54,9 @@ const words = ["Jeddah", "Indian", "Islahi", "Center"];
 <style>
   .hero {
     position: relative; isolation: isolate; overflow: hidden;
-    min-block-size: min(88svh, 46rem);
+    min-block-size: min(60svh, 32rem);
     display: grid; align-items: end;
-    background:
-      radial-gradient(70% 90% at 70% 35%, color-mix(in oklab, var(--green-700) 70%, transparent), transparent 70%),
-      var(--green-900);
+    background: var(--green-900);
   }
   .hero-art { position: absolute; inset: 0; z-index: -2; }
   .hero-art :global(.lattice-art) { position: absolute; inset: 0; transition: opacity 900ms var(--ease-out); }
@@ -71,40 +69,37 @@ const words = ["Jeddah", "Indian", "Islahi", "Center"];
       linear-gradient(90deg, color-mix(in oklab, var(--green-950) 88%, transparent) 0%, color-mix(in oklab, var(--green-950) 55%, transparent) 45%, transparent 75%),
       linear-gradient(0deg, color-mix(in oklab, var(--green-950) 80%, transparent) 0%, transparent 45%);
   }
-  .hero-inner { padding-block: clamp(6rem, 16vh, 10rem) clamp(2.5rem, 6vh, 4.5rem); max-inline-size: var(--wrap); }
+  .hero-inner { padding-block: clamp(3rem, 8vh, 5rem) clamp(2rem, 5vh, 3rem); max-inline-size: var(--wrap); }
   .almanac {
     display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.75rem;
     font-size: var(--step--1); color: var(--on-green-muted); letter-spacing: 0.02em;
     animation: rise 600ms var(--ease-out) both;
   }
   .almanac .dot { color: var(--brass); font-size: 0.6em; }
-  .almanac-ar { color: var(--brass); font-size: 1.05rem; }
+  .almanac-ar { color: var(--brass); font-size: 1.05rem; margin-inline-start: auto; }
+  @media (min-width: 600px) { .almanac-ar { margin-inline-start: 0; } }
   .hero-title {
     margin-block-start: 0.75rem;
-    font-size: var(--step-5); line-height: 0.98; letter-spacing: -0.02em;
+    font-size: var(--step-4); line-height: 1; letter-spacing: -0.02em;
     max-inline-size: 11ch; color: var(--on-green);
   }
   .hero-title .w {
     display: inline-block; margin-inline-end: 0.22em;
-    animation: rise 700ms var(--ease-out) both;
-    animation-delay: calc(500ms + var(--i) * 60ms);
   }
   .hero-title .w:nth-child(3) { color: var(--brass-200); font-style: normal; }
   .hero-ml {
     margin-block-start: 0.6rem;
     font-family: var(--font-ml-display); font-weight: 650; font-stretch: 85%;
     font-size: var(--step-2); color: var(--brass); line-height: 1.35;
-    animation: rise 700ms 800ms var(--ease-out) both;
   }
   .hero-lede {
     margin-block-start: var(--space-s); max-inline-size: 38ch;
     font-size: var(--step-1); line-height: 1.5; color: var(--on-green);
-    animation: rise 700ms 900ms var(--ease-out) both;
   }
-  .hero-cta { margin-block-start: var(--space-m); --cluster-space: 0.75rem; animation: rise 700ms 1000ms var(--ease-out) both; }
+  .hero-cta { margin-block-start: var(--space-m); --cluster-space: 0.75rem; }
   @media (max-width: 599px) {
     .hero { min-block-size: auto; }
-    .hero-inner { padding-block-start: 9rem; }
+    .hero-inner { padding-block-start: 2.5rem; }
     .hero-cta .btn { flex: 1 1 100%; }
     .hero-veil { background: linear-gradient(0deg, var(--green-950) 0%, color-mix(in oklab, var(--green-950) 70%, transparent) 55%, color-mix(in oklab, var(--green-950) 20%, transparent) 100%); }
   }

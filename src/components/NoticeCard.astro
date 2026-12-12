@@ -10,7 +10,7 @@ const img = mediaUrl(n.image_key);
 const pdf = mediaUrl(n.pdf_key);
 const titleId = `notice-${n.id}`;
 ---
-<article class:list={["notice", `t-${n.type}`]} style={`--d:${index}`} aria-labelledby={titleId}>
+<article class:list={["notice", `t-${n.type}`]} aria-labelledby={titleId}>
   <div class="poster-frame">
     {img ? (
       <img src={img} alt={n.image_alt ?? ""} width={n.image_w ?? 800} height={n.image_h ?? 1000} loading={index > 0 ? "lazy" : "eager"} decoding="async" />
@@ -39,8 +39,7 @@ const titleId = `notice-${n.id}`;
   .notice {
     display: grid; grid-template-rows: auto 1fr; block-size: 100%;
     background: var(--bg-raised); border-radius: var(--radius); overflow: hidden;
-    box-shadow: var(--shadow-1);
-    animation: fade-up 600ms var(--ease-out) both; animation-delay: calc(200ms + var(--d) * 80ms);
+    border: 1px solid var(--rule);
   }
   .poster-frame {
     position: relative; aspect-ratio: 4 / 5; overflow: hidden;
@@ -51,7 +50,6 @@ const titleId = `notice-${n.id}`;
     content: ""; position: absolute; inset: 6px; border: 1px solid color-mix(in oklab, var(--brass) 60%, transparent); pointer-events: none;
   }
   .poster-frame img { inline-size: 100%; block-size: 100%; object-fit: cover; view-transition-name: var(--vt, none); transition: transform 600ms var(--ease-out); }
-  .notice:hover .poster-frame img { transform: scale(1.03); }
   .poster-text { display: grid; place-items: center; block-size: 100%; text-align: center; padding: 1rem; color: var(--on-green); font-size: var(--step-2); }
   .chip {
     position: absolute; inset-block-start: 18px; inset-inline-start: 18px;
