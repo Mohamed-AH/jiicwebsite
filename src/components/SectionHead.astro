@@ -1,0 +1,37 @@
+---
+/** Section heading with an Arabic-Indic numeral in Kufic, like a numbered almanac chapter. */
+interface Props { n?: number; eyebrow?: string; title: string; id?: string; href?: string; linkLabel?: string; level?: 2 | 3 }
+const { n, eyebrow, title, id, href, linkLabel = "See all", level = 2 } = Astro.props;
+const arabic = n !== undefined ? String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]) : null;
+const H = `h${level}` as "h2" | "h3";
+---
+<div class="section-head">
+  {arabic && <span class="num kufi" aria-hidden="true">{arabic}</span>}
+  <div class="titles">
+    {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+    <H id={id}>{title}</H>
+  </div>
+  {href && <a class="link-arrow more" href={href}>{linkLabel}</a>}
+</div>
+<style>
+  .section-head {
+    display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 0 var(--space-s);
+    padding-block-end: var(--space-s); margin-block-end: var(--space-m);
+    border-block-end: 1px solid var(--rule);
+    position: relative;
+  }
+  .section-head::after {
+    content: ""; position: absolute; inset-inline-start: 0; inset-block-end: -2px;
+    inline-size: 4.5rem; block-size: 3px; background: var(--accent);
+  }
+  .num {
+    font-size: clamp(2.6rem, 2rem + 3vw, 4.2rem); line-height: 0.8; color: var(--brass);
+    padding-inline-end: 0.15em;
+  }
+  .titles h2, .titles h3 { margin-block-start: 0.2rem; }
+  .more { white-space: nowrap; font-size: var(--step--1); }
+  @media (max-width: 599px) {
+    .section-head { grid-template-columns: auto 1fr; }
+    .more { grid-column: 1 / -1; justify-self: start; }
+  }
+</style>

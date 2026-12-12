@@ -1,0 +1,85 @@
+---
+/** One day's classes as an almanac table: real text, never an image. */
+import type { DayPlan } from "../lib/data";
+import { DAY_NAMES, formatTime, formatShort } from "../lib/dates";
+import Icon from "./Icon.astro";
+interface Props { day: DayPlan; label?: string; headingLevel?: 2 | 3; compact?: boolean }
+const { day, label, headingLevel = 3, compact = false } = Astro.props;
+const H = `h${headingLevel}` as "h2" | "h3";
+const name = label ?? DAY_NAMES[day.weekday];
+const ics = (id: number) => `/classes/${id}.ics`;
+---
+<section class:list={["day", { today: day.isToday, past: day.isPast, compact }]} aria-label={`${name}, ${formatShort(day.date + "T12:00:00Z")}`}>
+  <header class="day-head">
+    <H class="day-name">{name}</H>
+    <span class="day-date">{formatShort(day.date + "T12:00:00Z")}</span>
+    {day.isToday && <span class="today-badge">Today</span>}
+  </header>
+  {day.items.length === 0 ? (
+    <p class="empty">No regular classes.</p>
+  ) : (
+    <ol class="rows" role="list">
+      {day.items.map((c: DayPlan["items"][number]) => {
+        const time = c.change?.start_time ?? c.start_time;
+        const cancelled = c.change?.status === "cancelled";
+        return (
+          <li class:list={["row", { cancelled }]}>
+            <time class="time" datetime={`${day.date}T${time}`}>{formatTime(time)}</time>
+            <div class="what">
+              <p class="title" lang={c.title_lang !== "en" ? c.title_lang : undefined}>{c.title}</p>
+              <p class="detail">
+                {[c.change?.teacher ?? c.teacher, c.change?.place ?? c.place, c.audience].filter(Boolean).join(" · ")}
+              </p>
+              {cancelled && <p class="change">Cancelled this week{c.change?.note ? `: ${c.change.note}` : ""}</p>}
+              {c.change?.status === "changed" && <p class="change">Changed this week{c.change?.note ? `: ${c.change.note}` : ""}</p>}
+            </div>
+            {!compact && !cancelled && (
+              <div class="actions">
+                {c.online_url && <a class="mini" href={c.online_url} aria-label={`Join ${c.title} online`}><Icon name="live" size={18} /></a>}
+                <a class="mini" href={ics(c.id)} aria-label={`Add ${c.title} to your calendar`}><Icon name="plus" size={18} /></a>
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  )}
+</section>
+<style>
+  .day { background: var(--bg-raised); border-radius: var(--radius); padding: var(--space-s); position: relative; }
+  .day.today {
+    background:
+      radial-gradient(90% 70% at 0% 0%, color-mix(in oklab, var(--brass) 28%, transparent), transparent 70%),
+      var(--bg-raised);
+    outline: 1.5px solid color-mix(in oklab, var(--brass) 80%, transparent);
+  }
+  .day.past { opacity: 0.62; }
+  .day-head { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; padding-block-end: 0.5rem; border-block-end: 1px dashed var(--rule-strong); }
+  .day-name { font-size: var(--step-1); }
+  .day-date { font-size: var(--step--1); color: var(--fg-muted); }
+  .today-badge {
+    margin-inline-start: auto; font-size: var(--step--2); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+    background: var(--laterite); color: #fff8ee; padding: 0.2rem 0.55rem; border-radius: 2px;
+    animation: lamp 2.8s var(--ease-lamp) infinite;
+  }
+  .rows { padding: 0; margin: 0; }
+  .row {
+    display: grid; grid-template-columns: 5.6rem 1fr auto; gap: 0.75rem; align-items: start;
+    padding-block: 0.7rem; border-block-end: 1px solid var(--rule);
+  }
+  .row:last-child { border-block-end: 0; }
+  .time { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); font-size: var(--step--1); padding-block-start: 0.15rem; white-space: nowrap; }
+  .title { font-weight: 700; line-height: 1.35; }
+  .title:lang(ml) { font-family: var(--font-ml-display); font-weight: 650; font-size: 1.05em; }
+  .detail { font-size: var(--step--1); color: var(--fg-muted); }
+  .change { font-size: var(--step--1); font-weight: 700; color: var(--accent); }
+  .cancelled .title { text-decoration: line-through; text-decoration-color: var(--accent); }
+  .actions { display: flex; gap: 0.25rem; }
+  .mini {
+    display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 50%;
+    border: 1px solid var(--rule-strong); color: var(--fg);
+  }
+  .mini:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .empty { color: var(--fg-muted); padding-block: 0.75rem; font-size: var(--step--1); }
+  .compact .row { grid-template-columns: 5.2rem 1fr; }
+</style>

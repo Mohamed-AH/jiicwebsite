@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88"><g fill="none" stroke="#0B3D2E" stroke-opacity="0.07" stroke-width="1.1" stroke-linejoin="round">
+<path d="M22 22H66V66H22Z"/><path d="M44 13L75 44L44 75L13 44Z"/>
+<path d="M44 13V0M44 75V88M13 44H0M75 44H88"/>
+<path d="M22 22L0 0M66 22L88 0M66 66L88 88M22 66L0 88"/>
+<path d="M44 0L66 22M88 44L66 66M44 88L22 66M0 44L22 22" stroke-opacity="0.042"/>
+<circle cx="44" cy="44" r="6.5"/></g></svg>

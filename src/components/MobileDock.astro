@@ -1,0 +1,129 @@
+---
+/**
+ * Phone navigation: a bottom dock within thumb reach, and a full menu sheet
+ * opened with the Popover API (no JavaScript needed).
+ */
+import Icon from "./Icon.astro";
+import { mainNav, site } from "../lib/site";
+interface Props { path: string }
+const { path } = Astro.props;
+const dock = [
+  { label: "Home", href: "/", icon: "home" },
+  { label: "Classes", href: "/classes/", icon: "calendar" },
+  { label: "Videos", href: "/videos/", icon: "video" },
+  { label: "Results", href: "/results/", icon: "award" },
+];
+const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+---
+<nav class="dock" aria-label="Quick links">
+  <ul role="list">
+    {dock.map((d) => (
+      <li>
+        <a href={d.href} aria-current={isCurrent(d.href) ? "page" : undefined}>
+          <Icon name={d.icon} size={22} />
+          <span>{d.label}</span>
+        </a>
+      </li>
+    ))}
+    <li>
+      <button type="button" popovertarget="menu-sheet" aria-haspopup="dialog">
+        <Icon name="menu" size={22} />
+        <span>Menu</span>
+      </button>
+    </li>
+  </ul>
+</nav>
+
+<div id="menu-sheet" class="sheet on-green" popover aria-label="Site menu">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <p class="eyebrow">Menu</p>
+    <button type="button" class="sheet-close" popovertarget="menu-sheet" popovertargetaction="hide" aria-label="Close menu">
+      <Icon name="close" size={22} />
+    </button>
+  </div>
+  <div class="sheet-pinned">
+    <slot name="pinned" />
+    <a class="btn btn-ghost" href="/videos/#live"><Icon name="live" /> Watch live</a>
+  </div>
+  <ul class="sheet-list" role="list">
+    {mainNav.map((item) => (
+      <li>
+        <a href={item.href} aria-current={isCurrent(item.href) ? "page" : undefined}>{item.label}</a>
+        {item.children && (
+          <ul role="list">
+            {item.children.map((c) => <li><a href={c.href}>{c.label}</a></li>)}
+          </ul>
+        )}
+      </li>
+    ))}
+  </ul>
+  <div class="sheet-contact">
+    <a href={`tel:${site.mobiles[0].tel}`}><Icon name="phone" /> Call</a>
+    <a href={`https://wa.me/${site.mobiles[0].tel.replace("+", "")}`}><Icon name="whatsapp" /> WhatsApp</a>
+    <a href={site.address.mapUrl}><Icon name="pin" /> Directions</a>
+  </div>
+</div>
+
+<style>
+  .dock {
+    position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 30;
+    padding-block-end: env(safe-area-inset-bottom);
+    background: color-mix(in oklab, var(--green-950) 92%, transparent);
+    backdrop-filter: blur(14px) saturate(1.2);
+    border-block-start: 1px solid color-mix(in oklab, var(--brass) 40%, transparent);
+    view-transition-name: dock;
+  }
+  .dock ul { display: grid; grid-template-columns: repeat(5, 1fr); padding: 0; }
+  .dock a, .dock button {
+    display: grid; justify-items: center; gap: 2px; min-block-size: 58px; padding: 8px 2px 6px;
+    color: var(--on-green-muted); text-decoration: none; background: none; border: 0;
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.01em; inline-size: 100%;
+  }
+  .dock a[aria-current="page"] { color: var(--brass); }
+  .dock a[aria-current="page"] :global(svg) { filter: drop-shadow(0 0 6px color-mix(in oklab, var(--brass) 60%, transparent)); }
+  .dock a:hover, .dock button:hover { color: #fff; }
+
+  .sheet {
+    inset: auto 0 0 0; margin: 0; inline-size: 100%; max-inline-size: none;
+    max-block-size: 88dvh; overflow-y: auto;
+    border: 0; border-block-start: 1px solid var(--brass);
+    border-radius: 18px 18px 0 0;
+    padding: 0.5rem clamp(1rem, 5vw, 2rem) calc(1.5rem + env(safe-area-inset-bottom));
+    background:
+      url("/patterns/roshan-tile.svg") 0 0 / 72px 72px,
+      var(--green-900);
+    box-shadow: 0 -20px 60px rgb(0 0 0 / 0.45);
+    transform: translateY(100%);
+    transition: transform 340ms var(--ease-out), overlay 340ms allow-discrete, display 340ms allow-discrete;
+  }
+  .sheet:popover-open { transform: none; }
+  @starting-style { .sheet:popover-open { transform: translateY(100%); } }
+  .sheet::backdrop { background: rgb(4 20 15 / 0.55); backdrop-filter: blur(2px); }
+  .sheet-grip { inline-size: 44px; block-size: 4px; border-radius: 2px; background: color-mix(in oklab, var(--brass) 60%, transparent); margin: 0.25rem auto 0.5rem; }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; }
+  .sheet-close { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%; border: 1px solid var(--rule); background: none; color: var(--on-green); }
+  .sheet-pinned { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-block: 0.75rem 1rem; }
+  .sheet-pinned :global(.btn) { inline-size: 100%; }
+  .sheet-list { padding: 0; border-block-start: 1px solid var(--rule); }
+  .sheet-list > li { border-block-end: 1px solid var(--rule); padding-block: 0.35rem; }
+  .sheet-list > li > a { display: flex; min-block-size: 48px; align-items: center; font-family: var(--font-display); font-size: 1.35rem; color: var(--on-green); text-decoration: none; }
+  .sheet-list > li > a[aria-current="page"] { color: var(--brass); }
+  .sheet-list ul { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0 0 0.6rem; }
+  .sheet-list ul a {
+    display: inline-flex; align-items: center; min-block-size: 40px; padding-inline: 0.8rem;
+    border: 1px solid var(--rule); border-radius: 999px; color: var(--on-green-muted); text-decoration: none; font-size: var(--step--1);
+  }
+  .sheet-contact { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-block-start: 1rem; }
+  .sheet-contact a {
+    display: grid; justify-items: center; gap: 4px; padding: 0.7rem 0.25rem; min-block-size: 60px;
+    border-radius: var(--radius); background: color-mix(in oklab, var(--green-950) 60%, transparent);
+    color: var(--on-green); text-decoration: none; font-size: var(--step--1); font-weight: 600;
+  }
+
+  :global(:root) { --dock-h: calc(58px + env(safe-area-inset-bottom)); }
+  @media (min-width: 960px) {
+    .dock { display: none; }
+    :global(:root) { --dock-h: 0px; }
+  }
+</style>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 216" role="img" aria-label="Jeddah Indian Islahi Center emblem"><title>Jeddah Indian Islahi Center emblem</title><defs>
+<radialGradient id="globe-e" cx="50%" cy="36%" r="72%"><stop offset="0" stop-color="#4fb04f"/><stop offset="0.68" stop-color="#17783a"/><stop offset="1" stop-color="#0b5a2c"/></radialGradient>
+<radialGradient id="sun-e" cx="50%" cy="100%" r="100%"><stop offset="0" stop-color="#fff3a6"/><stop offset="0.55" stop-color="#f2d24a"/><stop offset="1" stop-color="#e3b62c"/></radialGradient>
+<clipPath id="ring-e"><circle cx="120" cy="98" r="86"/></clipPath>
+</defs>
+<circle cx="120" cy="98" r="88" fill="#fffdf6" stroke="#127a3b" stroke-width="3.2"/>
+<circle cx="120" cy="98" r="81" fill="none" stroke="#127a3b" stroke-width="1.1"/>
+<circle cx="120" cy="98" r="64" fill="url(#globe-e)"/>
+<path d="M94 112a26 26 0 0 1 52 0Z" fill="url(#sun-e)"/>
+<path d="M117 62h6l2.2 100h-10.4Z" fill="#8ccf5f" stroke="#0d5a2c" stroke-width="0.8"/>
+<g clip-path="url(#ring-e)">
+<path d="M120 60Q91.1 57.9 70 84Q96.2 76.4 120 60ZM120 60Q97.0 46.0 74 60Q97.0 64.4 120 60ZM120 60Q108.2 36.4 88 36Q102.7 51.7 120 60ZM120 60Q119.2 33.1 107 22Q111.8 43.6 120 60ZM120 60Q125.0 32.0 120 16Q118.5 40.0 120 60ZM120 60Q120.8 33.1 133 22Q128.2 43.6 120 60ZM120 60Q131.8 36.4 152 36Q137.3 51.7 120 60ZM120 60Q143.0 46.0 166 60Q143.0 64.4 120 60ZM120 60Q148.9 57.9 170 84Q143.8 76.4 120 60ZM120 60Q97.8 67.8 84 96Q103.3 81.3 120 60ZM120 60Q142.2 67.8 156 96Q136.7 81.3 120 60Z" fill="#2f9a3c" stroke="#0b4f26" stroke-width="0.9" stroke-linejoin="round"/>
+<g fill="#c27a26" stroke="#7a4512" stroke-width="0.5"><circle cx="112" cy="68" r="2.6"/><circle cx="108" cy="72" r="2.4"/><circle cx="113" cy="74" r="2.4"/><circle cx="128" cy="68" r="2.6"/><circle cx="132" cy="72" r="2.4"/><circle cx="127" cy="74" r="2.4"/></g>
+</g>
+<circle cx="120" cy="61" r="3.4" fill="#1f7a32"/>
+<g stroke="#0d4f28" stroke-width="1.3" stroke-linejoin="round">
+<path d="M120 108c-9-5-21-7-33-5v30c12-2 24 0 33 5Z" fill="#ffffff"/>
+<path d="M120 108c9-5 21-7 33-5v30c-12-2-24 0-33 5Z" fill="#ffffff"/>
+<path d="M92 112c8-1 15 0 23 3M92 118c8-1 15 0 23 3M92 124c8-1 15 0 23 3" fill="none" stroke-width="0.8" opacity="0.7"/>
+<path d="M128 130 148 107" fill="none" stroke="#1d2a24" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M128 130l-1.5 4 3.6-2.2Z" fill="#1d2a24" stroke="none"/>
+</g>
+<text x="102" y="151" font-family="Amiri, serif" font-weight="700" font-size="8.2" fill="#fffdf6" text-anchor="middle">شجرة طيبة</text><path d="M8 148 L32 155 L23 169 L33 181 L4 175 Z" fill="#0f6b34"/>
+<path d="M232 148 L208 155 L217 169 L207 181 L236 175 Z" fill="#0f6b34"/>
+<path d="M26 154 Q120 204 214 154 L214 176 Q120 226 26 176 Z" fill="#16883f" stroke="#0b5a2c" stroke-width="1.2"/>
+<g font-family="Amiri, serif" font-weight="700" font-size="10.6" fill="#fffdf6"><text x="200.0" y="175.5" transform="rotate(-24.8 200.0 175.5)" text-anchor="middle">مركز</text><text x="183.9" y="182.2" transform="rotate(-20.3 183.9 182.2)" text-anchor="middle">شيخ</text><text x="161.6" y="189.0" transform="rotate(-13.5 161.6 189.0)" text-anchor="middle">الإسلام</text><text x="141.1" y="192.7" transform="rotate(-7.0 141.1 192.7)" text-anchor="middle">ابن</text><text x="127.2" y="193.9" transform="rotate(-2.4 127.2 193.9)" text-anchor="middle">تيمية</text><text x="105.4" y="193.4" transform="rotate(4.8 105.4 193.4)" text-anchor="middle">لتحفيظ</text><text x="80.8" y="189.6" transform="rotate(12.8 80.8 189.6)" text-anchor="middle">القرآن</text><text x="59.3" y="183.3" transform="rotate(19.3 59.3 183.3)" text-anchor="middle">الكريم</text><text x="40.4" y="175.7" transform="rotate(24.7 40.4 175.7)" text-anchor="middle">بجدة</text></g></svg>

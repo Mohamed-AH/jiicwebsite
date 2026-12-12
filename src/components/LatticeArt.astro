@@ -1,0 +1,61 @@
+---
+/**
+ * The roshan lattice as an SVG: the hero's static picture and the fallback
+ * for the Three.js scene. Interlaced eight-point stars from Al-Balad window screens.
+ */
+interface Props { class?: string; animate?: boolean }
+const { class: cls, animate = true } = Astro.props;
+const id = "lat" + Math.random().toString(36).slice(2, 7);
+---
+<svg class:list={["lattice-art", cls, { animate }]} viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <defs>
+    <pattern id={`${id}-p`} width="100" height="100" patternUnits="userSpaceOnUse" patternTransform="translate(50 0)">
+      <g fill="none" stroke="#C9A24B" stroke-width="1.6" stroke-linejoin="round">
+        <path d="M25 25H75V75H25Z" />
+        <path d="M50 14.6L85.4 50L50 85.4L14.6 50Z" />
+        <path d="M50 14.6V0M50 85.4V100M14.6 50H0M85.4 50H100" />
+        <path d="M25 25L0 0M75 25L100 0M75 75L100 100M25 75L0 100" />
+        <circle cx="50" cy="50" r="7" stroke-opacity="0.7" />
+      </g>
+    </pattern>
+    <radialGradient id={`${id}-lamp`} cx="62%" cy="42%" r="55%">
+      <stop offset="0" stop-color="#F3D98C" stop-opacity="0.85" />
+      <stop offset="0.25" stop-color="#C9A24B" stop-opacity="0.45" />
+      <stop offset="0.6" stop-color="#C9A24B" stop-opacity="0.08" />
+      <stop offset="1" stop-color="#0B3D2E" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id={`${id}-fade`} cx="62%" cy="45%" r="75%">
+      <stop offset="0" stop-color="#fff" stop-opacity="1" />
+      <stop offset="0.7" stop-color="#fff" stop-opacity="0.5" />
+      <stop offset="1" stop-color="#fff" stop-opacity="0.12" />
+    </radialGradient>
+    <mask id={`${id}-m`}>
+      <rect width="1200" height="800" fill={`url(#${id}-fade)`} />
+    </mask>
+    <mask id={`${id}-reveal`}>
+      <circle class="reveal-disc" cx="740" cy="340" r="900" fill="#fff" />
+    </mask>
+  </defs>
+  <rect class="lamp" width="1200" height="800" fill={`url(#${id}-lamp)`} />
+  <g mask={`url(#${id}-reveal)`}>
+    <rect width="1200" height="800" fill={`url(#${id}-p)`} mask={`url(#${id}-m)`} opacity="0.55" />
+  </g>
+  <g class="stars" fill="none" stroke="#EAD9A8" stroke-width="2.2" stroke-linejoin="round">
+    <path pathLength="1" d="M715 315H765V365H715Z M740 304.6L775.4 340L740 375.4L704.6 340Z" />
+    <path pathLength="1" d="M915 415H965V465H915Z M940 404.6L975.4 440L940 475.4L904.6 440Z" opacity="0.6" />
+    <path pathLength="1" d="M515 215H565V265H515Z M540 204.6L575.4 240L540 275.4L504.6 240Z" opacity="0.5" />
+  </g>
+</svg>
+<style>
+  .lattice-art { inline-size: 100%; block-size: 100%; }
+  .animate .reveal-disc { transform-box: fill-box; transform-origin: center; animation: disc 900ms var(--ease-out) both; }
+  .animate .stars path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1100ms 350ms var(--ease-out) forwards; }
+  .animate .stars path:nth-child(2) { animation-delay: 520ms; }
+  .animate .stars path:nth-child(3) { animation-delay: 640ms; }
+  .animate .lamp { animation: lampglow 7s var(--ease-lamp) infinite alternate; transform-origin: 62% 42%; }
+  @keyframes disc { from { transform: scale(0.02); } to { transform: scale(1); } }
+  @keyframes lampglow { from { opacity: 0.82; transform: scale(1); } to { opacity: 1; transform: scale(1.06); } }
+  @media (prefers-reduced-motion: reduce) {
+    .animate .stars path { stroke-dashoffset: 0; }
+  }
+</style>

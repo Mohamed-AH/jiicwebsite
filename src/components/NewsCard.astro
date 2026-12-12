@@ -1,0 +1,35 @@
+---
+import type { NewsItem } from "../lib/data";
+import { mediaUrl } from "../lib/db";
+import { formatShort } from "../lib/dates";
+interface Props { item: NewsItem; feature?: boolean }
+const { item: n, feature = false } = Astro.props;
+const href = `/news/${n.year}/${n.slug}/`;
+const img = mediaUrl(n.lead_image_key);
+const kinds: Record<string, string> = { press: "In the press", announcement: "Announcement", report: "Report", activity: "Activity" };
+---
+<article class:list={["news-card", { feature, "no-img": !img }]}>
+  {img && <img src={img} alt={n.lead_image_alt ?? ""} loading="lazy" decoding="async" width="640" height="400" />}
+  <div class="nc-body">
+    <p class="nc-meta">
+      <span class="kind">{kinds[n.kind] ?? n.kind}</span>
+      {n.published_at && <time datetime={n.published_at}>{formatShort(n.published_at + (n.published_at.length === 10 ? "T12:00:00Z" : ""))}</time>}
+      {n.publisher && <span>{n.publisher}</span>}
+    </p>
+    <h3 lang={n.title_lang !== "en" ? n.title_lang : undefined}><a href={href}>{n.title}</a></h3>
+    {n.excerpt && <p class="nc-ex">{n.excerpt}</p>}
+  </div>
+</article>
+<style>
+  .news-card { position: relative; display: grid; gap: 0.75rem; align-content: start; }
+  .news-card img { aspect-ratio: 16 / 10; object-fit: cover; border-radius: var(--radius); inline-size: 100%; }
+  .no-img .nc-body { border-block-start: 3px solid var(--brass); padding-block-start: 0.75rem; }
+  .nc-meta { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: var(--step--1); color: var(--fg-muted); }
+  .kind { color: var(--accent); font-weight: 700; }
+  h3 { font-size: var(--step-1); margin-block: 0.25rem; }
+  h3 a { color: var(--fg); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; transition: background-size 300ms var(--ease-out); }
+  h3 a::after { content: ""; position: absolute; inset: 0; }
+  .news-card:hover h3 a { background-size: 100% 1.5px; color: var(--accent); }
+  .nc-ex { font-size: var(--step--1); color: var(--fg-muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .feature h3 { font-size: var(--step-2); }
+</style>

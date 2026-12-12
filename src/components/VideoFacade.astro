@@ -1,0 +1,62 @@
+---
+/**
+ * A YouTube player facade: a static thumbnail and a play button. YouTube's player
+ * (youtube-nocookie.com) loads only when someone presses play.
+ */
+interface Props { id: string; title: string; thumb?: string | null; short?: boolean; duration?: number | null; live?: string | null; eager?: boolean }
+const { id, title, thumb, short = false, duration, live, eager = false } = Astro.props;
+const src = thumb ?? `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+const fmt = (s: number) => {
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return (h ? `${h}:${String(m).padStart(2, "0")}` : `${m}`) + `:${String(sec).padStart(2, "0")}`;
+};
+---
+<div class:list={["facade", { short }]} data-yt={id} data-title={title}>
+  <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" width={short ? 360 : 480} height={short ? 640 : 360} />
+  <a class="facade-btn" href={`https://www.youtube.com/watch?v=${id}`} aria-label={`Play: ${title}`}>
+    <svg viewBox="0 0 68 48" width="68" height="48" aria-hidden="true"><path d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.3.3 34 .3 34 .3s-21.3 0-26.5 1.4a8.5 8.5 0 0 0-6 6A88 88 0 0 0 .1 24a88 88 0 0 0 1.4 16.3 8.5 8.5 0 0 0 6 6C12.7 47.7 34 47.7 34 47.7s21.3 0 26.5-1.4a8.5 8.5 0 0 0 6-6A88 88 0 0 0 67.9 24a88 88 0 0 0-1.4-16.3Z" class="bg"/><path d="M27 34V14l18 10Z" fill="#fff"/></svg>
+  </a>
+  {live === "live" && <span class="badge live">Live now</span>}
+  {live === "upcoming" && <span class="badge soon">Upcoming</span>}
+  {duration && !live && <span class="badge dur">{fmt(duration)}</span>}
+</div>
+<script>
+  // Swap a facade for the real player on click (one small listener for the whole page)
+  document.addEventListener("click", (e) => {
+    const a = e.target instanceof Element && e.target.closest<HTMLAnchorElement>(".facade .facade-btn");
+    if (!a) return;
+    const box = a.closest<HTMLElement>(".facade");
+    if (!box || box.querySelector("iframe")) return;
+    e.preventDefault();
+    const id = box.dataset.yt!;
+    const f = document.createElement("iframe");
+    f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`;
+    f.title = box.dataset.title || "YouTube video";
+    f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    f.allowFullscreen = true;
+    box.appendChild(f);
+    box.classList.add("playing");
+    f.focus();
+  });
+</script>
+<style>
+  .facade {
+    position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius);
+    background: var(--green-950);
+  }
+  .facade.short { aspect-ratio: 9 / 16; }
+  .facade img { inline-size: 100%; block-size: 100%; object-fit: cover; transition: transform 500ms var(--ease-out), filter 300ms; }
+  .facade:hover img { transform: scale(1.04); filter: brightness(0.9); }
+  .facade-btn { position: absolute; inset: 0; display: grid; place-items: center; }
+  .facade-btn .bg { fill: rgb(12 30 24 / 0.78); transition: fill 200ms; }
+  .facade-btn:hover .bg, .facade-btn:focus-visible .bg { fill: var(--laterite); }
+  .facade-btn:focus-visible { outline-offset: -4px; }
+  .facade :global(iframe) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; border: 0; }
+  .facade.playing .facade-btn, .facade.playing .badge { display: none; }
+  .badge {
+    position: absolute; inset-block-end: 8px; inset-inline-end: 8px; padding: 0.15rem 0.45rem; border-radius: 2px;
+    font-size: var(--step--2); font-weight: 700; background: rgb(8 20 16 / 0.85); color: #fff;
+  }
+  .badge.live { inset-inline-end: auto; inset-inline-start: 8px; inset-block-start: 8px; inset-block-end: auto; background: var(--laterite); animation: lamp 2.4s var(--ease-lamp) infinite; letter-spacing: 0.08em; text-transform: uppercase; color: #fff8ee; }
+  .badge.soon { inset-inline-end: auto; inset-inline-start: 8px; inset-block-start: 8px; inset-block-end: auto; background: var(--brass); color: var(--green-950); text-transform: uppercase; letter-spacing: 0.08em; }
+</style>
