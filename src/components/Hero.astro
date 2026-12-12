@@ -7,7 +7,7 @@ const now = new Date();
 const words = ["Jeddah", "Indian", "Islahi", "Center"];
 ---
 <section class="hero on-green" aria-labelledby="hero-title">
-  <div class="hero-art" data-hero-gl>
+  <div class="hero-art">
     <LatticeArt />
   </div>
   <div class="hero-veil" aria-hidden="true"></div>
@@ -33,23 +33,6 @@ const words = ["Jeddah", "Indian", "Islahi", "Center"];
   </div>
 </section>
 
-<script>
-  // Load the WebGL lattice only on capable devices, after first paint.
-  const host = document.querySelector<HTMLElement>("[data-hero-gl]");
-  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-  const capable =
-    host &&
-    !matchMedia("(prefers-reduced-motion: reduce)").matches &&
-    !nav.connection?.saveData &&
-    (nav.deviceMemory === undefined || nav.deviceMemory >= 4) &&
-    (navigator.hardwareConcurrency || 4) >= 4 &&
-    (() => { try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; } })();
-  if (capable && host) {
-    const go = () => import("../scripts/hero-gl").then((m) => m.start(host)).catch(() => {});
-    if ("requestIdleCallback" in window) (window as any).requestIdleCallback(go, { timeout: 2500 });
-    else setTimeout(go, 1200);
-  }
-</script>
 
 <style>
   .hero {
@@ -59,10 +42,7 @@ const words = ["Jeddah", "Indian", "Islahi", "Center"];
     background: var(--green-900);
   }
   .hero-art { position: absolute; inset: 0; z-index: -2; }
-  .hero-art :global(.lattice-art) { position: absolute; inset: 0; transition: opacity 900ms var(--ease-out); }
-  .hero-art :global(canvas) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; transition: opacity 1200ms var(--ease-out); }
-  .hero-art:global(.gl-ready) :global(canvas) { opacity: 1; }
-  .hero-art:global(.gl-ready) :global(.lattice-art) { opacity: 0; }
+  .hero-art :global(.lattice-art) { position: absolute; inset: 0; }
   .hero-veil {
     position: absolute; inset: 0; z-index: -1; pointer-events: none;
     background:

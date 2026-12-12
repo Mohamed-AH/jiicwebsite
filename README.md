@@ -18,7 +18,6 @@ the bucket or Cloudflare's secret settings.
 | `src/layouts/Base.astro` | The page frame: head tags, header, footer, phone menu. |
 | `src/components/` | Header, footer, phone dock and menu, hero, notice cards, timetable, video and news cards. |
 | `src/styles/` | Design tokens (colours, type, spacing), fonts and base styles. |
-| `src/scripts/hero-gl.ts` | The optional Three.js lattice in the home hero. It loads only on capable devices. |
 | `src/lib/` | Data access (`db.ts`, `data.ts`), dates and Hijri dates, site facts, the emblem drawing. |
 | `migrations/` | Database changes, applied in order by the site itself on first use (`0002` adds the old site's ten posts, `0003` the wings and partners). |
 | `public/` | Icons, share image, patterns and sample posters. |
