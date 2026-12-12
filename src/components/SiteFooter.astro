@@ -1,0 +1,106 @@
+---
+import Emblem from "./Emblem.astro";
+import Icon from "./Icon.astro";
+import { mainNav, site } from "../lib/site";
+const year = new Date().getFullYear();
+---
+<footer class="site-footer on-green">
+  <div class="footer-lattice" aria-hidden="true"></div>
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <Emblem variant="full" size={120} />
+      <p class="f-name display">{site.name}</p>
+      <p class="f-ml" lang="ml">{site.nameMl}</p>
+      <p class="f-ar" lang="ar" dir="rtl">{site.nameAr}</p>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="f-head">Visit</h2>
+      <address>
+        {site.address.lines.map((l) => <span>{l}</span>)}
+      </address>
+      <a class="f-action" href={site.address.mapUrl}><Icon name="pin" /> Get directions</a>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="f-head">Call or message</h2>
+      <ul role="list" class="f-list">
+        {site.phones.map((p) => (
+          <li><a href={`tel:${p.tel}`}><Icon name="phone" /> {p.display}</a></li>
+        ))}
+        {site.mobiles.map((p) => (
+          <li class="f-mobile">
+            <a href={`tel:${p.tel}`}><Icon name="phone" /> {p.display}</a>
+            <a class="f-wa" href={`https://wa.me/${p.tel.replace("+", "")}`} aria-label={`WhatsApp ${p.display}`}><Icon name="whatsapp" /></a>
+          </li>
+        ))}
+        <li><a href={`mailto:${site.email}`}><Icon name="mail" /> {site.email}</a></li>
+      </ul>
+    </div>
+
+    <div class="footer-col">
+      <h2 class="f-head">Explore</h2>
+      <ul role="list" class="f-list f-links">
+        {mainNav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+        <li><a href="/admissions/">Admissions</a></li>
+      </ul>
+      <div class="f-social">
+        <a href={site.social.youtube} aria-label="JIIC on YouTube"><Icon name="youtube" size={22} /></a>
+        <a href={site.social.facebook} aria-label="JIIC on Facebook"><Icon name="facebook" size={22} /></a>
+      </div>
+    </div>
+  </div>
+  <div class="wrap footer-base">
+    <p>© {year} {site.name}</p>
+    <slot name="affiliates" />
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    position: relative; overflow: hidden; margin-block-start: var(--space-2xl);
+    background:
+      url("/patterns/grain.svg"),
+      radial-gradient(80% 120% at 0% 100%, color-mix(in oklab, var(--laterite) 32%, transparent), transparent 60%),
+      linear-gradient(180deg, var(--green-900), var(--green-950));
+    padding-block: var(--space-xl) calc(var(--space-m));
+  }
+  .footer-lattice {
+    position: absolute; inset: 0 0 auto 0; block-size: 14px;
+    background:
+      linear-gradient(var(--brass), var(--brass)) bottom / 100% 1px no-repeat,
+      url("/patterns/roshan-tile.svg") 0 -37px / 24px 24px;
+  }
+  .footer-grid {
+    display: grid; gap: var(--space-l);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  }
+  .footer-brand :global(.emblem) { inline-size: 112px; block-size: auto; margin-block-end: 0.75rem; }
+  .f-name { font-size: var(--step-1); }
+  .f-ml { color: var(--brass); font-family: var(--font-ml-display); font-weight: 600; }
+  .f-ar { color: var(--on-green-muted); font-size: 1rem; line-height: 1.6; }
+  .f-head { font-family: var(--font-body); font-size: var(--step--2); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); margin-block-end: 0.75rem; }
+  address { font-style: normal; display: grid; color: var(--on-green); }
+  .f-list { padding: 0; display: grid; gap: 0.15rem; }
+  .f-list a, .f-action {
+    display: inline-flex; align-items: center; gap: 0.5rem; min-block-size: 40px;
+    color: var(--on-green); text-decoration: none;
+  }
+  .f-list a:hover, .f-action:hover { color: var(--brass-200); }
+  .f-list :global(svg), .f-action :global(svg) { color: var(--brass); flex: none; }
+  .f-action { margin-block-start: 0.5rem; font-weight: 700; }
+  .f-mobile { display: flex; align-items: center; gap: 0.25rem; }
+  .f-wa { inline-size: 40px; justify-content: center; border-radius: 50%; }
+  .f-links { grid-template-columns: 1fr 1fr; column-gap: 1rem; }
+  .f-social { display: flex; gap: 0.5rem; margin-block-start: 1rem; }
+  .f-social a {
+    display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%;
+    border: 1px solid color-mix(in oklab, var(--brass) 45%, transparent); color: var(--brass);
+  }
+  .f-social a:hover { background: color-mix(in oklab, var(--brass) 18%, transparent); color: #fff; }
+  .footer-base {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem;
+    margin-block-start: var(--space-l); padding-block-start: var(--space-s);
+    border-block-start: 1px solid var(--rule); font-size: var(--step--1); color: var(--on-green-muted);
+  }
+</style>

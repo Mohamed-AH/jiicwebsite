@@ -1,0 +1,118 @@
+---
+import "../styles/fonts.css";
+import "../styles/tokens.css";
+import "../styles/base.css";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import MobileDock from "../components/MobileDock.astro";
+import AdmissionsButton from "../components/AdmissionsButton.astro";
+import { site } from "../lib/site";
+
+interface Props {
+  title: string;
+  description?: string;
+  image?: string;
+  noindex?: boolean;
+  lang?: string;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  demo?: boolean;
+  bodyClass?: string;
+}
+const {
+  title,
+  description = site.tagline,
+  image = "/og/default.png",
+  noindex = false,
+  lang = "en",
+  jsonLd,
+  demo = false,
+  bodyClass,
+} = Astro.props;
+const path = Astro.url.pathname;
+const fullTitle = path === "/" ? `${site.name} (JIIC)` : `${title} | JIIC Jeddah`;
+const canonical = new URL(path, site.url).href;
+const ogImage = new URL(image, site.url).href;
+const org = {
+  "@context": "https://schema.org",
+  "@type": ["Organization", "Place"],
+  name: site.name,
+  alternateName: [site.shortName, site.nameMl, site.nameArEn],
+  url: site.url,
+  logo: `${site.url}/emblem.svg`,
+  email: site.email,
+  telephone: site.phones[0].tel,
+  address: { "@type": "PostalAddress", streetAddress: "Behind Masjid Malik Saud, Madinah Road", addressLocality: "Jeddah", addressCountry: "SA" },
+  sameAs: [site.social.youtube, site.social.facebook],
+};
+const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
+---
+<!doctype html>
+<html lang={lang} dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="theme-color" content="#0B3D2E" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="alternate" type="application/rss+xml" title="JIIC news" href="/news/rss.xml" />
+    <script is:inline>
+      // Apply a saved day or night choice before first paint
+      try { const t = localStorage.getItem("jiic-theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+    </script>
+    <script type="application/ld+json" set:html={JSON.stringify(ld)} />
+    <slot name="head" />
+  </head>
+  <body class={bodyClass}>
+    <a class="skip-link" href="#main">Skip to content</a>
+    {demo && (
+      <p class="demo-banner" role="note">
+        Preview with sample content. Class times, teachers, notices and news shown here are examples until editors add the real ones.
+      </p>
+    )}
+    <SiteHeader path={path}>
+      <AdmissionsButton slot="actions" server:defer variant="header" />
+    </SiteHeader>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <SiteFooter />
+    <MobileDock path={path}>
+      <AdmissionsButton slot="pinned" server:defer variant="sheet">
+        <a slot="fallback" class="btn btn-ghost" href="/admissions/">Admissions</a>
+      </AdmissionsButton>
+    </MobileDock>
+    <script is:inline>
+      document.addEventListener("click", (e) => {
+        const b = e.target instanceof Element && e.target.closest("[data-theme-toggle]");
+        if (!b) return;
+        const root = document.documentElement;
+        const dark = root.dataset.theme ? root.dataset.theme === "isha" : matchMedia("(prefers-color-scheme: dark)").matches;
+        const next = dark ? "day" : "isha";
+        root.dataset.theme = next;
+        try { localStorage.setItem("jiic-theme", next); } catch {}
+      });
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  .demo-banner {
+    margin: 0; padding: 0.55rem 1rem; text-align: center;
+    background: repeating-linear-gradient(-45deg, #a63f22, #a63f22 14px, #8a3219 14px, #8a3219 28px); /* fixed: stays readable in the night theme */
+    color: #fff8ee; font-size: var(--step--1); font-weight: 600;
+  }
+  main:focus { outline: none; }
+</style>

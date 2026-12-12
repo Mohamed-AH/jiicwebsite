@@ -1,0 +1,219 @@
+/* ---------- Reset ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+* { margin: 0; }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  hanging-punctuation: first last;
+  scroll-padding-block-start: 5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+body {
+  min-block-size: 100dvh;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--bg) 100%, white 22%) 0%, transparent 60%),
+    radial-gradient(90% 60% at 100% 100%, color-mix(in oklab, var(--bg-raised) 70%, transparent) 0%, transparent 70%);
+  background-attachment: fixed;
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  padding-block-end: var(--dock-h);
+}
+img, picture, svg, video, canvas { display: block; max-inline-size: 100%; }
+img { block-size: auto; }
+input, button, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+p, li, h1, h2, h3, h4, figcaption, blockquote { overflow-wrap: break-word; }
+p, li { text-wrap: pretty; }
+h1, h2, h3, h4 { text-wrap: balance; }
+table { border-collapse: collapse; }
+:where(ul, ol)[role="list"], .bare { list-style: none; padding: 0; }
+
+/* ---------- Scripts and languages ---------- */
+:lang(ml) {
+  font-family: var(--font-ml);
+  font-size: 1.04em;
+  line-height: 1.75;
+  word-spacing: 0.02em;
+}
+:is(h1, h2, h3, .display):lang(ml), :lang(ml) :is(h1, h2, h3, .display) {
+  font-family: var(--font-ml-display);
+  font-weight: 650;
+  font-stretch: 88%;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+:lang(ar) {
+  font-family: var(--font-ar);
+  font-size: 1.12em;
+  line-height: 1.9;
+}
+.kufi { font-family: var(--font-kufi); font-weight: 500; }
+
+/* ---------- Type ---------- */
+h1, h2, h3, h4, .display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.012em;
+  color: var(--fg);
+}
+h1 { font-size: var(--step-4); }
+h2 { font-size: var(--step-3); }
+h3 { font-size: var(--step-1); line-height: 1.2; }
+h4 { font-size: var(--step-0); font-family: var(--font-body); font-weight: 700; letter-spacing: 0; }
+small, .meta { font-size: var(--step--1); color: var(--fg-muted); }
+.eyebrow {
+  font-family: var(--font-body);
+  font-size: var(--step--2);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+strong, b { font-weight: 700; }
+
+a {
+  color: var(--link);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.22em;
+  text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+  transition: color 160ms var(--ease-out), text-decoration-color 160ms;
+}
+a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+::selection { background: color-mix(in oklab, var(--brass) 45%, transparent); color: var(--fg); }
+
+/* ---------- Layout ---------- */
+.wrap {
+  inline-size: min(100% - 2 * clamp(1rem, 4vw, 2.5rem), var(--wrap));
+  margin-inline: auto;
+}
+.wrap-narrow { inline-size: min(100% - 2 * clamp(1rem, 4vw, 2.5rem), 46rem); margin-inline: auto; }
+.stack > * + * { margin-block-start: var(--stack-space, var(--space-s)); }
+.cluster { display: flex; flex-wrap: wrap; gap: var(--cluster-space, var(--space-xs)); align-items: center; }
+.section { padding-block: var(--space-xl); }
+.section + .section { padding-block-start: 0; }
+.visually-hidden {
+  position: absolute !important; inline-size: 1px; block-size: 1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.skip-link {
+  position: absolute; inset-inline-start: 1rem; inset-block-start: -4rem; z-index: 100;
+  background: var(--brass); color: var(--green-950); padding: 0.75rem 1rem;
+  font-weight: 700; border-radius: var(--radius); text-decoration: none;
+}
+.skip-link:focus { inset-block-start: 1rem; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  --btn-bg: var(--accent);
+  --btn-fg: var(--on-accent);
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.55em;
+  min-block-size: 44px; padding: 0.65em 1.15em;
+  border: 1.5px solid var(--btn-bg); border-radius: var(--radius);
+  background: var(--btn-bg); color: var(--btn-fg);
+  font-family: var(--font-body); font-weight: 700; font-size: var(--step--1); letter-spacing: 0.01em;
+  text-decoration: none; line-height: 1.2;
+  transition: background-color 180ms var(--ease-out), color 180ms, transform 180ms var(--ease-out), box-shadow 180ms;
+  box-shadow: 0 2px 0 color-mix(in oklab, var(--btn-bg) 55%, black);
+}
+.btn:hover { --btn-bg: var(--accent-hover); color: var(--btn-fg); transform: translateY(-1px); }
+.btn:active { transform: translateY(1px); box-shadow: none; }
+.btn svg { inline-size: 1.15em; block-size: 1.15em; flex: none; }
+.btn-ghost { --btn-bg: transparent; --btn-fg: var(--fg); border-color: var(--rule-strong); box-shadow: none; }
+.btn-ghost:hover { --btn-bg: color-mix(in oklab, var(--fg) 8%, transparent); --btn-fg: var(--fg); }
+.on-green .btn-ghost, .btn-ghost.on-green { --btn-fg: var(--on-green); border-color: color-mix(in oklab, var(--brass) 70%, transparent); }
+.on-green .btn-ghost:hover { --btn-bg: color-mix(in oklab, var(--brass) 18%, transparent); --btn-fg: var(--on-green); }
+.btn-brass { --btn-bg: var(--brass); --btn-fg: var(--green-950); }
+.btn-brass:hover { --btn-bg: var(--brass-200); }
+
+.link-arrow {
+  display: inline-flex; align-items: center; gap: 0.4em; font-weight: 700; text-decoration: none;
+  min-block-size: 44px;
+}
+.link-arrow::after { content: "→"; transition: transform 200ms var(--ease-out); }
+.link-arrow:hover::after { transform: translateX(4px); }
+[dir="rtl"] .link-arrow::after { content: "←"; }
+
+/* ---------- Surfaces and texture ---------- */
+.on-green {
+  --fg: var(--on-green);
+  --fg-muted: var(--on-green-muted);
+  --link: var(--brass-200);
+  --link-hover: #fff;
+  --rule: color-mix(in oklab, var(--brass) 35%, transparent);
+  background-color: var(--green-900);
+  color: var(--on-green);
+}
+.on-green :is(h1, h2, h3, h4) { color: var(--on-green); }
+.on-green .eyebrow { color: var(--brass); }
+
+/* Roshan lattice as a tiled background (SVG, ~1 KB) */
+.lattice-bg {
+  background-image: url("/patterns/roshan-tile.svg");
+  background-size: 88px 88px;
+}
+.paper-grain {
+  background-image:
+    radial-gradient(130% 90% at 20% 0%, color-mix(in oklab, var(--bg) 70%, white) 0%, transparent 55%),
+    url("/patterns/grain.svg");
+}
+
+.rule-ornament {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--space-s);
+  color: var(--brass);
+}
+.rule-ornament::before, .rule-ornament::after {
+  content: ""; block-size: 1px; background: currentColor; opacity: 0.6;
+}
+
+/* ---------- Motion ---------- */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(0.6em); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes lamp {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--brass) 55%, transparent), 0 0 18px 2px color-mix(in oklab, var(--brass) 35%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--brass) 0%, transparent), 0 0 30px 8px color-mix(in oklab, var(--brass) 45%, transparent); }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: fade-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+  @view-transition { navigation: none; }
+}

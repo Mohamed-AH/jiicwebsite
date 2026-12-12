@@ -1,0 +1,146 @@
+---
+import Emblem from "./Emblem.astro";
+import Icon from "./Icon.astro";
+import { mainNav, site } from "../lib/site";
+interface Props { path: string }
+const { path } = Astro.props;
+const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+---
+<header class="site-header on-green">
+  <div class="wrap header-row">
+    <a class="lockup" href="/" aria-label={`${site.name}, home`}>
+      <Emblem variant="mark" size={52} title="" class="lockup-emblem" />
+      <span class="lockup-text" aria-hidden="true">
+        <span class="lockup-en">Jeddah Indian <span class="nobr">Islahi Center</span></span>
+        <span class="lockup-ml" lang="ml">{site.nameMl}</span>
+      </span>
+    </a>
+
+    <nav class="primary-nav" aria-label="Main">
+      <ul role="list">
+        {mainNav.map((item) => (
+          <li class:list={["nav-item", { "has-children": item.children }]}>
+            <a href={item.href} aria-current={isCurrent(item.href) ? "page" : undefined}>{item.label}</a>
+            {item.children && (
+              <ul class="submenu" role="list">
+                {item.children.map((c) => (
+                  <li><a href={c.href} aria-current={path === c.href ? "page" : undefined}>{c.label}</a></li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <slot name="actions" />
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between day and night colours">
+        <Icon name="moon" class="i-moon" />
+        <Icon name="sun" class="i-sun" />
+      </button>
+    </div>
+  </div>
+  <div class="header-edge" aria-hidden="true"></div>
+</header>
+
+<style>
+  .site-header {
+    position: relative;
+    z-index: 20;
+    background:
+      radial-gradient(60% 140% at 85% -40%, color-mix(in oklab, var(--brass) 22%, transparent), transparent 60%),
+      var(--green-900);
+    view-transition-name: site-header;
+  }
+  .header-row {
+    display: flex; align-items: center; gap: var(--space-m);
+    min-block-size: 4.5rem; padding-block: 0.6rem;
+  }
+  .lockup {
+    display: flex; align-items: center; gap: 0.7rem;
+    text-decoration: none; color: var(--on-green); flex: none; min-block-size: 44px;
+  }
+  .lockup:hover { color: var(--on-green); }
+  .lockup :global(.lockup-emblem) { inline-size: 46px; block-size: 46px; filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.25)); }
+  .lockup-text { display: grid; line-height: 1.1; }
+  .lockup-en { font-family: var(--font-display); font-size: clamp(1rem, 0.9rem + 0.5vw, 1.2rem); letter-spacing: -0.005em; }
+  .lockup-ml { font-family: var(--font-ml-display); font-size: 0.82rem; color: var(--brass); font-weight: 600; line-height: 1.5; }
+  .nobr { white-space: nowrap; }
+
+  .primary-nav { display: none; margin-inline-start: auto; }
+  .primary-nav > ul { display: flex; gap: 0.15rem; padding: 0; }
+  .nav-item { position: relative; }
+  .nav-item > a {
+    display: flex; align-items: center; min-block-size: 44px; padding-inline: 0.8rem;
+    color: var(--on-green); text-decoration: none; font-weight: 600; font-size: var(--step--1);
+    border-radius: var(--radius); position: relative;
+  }
+  .nav-item > a::after {
+    content: ""; position: absolute; inset-inline: 0.8rem; inset-block-end: 6px; block-size: 2px;
+    background: var(--brass); transform: scaleX(0); transform-origin: left; transition: transform 240ms var(--ease-out);
+  }
+  .nav-item > a:hover::after, .nav-item > a[aria-current="page"]::after { transform: scaleX(1); }
+  .nav-item > a:hover { color: #fff; }
+  .has-children > a { padding-inline-end: 1.5rem; }
+  .has-children > a::before {
+    content: ""; position: absolute; inset-inline-end: 0.65rem; inset-block-start: 50%;
+    inline-size: 5px; block-size: 5px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+    transform: translateY(-70%) rotate(45deg); opacity: 0.7;
+  }
+  .submenu {
+    position: absolute; inset-block-start: calc(100% + 4px); inset-inline-start: 0;
+    min-inline-size: 15rem; padding: 0.5rem;
+    background: var(--green-950);
+    border: 1px solid color-mix(in oklab, var(--brass) 35%, transparent);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-2);
+    opacity: 0; visibility: hidden; transform: translateY(-6px);
+    transition: opacity 160ms var(--ease-out), transform 200ms var(--ease-out), visibility 0s 200ms;
+  }
+  .has-children:hover .submenu, .has-children:focus-within .submenu {
+    opacity: 1; visibility: visible; transform: none; transition-delay: 0s;
+  }
+  .submenu a {
+    display: block; padding: 0.6rem 0.75rem; color: var(--on-green); text-decoration: none;
+    border-radius: 3px; font-size: var(--step--1);
+  }
+  .submenu a:hover, .submenu a[aria-current="page"] { background: color-mix(in oklab, var(--brass) 16%, transparent); color: #fff; }
+
+  .header-actions { display: flex; align-items: center; gap: 0.5rem; margin-inline-start: auto; }
+  .theme-toggle {
+    display: grid; place-items: center; inline-size: 44px; block-size: 44px;
+    border-radius: 50%; border: 1px solid color-mix(in oklab, var(--brass) 45%, transparent);
+    background: transparent; color: var(--brass);
+    transition: background-color 160ms;
+  }
+  .theme-toggle:hover { background: color-mix(in oklab, var(--brass) 15%, transparent); }
+  .theme-toggle :global(.i-sun) { display: none; }
+  :global(:root[data-theme="isha"]) .theme-toggle :global(.i-sun) { display: block; }
+  :global(:root[data-theme="isha"]) .theme-toggle :global(.i-moon) { display: none; }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="day"])) .theme-toggle :global(.i-sun) { display: block; }
+    :global(:root:not([data-theme="day"])) .theme-toggle :global(.i-moon) { display: none; }
+  }
+
+  .header-edge {
+    block-size: 10px;
+    background:
+      linear-gradient(var(--brass), var(--brass)) top / 100% 1px no-repeat,
+      url("/patterns/roshan-tile.svg") 0 -39px / 20px 20px,
+      var(--green-950);
+    opacity: 0.95;
+  }
+
+  @media (min-width: 960px) {
+    .primary-nav { display: block; }
+    .header-actions { margin-inline-start: 0.5rem; }
+    .header-row { min-block-size: 5.25rem; }
+    .lockup :global(.lockup-emblem) { inline-size: 54px; block-size: 54px; }
+  }
+  @media (min-width: 960px) and (max-width: 1180px) {
+    .lockup-en { font-size: 1rem; }
+    .nav-item > a { padding-inline: 0.55rem; }
+    .has-children > a { padding-inline-end: 1.3rem; }
+  }
+</style>

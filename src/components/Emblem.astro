@@ -1,0 +1,17 @@
+---
+/** JIIC emblem (draft redraw for JIIC to approve). Markup lives in src/lib/emblem.ts. */
+import { emblemInner, emblemViewBox } from "../lib/emblem";
+interface Props { size?: number | string; variant?: "full" | "mark"; title?: string; class?: string }
+const { size = 64, variant = "full", title = "Jeddah Indian Islahi Center emblem", class: cls } = Astro.props;
+const uid = Math.random().toString(36).slice(2, 8);
+---
+<svg
+  class:list={["emblem", cls]}
+  viewBox={emblemViewBox(variant)}
+  width={size}
+  height={size}
+  role="img"
+  aria-label={title}
+  xmlns="http://www.w3.org/2000/svg"
+  set:html={emblemInner(uid, variant)}
+/>
