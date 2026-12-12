@@ -1,4 +1,4 @@
-# Jeddah Indian Islahi Center website
+# Jeddah Indian Islahi Center website revamp
 
 Source for the new islahicenter.org: an Astro site that runs on Cloudflare Workers,
 with a D1 database for notices, classes, news and results, and an R2 bucket for posters
