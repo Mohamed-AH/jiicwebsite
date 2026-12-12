@@ -1,0 +1,158 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import Icon from "../../components/Icon.astro";
+import { examBySlug, type Result } from "../../lib/data";
+import { getDB, isDemo, mediaUrl } from "../../lib/db";
+import { lookupAllowed, recordFailedLookup } from "../../lib/limits";
+import { turnstileOk, turnstileSiteKey } from "../../lib/turnstile";
+import { site } from "../../lib/site";
+
+export const prerender = false;
+Astro.response.headers.set("Cache-Control", "no-store");
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+
+const exam = await examBySlug(Astro.params.slug ?? "");
+if (!exam) return new Response(null, { status: 404 });
+if (exam.mode === "pdf" && exam.pdf_key) return Astro.redirect(mediaUrl(exam.pdf_key)!, 302);
+if (exam.mode === "link" && exam.link_url) return Astro.redirect(exam.link_url, 302);
+
+const db = await getDB();
+const second = exam.mode === "lookup" ? exam.second_field : null;
+const subjects: string[] = (() => { try { return JSON.parse(exam.subjects ?? "[]"); } catch { return []; } })();
+
+let rolls: string[] = [];
+if (exam.mode === "roll_only") {
+  const { results } = await db.prepare(`SELECT roll FROM results WHERE exam_id = ?1 ORDER BY CAST(roll AS INTEGER), roll`).bind(exam.id).all<{ roll: string }>();
+  rolls = results.map((r) => r.roll);
+}
+
+let found: Result | null = null;
+let message = "";
+const v = { roll: "", check: "" };
+const ip = Astro.request.headers.get("CF-Connecting-IP");
+
+function normalise(kind: string | null, raw: string): string {
+  if (kind === "mobile") return raw.replace(/\D/g, "").slice(-9);
+  if (kind === "dob") {
+    const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/) ?? raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+    if (!m) return "";
+    return m[1].length === 4 ? `${m[1]}-${m[2]}-${m[3]}` : `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  }
+  return raw;
+}
+
+if (Astro.request.method === "POST" && exam.mode === "lookup") {
+  const form = await Astro.request.formData();
+  v.roll = String(form.get("roll") ?? "").trim().slice(0, 20);
+  v.check = String(form.get("check") ?? "").trim().slice(0, 30);
+  if (!(await lookupAllowed(ip, exam.slug))) {
+    message = "Too many attempts. Please wait ten minutes and try again, or call the office.";
+  } else if (!(await turnstileOk(form, ip))) {
+    message = "We couldn't confirm the request came from a person. Please try again.";
+  } else if (!v.roll || (second && !v.check)) {
+    message = "Enter all the details to see the result.";
+  } else {
+    const row = await db
+      .prepare(`SELECT roll, name, check_value, class_name, marks, total, grade, rank FROM results WHERE exam_id = ?1 AND roll = ?2`)
+      .bind(exam.id, v.roll)
+      .first<Result & { check_value: string | null }>();
+    if (row && (!second || (row.check_value && row.check_value === normalise(second, v.check)))) {
+      found = row;
+    } else {
+      await recordFailedLookup(ip, exam.slug);
+      message = "No result matches those details. Check the roll number" + (second ? ` and ${second === "dob" ? "date of birth" : "mobile number"}` : "") + ".";
+    }
+  }
+}
+const marks: Record<string, string | number> = (() => { try { return found?.marks ? JSON.parse(found.marks) : {}; } catch { return {}; } })();
+const markRows = subjects.length ? subjects.filter((s) => s in marks) : Object.keys(marks);
+const tsKey = turnstileSiteKey();
+---
+<Base title={exam.title} description={`Results for ${exam.title}.`} noindex demo={isDemo()}>
+  {tsKey && <script slot="head" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+  <PageHead
+    eyebrow={exam.academic_year ? `Results · ${exam.academic_year}` : "Results"}
+    title={exam.title}
+    titleMl={exam.title_ml ?? undefined}
+    crumbs={[{ label: "Results", href: "/results/" }, { label: exam.title, href: `/results/${exam.slug}/` }]}
+  />
+  <section class="section wrap-narrow" aria-label="Result">
+    {exam.mode === "roll_only" && (
+      <div class="rolls-box">
+        <h2>Roll numbers that passed</h2>
+        <p class="meta">Find your roll number in the list. Press Ctrl+F (or Find in page) to search.</p>
+        <ul class="rolls" role="list">{rolls.map((r) => <li>{r}</li>)}</ul>
+      </div>
+    )}
+
+    {exam.mode === "lookup" && !found && (
+      <form method="post" class="lookup">
+        <h2>Check a result</h2>
+        {message && <p class="msg" role="alert">{message}</p>}
+        <div class="field">
+          <label for="roll">Roll number</label>
+          <input id="roll" name="roll" inputmode="numeric" autocomplete="off" required value={v.roll} />
+        </div>
+        {second && (
+          <div class="field">
+            <label for="check">{second === "dob" ? "Date of birth" : "Parent's mobile number"}</label>
+            {second === "dob"
+              ? <input id="check" name="check" type="date" required value={v.check} />
+              : <input id="check" name="check" type="tel" inputmode="tel" required value={v.check} placeholder="05x xxx xxxx" />}
+          </div>
+        )}
+        {tsKey && <div class="cf-turnstile" data-sitekey={tsKey}></div>}
+        <button class="btn" type="submit"><Icon name="search" /> Show result</button>
+      </form>
+    )}
+
+    {found && (
+      <article class="result" aria-labelledby="res-name">
+        <p class="eyebrow">Result</p>
+        <h2 id="res-name">{found.name}</h2>
+        <dl class="facts">
+          <div><dt>Roll</dt><dd>{found.roll}</dd></div>
+          {found.class_name && <div><dt>Class</dt><dd>{found.class_name}</dd></div>}
+          {found.total && <div><dt>Total</dt><dd>{found.total}</dd></div>}
+          {found.grade && <div><dt>Grade</dt><dd>{found.grade}</dd></div>}
+          {found.rank && <div><dt>Rank</dt><dd>{found.rank}</dd></div>}
+        </dl>
+        {markRows.length > 0 && (
+          <table class="marks">
+            <caption class="sr-only">Marks by subject</caption>
+            <thead><tr><th scope="col">Subject</th><th scope="col">Marks</th></tr></thead>
+            <tbody>{markRows.map((s) => <tr><th scope="row">{s}</th><td>{marks[s]}</td></tr>)}</tbody>
+          </table>
+        )}
+        <div class="cluster no-print">
+          <button class="btn btn-ghost" type="button" onclick="print()"><Icon name="print" /> Print</button>
+          <a class="btn btn-ghost" href={`/results/${exam.slug}/`}>Check another</a>
+        </div>
+      </article>
+    )}
+    <p class="help meta">Questions about a result? Call the office on <a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a>.</p>
+  </section>
+</Base>
+<style>
+  .lookup, .result, .rolls-box { display: grid; gap: var(--space-s); background: var(--bg-raised); padding: var(--space-m); border-radius: var(--radius); border-block-start: 3px solid var(--brass); }
+  h2 { font-size: var(--step-2); }
+  .field { display: grid; gap: 0.35rem; }
+  label { font-weight: 700; font-size: var(--step--1); }
+  input { font: inherit; min-block-size: 48px; padding: 0.6rem 0.75rem; border: 1.5px solid var(--rule-strong); border-radius: var(--radius); background: var(--bg); color: var(--fg); }
+  input:focus-visible { outline: 3px solid var(--brass); outline-offset: 1px; }
+  .lookup .btn { justify-self: start; }
+  .msg { color: var(--accent); font-weight: 700; }
+  .facts { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .facts div { background: var(--bg); border-radius: var(--radius); padding: 0.5rem 0.85rem; border-inline-start: 3px solid var(--brass); }
+  .facts dt { font-size: var(--step--2); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-muted); }
+  .facts dd { margin: 0; font-weight: 700; font-size: var(--step-1); font-variant-numeric: tabular-nums; }
+  .marks { border-collapse: collapse; inline-size: 100%; }
+  .marks th, .marks td { text-align: start; padding: 0.55rem 0.5rem; border-block-end: 1px solid var(--rule); }
+  .marks td { text-align: end; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .marks thead th { font-size: var(--step--1); color: var(--fg-muted); }
+  .rolls { padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr)); gap: 0.4rem; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .rolls li { background: var(--bg); padding: 0.4rem; text-align: center; border-radius: 4px; }
+  .help { margin-block-start: var(--space-m); }
+  @media print { .no-print, .help { display: none; } }
+</style>

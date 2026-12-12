@@ -23,7 +23,6 @@ export default defineConfig({
     "/news/[...path]": live(["news"]),
     "/activities/[...path]": live(["news", "notices"]),
     "/videos/[...path]": live(["videos"]),
-    "/admissions": live(["notices", "settings"]),
   },
   build: { inlineStylesheets: "auto" },
   vite: { build: { assetsInlineLimit: 2048 } },

@@ -1,0 +1,85 @@
+---
+import { getCollection, type CollectionEntry } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import Icon from "../../components/Icon.astro";
+import { site } from "../../lib/site";
+
+export async function getStaticPaths() {
+  const progs = await getCollection("programmes");
+  return progs.map((p) => ({ params: { slug: p.id }, props: { prog: p, others: progs.filter((o) => o.id !== p.id).sort((a, b) => a.data.order - b.data.order) } }));
+}
+interface Props { prog: CollectionEntry<"programmes">; others: CollectionEntry<"programmes">[] }
+const { prog, others } = Astro.props;
+const d = prog.data;
+const wa = site.mobiles.find((m) => m.whatsapp);
+---
+<Base title={d.title} description={d.summary}>
+  <PageHead
+    eyebrow="Learn at JIIC"
+    title={d.title}
+    titleMl={d.title_ml}
+    lede={d.summary}
+    crumbs={[{ label: "Learn", href: "/learn/" }, { label: d.title, href: `/learn/${prog.id}/` }]}
+  >
+    <div class="cluster ph-actions">
+      <a class="btn" href={`/admissions/?for=${prog.id}`}><Icon name="book" /> How to apply</a>
+      {wa && <a class="btn btn-ghost" href={`https://wa.me/${wa.tel.replace(/\D/g, "")}`}><Icon name="whatsapp" /> Ask on WhatsApp</a>}
+    </div>
+  </PageHead>
+
+  <div class="section wrap-narrow stack">
+    {d.sections.length === 0 && (
+      <p class="placeholder">Details of this programme will be added here soon. For timings and fees, call the office on <a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a>.</p>
+    )}
+    {d.sections.map((s) => (
+      <section class="prog-section" aria-labelledby={`s-${s.heading.replace(/\W+/g, "-").toLowerCase()}`}>
+        <h2 id={`s-${s.heading.replace(/\W+/g, "-").toLowerCase()}`}>{s.heading}</h2>
+        {s.heading_ml && <p class="h-ml" lang="ml">{s.heading_ml}</p>}
+        {s.facts.length > 0 && (
+          <dl class="facts">
+            {s.facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
+          </dl>
+        )}
+        {s.intro_ml && <p class="intro" lang="ml">{s.intro_ml}</p>}
+        {s.points_ml.length > 0 && (
+          <ul class="points" lang="ml">
+            {s.points_ml.map((p) => <li>{p}</li>)}
+          </ul>
+        )}
+      </section>
+    ))}
+  </div>
+
+  <section class="section others-band" aria-labelledby="others-title">
+    <div class="wrap">
+      <h2 id="others-title" class="others-title">Other programmes</h2>
+      <ul class="others" role="list">
+        {others.map((o) => (
+          <li><a href={`/learn/${o.id}/`}><span>{o.data.title}</span><span class="o-ml" lang="ml">{o.data.title_ml}</span></a></li>
+        ))}
+      </ul>
+    </div>
+  </section>
+</Base>
+<style>
+  .ph-actions { margin-block-start: var(--space-s); }
+  .prog-section { padding-block: var(--space-m); border-block-end: 1px dashed var(--rule-strong); }
+  .prog-section:last-child { border-block-end: 0; }
+  .prog-section h2 { font-size: var(--step-2); }
+  .h-ml { font-family: var(--font-ml-display); color: var(--accent); font-size: var(--step-1); line-height: 1.45; }
+  .facts { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-block: var(--space-s); }
+  .facts div { background: var(--bg-raised); border-radius: var(--radius); padding: 0.5rem 0.85rem; border-inline-start: 3px solid var(--brass); }
+  .facts dt { font-size: var(--step--2); letter-spacing: 0.1em; text-transform: uppercase; color: var(--fg-muted); }
+  .facts dd { margin: 0; font-weight: 700; }
+  .intro { font-family: var(--font-ml); font-weight: 600; margin-block: var(--space-s); }
+  .points { font-family: var(--font-ml); line-height: 1.85; padding-inline-start: 1.2rem; }
+  .points li::marker { color: var(--brass); }
+  .placeholder { color: var(--fg-muted); }
+  .others-band { background: var(--bg-sunk); }
+  .others-title { font-size: var(--step-1); margin-block-end: var(--space-s); }
+  .others { display: grid; gap: var(--space-xs, 0.5rem); grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); padding: 0; }
+  .others a { display: grid; padding: 0.8rem 1rem; background: var(--bg-raised); border-radius: var(--radius); color: var(--fg); text-decoration: none; font-weight: 700; }
+  .others a:hover { color: var(--accent); }
+  .o-ml { font-family: var(--font-ml); font-weight: 500; color: var(--fg-muted); font-size: var(--step--1); }
+</style>

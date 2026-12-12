@@ -1,0 +1,116 @@
+---
+import Base from "../../../layouts/Base.astro";
+import PageHead from "../../../components/PageHead.astro";
+import VideoFacade from "../../../components/VideoFacade.astro";
+import NewsCard from "../../../components/NewsCard.astro";
+import Icon from "../../../components/Icon.astro";
+import { newsItem, newsList } from "../../../lib/data";
+import { isDemo, mediaUrl } from "../../../lib/db";
+import { formatLong } from "../../../lib/dates";
+import { site } from "../../../lib/site";
+
+export const prerender = false;
+
+const year = Number(Astro.params.year);
+const n = Number.isInteger(year) ? await newsItem(year, decodeURIComponent(Astro.params.slug ?? "").normalize("NFC")) : null;
+if (!n) return new Response(null, { status: 404 });
+
+const kinds: Record<string, string> = { press: "In the press", announcement: "Announcement", report: "Report", activity: "Activity" };
+const day = (s: string | null) => (s ? formatLong(s.length === 10 ? `${s}T12:00:00Z` : s) : null);
+const img = mediaUrl(n.lead_image_key);
+const fullText = n.body_html && (n.kind !== "press" || n.permission === "granted");
+const also: { publisher: string; url: string }[] = (() => { try { return JSON.parse(n.also_covered_by ?? "[]"); } catch { return []; } })();
+const related = (await newsList({ limit: 4 })).filter((r) => r.id !== n.id).slice(0, 3);
+const ld = {
+  "@context": "https://schema.org",
+  "@type": n.kind === "press" ? "NewsArticle" : "Article",
+  headline: n.title,
+  inLanguage: n.title_lang,
+  datePublished: n.published_at ?? undefined,
+  image: img ? new URL(img, site.url).href : undefined,
+  publisher: n.kind === "press" && n.publisher ? { "@type": "Organization", name: n.publisher } : { "@type": "Organization", name: site.name },
+  ...(n.source_url ? { isBasedOn: n.source_url } : {}),
+};
+---
+<Base title={n.title} description={n.excerpt ?? undefined} image={img ?? undefined} jsonLd={ld} lang="en" demo={isDemo()}>
+  <PageHead eyebrow={kinds[n.kind] ?? "News"} crumbs={[{ label: "News", href: "/news/" }, { label: String(n.year), href: `/news/?year=${n.year}` }]} />
+  <article class="section wrap-narrow art" aria-labelledby="art-title">
+    <header class="art-head">
+      <h1 id="art-title" lang={n.title_lang !== "en" ? n.title_lang : undefined}>{n.title}</h1>
+      {n.forwarded_headline && n.forwarded_headline !== n.title && <p class="fwd" lang={n.title_lang}>{n.forwarded_headline}</p>}
+      <p class="art-meta meta">
+        {n.published_at && <time datetime={n.published_at}>{day(n.published_at)}</time>}
+        {n.publisher && <span>{n.publisher}</span>}
+        {n.author && <span>{n.author}</span>}
+        {n.event_place && <span><Icon name="pin" size={16} /> {n.event_place}</span>}
+      </p>
+    </header>
+
+    {img && (
+      <figure class="lead">
+        <img src={img} alt={n.lead_image_alt ?? ""} width="1200" height="750" decoding="async" />
+        {n.lead_image_caption && <figcaption>{n.lead_image_caption}</figcaption>}
+      </figure>
+    )}
+
+    {fullText ? (
+      <div class="art-body" lang={n.body_lang !== "en" ? n.body_lang : undefined} set:html={n.body_html} />
+    ) : n.summary ? (
+      <div class="art-body" lang={n.body_lang !== "en" ? n.body_lang : undefined}><p>{n.summary}</p></div>
+    ) : n.excerpt ? (
+      <div class="art-body"><p>{n.excerpt}</p></div>
+    ) : null}
+
+    {n.video_id && (
+      <div class="art-video"><VideoFacade id={n.video_id} title={n.title} /></div>
+    )}
+
+    {n.source_url && (
+      <aside class="source" aria-label="Original article">
+        {n.kind === "press" ? (
+          <p>{fullText ? "First published by" : "Read the full article in"} <strong>{n.publisher ?? "the original paper"}</strong>.</p>
+        ) : (
+          <p>More from the original post.</p>
+        )}
+        <a class="btn btn-ghost" href={n.source_url} rel="noopener"><Icon name="external" /> {n.kind === "press" ? `Open in ${n.publisher ?? "the paper"}` : "Open the original"}</a>
+      </aside>
+    )}
+
+    {also.length > 0 && (
+      <aside class="also">
+        <h2>Also covered by</h2>
+        <ul role="list">{also.map((a) => <li><a href={a.url} rel="noopener">{a.publisher}</a></li>)}</ul>
+      </aside>
+    )}
+  </article>
+
+  {related.length > 0 && (
+    <section class="section related-band" aria-labelledby="rel-h">
+      <div class="wrap">
+        <h2 id="rel-h" class="rel-h">More news</h2>
+        <ul class="rel" role="list">{related.map((r) => <li><NewsCard item={r} /></li>)}</ul>
+      </div>
+    </section>
+  )}
+</Base>
+<style>
+  .art { display: grid; gap: var(--space-m); padding-block-start: var(--space-l); }
+  .art-head h1 { font-size: var(--step-3); line-height: 1.2; animation: rise 700ms var(--ease-out) both; }
+  .art-head h1:lang(ml) { font-family: var(--font-ml-display); line-height: 1.45; }
+  .fwd { color: var(--fg-muted); font-family: var(--font-ml); margin-block-start: 0.4rem; }
+  .art-meta { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin-block-start: 0.6rem; align-items: center; }
+  .art-meta span { display: inline-flex; gap: 0.3rem; align-items: center; }
+  .lead img { inline-size: 100%; block-size: auto; border-radius: var(--radius); }
+  figcaption { font-size: var(--step--1); color: var(--fg-muted); margin-block-start: 0.4rem; }
+  .art-body { font-size: var(--step-0); line-height: 1.8; display: grid; gap: 1em; }
+  .art-body:lang(ml) { font-family: var(--font-ml); line-height: 1.95; }
+  .art-body :global(img) { max-inline-size: 100%; block-size: auto; border-radius: var(--radius); }
+  .source, .also { background: var(--bg-raised); border-radius: var(--radius); padding: var(--space-s) var(--space-m); border-inline-start: 4px solid var(--brass); display: grid; gap: 0.6rem; justify-items: start; }
+  .also h2 { font-size: var(--step-0); }
+  .also ul { padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
+  .related-band { background: var(--bg-sunk); }
+  .rel-h { font-size: var(--step-1); margin-block-end: var(--space-s); }
+  .rel { padding: 0; display: grid; gap: var(--space-m); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+  @keyframes rise { from { opacity: 0; translate: 0 12px; } }
+  @media (prefers-reduced-motion: reduce) { .art-head h1 { animation: none; } }
+</style>

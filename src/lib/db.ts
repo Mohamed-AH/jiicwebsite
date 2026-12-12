@@ -1,6 +1,12 @@
 import { env } from "cloudflare:workers";
-import schemaSql from "../../migrations/0001_init.sql?raw";
-import { seedDemo } from "./demo";
+import { seedDemo, seedDemoExam } from "./demo";
+
+// Every file in /migrations, applied in name order, each once per database.
+const migrations = Object.entries(
+  import.meta.glob("../../migrations/*.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>,
+)
+  .map(([path, sql]) => ({ name: path.split("/").pop()!, sql }))
+  .sort((a, b) => a.name.localeCompare(b.name));
 
 let ready: Promise<void> | null = null;
 
@@ -15,14 +21,25 @@ function statements(sql: string): string[] {
 }
 
 async function init(db: D1Database) {
-  await db.batch(statements(schemaSql).map((s) => db.prepare(s)));
-  if (String((env as any).DEMO_CONTENT ?? "") === "1") {
+  await db.prepare("CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT (datetime('now')))").run();
+  const { results } = await db.prepare("SELECT name FROM schema_migrations").all<{ name: string }>();
+  const done = new Set(results.map((r) => r.name));
+  for (const m of migrations) {
+    if (done.has(m.name)) continue;
+    await db.batch([
+      ...statements(m.sql).map((s) => db.prepare(s)),
+      db.prepare("INSERT OR IGNORE INTO schema_migrations (name) VALUES (?)").bind(m.name),
+    ]);
+  }
+  if (isDemo()) {
     const row = await db.prepare("SELECT count(*) AS n FROM classes").first<{ n: number }>();
     if (!row?.n) await seedDemo(db);
+    const exams = await db.prepare("SELECT count(*) AS n FROM exams").first<{ n: number }>();
+    if (!exams?.n) await seedDemoExam(db);
   }
 }
 
-/** The D1 database, with the schema created on first use in each isolate. */
+/** The D1 database, with any new migrations applied on first use in each isolate. */
 export async function getDB(): Promise<D1Database> {
   const db = (env as any).DB as D1Database;
   if (!db) throw new Error("D1 binding DB is missing");

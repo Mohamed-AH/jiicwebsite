@@ -106,3 +106,75 @@ export async function liveOrNext(): Promise<Video | null> {
     )
     .first<Video>();
 }
+
+export type NewsFull = NewsItem & {
+  forwarded_headline: string | null; body_html: string | null; body_lang: string; lead_image_caption: string | null;
+  author: string | null; source_url: string | null; summary: string | null; also_covered_by: string | null;
+  event_place: string | null; legacy_url: string | null;
+};
+
+/** Published news, newest first, optionally for one year and some kinds. */
+export async function newsList(opts: { year?: number; kinds?: string[]; limit?: number; offset?: number } = {}): Promise<NewsItem[]> {
+  const db = await getDB();
+  const where = ["status = 'published'"];
+  const args: unknown[] = [];
+  if (opts.year) { args.push(opts.year); where.push(`year = ?${args.length}`); }
+  if (opts.kinds?.length) {
+    where.push(`kind IN (${opts.kinds.map((k) => { args.push(k); return `?${args.length}`; }).join(",")})`);
+  }
+  args.push(opts.limit ?? 24, opts.offset ?? 0);
+  const { results } = await db
+    .prepare(`SELECT * FROM news WHERE ${where.join(" AND ")} ORDER BY published_at DESC, id DESC LIMIT ?${args.length - 1} OFFSET ?${args.length}`)
+    .bind(...args)
+    .all<NewsItem>();
+  return results;
+}
+
+export async function newsYears(): Promise<{ year: number; n: number }[]> {
+  const db = await getDB();
+  const { results } = await db.prepare(`SELECT year, count(*) AS n FROM news WHERE status='published' GROUP BY year ORDER BY year DESC`).all<{ year: number; n: number }>();
+  return results;
+}
+
+export async function newsItem(year: number, slug: string): Promise<NewsFull | null> {
+  const db = await getDB();
+  return db.prepare(`SELECT * FROM news WHERE status='published' AND year = ?1 AND slug = ?2`).bind(year, slug).first<NewsFull>();
+}
+
+export async function classById(id: number): Promise<ClassRow | null> {
+  const db = await getDB();
+  return db.prepare(`SELECT * FROM classes WHERE active = 1 AND id = ?1`).bind(id).first<ClassRow>();
+}
+
+export type Exam = {
+  id: number; slug: string; title: string; title_ml: string | null; academic_year: string | null;
+  mode: "lookup" | "roll_only" | "pdf" | "link"; second_field: "dob" | "mobile" | null; subjects: string | null;
+  pdf_key: string | null; link_url: string | null; publish_at: string | null;
+};
+export type Result = { roll: string; name: string; class_name: string | null; marks: string | null; total: string | null; grade: string | null; rank: string | null };
+
+export async function publishedExams(): Promise<Exam[]> {
+  const db = await getDB();
+  const { results } = await db
+    .prepare(`SELECT * FROM exams WHERE status='published' AND (publish_at IS NULL OR publish_at <= datetime('now')) ORDER BY COALESCE(publish_at, created_at) DESC`)
+    .all<Exam>();
+  return results;
+}
+
+export async function examBySlug(slug: string): Promise<Exam | null> {
+  const db = await getDB();
+  return db
+    .prepare(`SELECT * FROM exams WHERE status='published' AND slug = ?1 AND (publish_at IS NULL OR publish_at <= datetime('now'))`)
+    .bind(slug)
+    .first<Exam>();
+}
+
+export type Affiliation = { id: number; name: string; name_ml: string | null; logo_key: string | null; url: string | null; description: string | null; relationship: string };
+
+export async function affiliations(where: "about" | "footer" | "menu" = "about"): Promise<Affiliation[]> {
+  const db = await getDB();
+  const { results } = await db
+    .prepare(`SELECT * FROM affiliations WHERE status='active' AND show_${where} = 1 ORDER BY sort, name`)
+    .all<Affiliation>();
+  return results;
+}

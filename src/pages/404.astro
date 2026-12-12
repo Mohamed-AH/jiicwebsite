@@ -1,0 +1,24 @@
+---
+import Base from "../layouts/Base.astro";
+import PageHead from "../components/PageHead.astro";
+
+export const prerender = false;
+---
+<Base title="Page not found" noindex>
+  <PageHead eyebrow="404" title="We couldn't find that page" lede="It may have moved when the website was renewed. These pages are a good place to start." />
+  <section class="section wrap-narrow">
+    <ul class="links" role="list">
+      <li><a href="/classes/">This week's classes</a></li>
+      <li><a href="/learn/">Programmes and admissions</a></li>
+      <li><a href="/news/">News and reports</a></li>
+      <li><a href="/videos/">Videos</a></li>
+      <li><a href="/results/">Exam results</a></li>
+      <li><a href="/contact/">Contact the office</a></li>
+    </ul>
+  </section>
+</Base>
+<style>
+  .links { padding: 0; display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); }
+  .links a { display: block; padding: 0.9rem 1rem; background: var(--bg-raised); border-radius: var(--radius); font-weight: 700; text-decoration: none; color: var(--fg); border-inline-start: 3px solid var(--brass); }
+  .links a:hover { color: var(--accent); }
+</style>

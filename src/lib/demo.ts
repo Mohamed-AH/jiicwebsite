@@ -63,3 +63,25 @@ export async function seedDemo(db: D1Database) {
   }
   await db.batch(stmts);
 }
+
+/** A sample exam with made-up results, so the results lookup can be tried in a preview. */
+export async function seedDemoExam(db: D1Database) {
+  const exam = await db
+    .prepare(
+      `INSERT INTO exams (slug,title,title_ml,academic_year,mode,second_field,subjects,status) VALUES (?,?,?,?,?,?,?,'published') RETURNING id`,
+    )
+    .bind("sample-annual-exam", "Sample: Madrasa annual exam", "മാതൃക: മദ്രസ വാർഷിക പരീക്ഷ", "Sample year", "lookup", "dob", JSON.stringify(["Quran", "Arabic", "Aqeedah"]))
+    .first<{ id: number }>();
+  if (!exam) return;
+  const rows: [string, string, string, string, Record<string, number>, string][] = [
+    ["101", "Sample Student One", "2015-03-14", "Class 3", { Quran: 92, Arabic: 85, Aqeedah: 88 }, "A+"],
+    ["102", "Sample Student Two", "2016-07-02", "Class 2", { Quran: 78, Arabic: 81, Aqeedah: 90 }, "A"],
+  ];
+  await db.batch(
+    rows.map((r) =>
+      db
+        .prepare(`INSERT INTO results (exam_id,roll,name,check_value,class_name,marks,total,grade) VALUES (?,?,?,?,?,?,?,?)`)
+        .bind(exam.id, r[0], r[1], r[2], r[3], JSON.stringify(r[4]), String(Object.values(r[4]).reduce((a, b) => a + b, 0)), r[5]),
+    ),
+  );
+}
