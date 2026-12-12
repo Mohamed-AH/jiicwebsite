@@ -60,3 +60,24 @@ export function slugify(s: string): string {
     .replace(/^-+|-+$/g, "")
     .slice(0, 80);
 }
+
+/** "2027-03-01T09:00" typed in Jeddah time, as the UTC "YYYY-MM-DD HH:MM:SS" the database compares with datetime('now'). */
+export function fromJeddahLocal(v: string | null): string | null {
+  if (!v || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)) return null;
+  const t = Date.parse(`${v}:00+03:00`);
+  return Number.isNaN(t) ? null : new Date(t).toISOString().replace("T", " ").slice(0, 19);
+}
+
+/** The reverse, for a datetime-local field. */
+export function toJeddahLocal(utc: string | null): string {
+  if (!utc) return "";
+  const t = Date.parse(utc.replace(" ", "T") + "Z");
+  return Number.isNaN(t) ? "" : new Date(t + 3 * 3600_000).toISOString().slice(0, 16);
+}
+
+/** A UTC database time shown in Jeddah time, such as "3 Mar, 9:00 am". */
+export function jeddahTime(utc: string): string {
+  const t = Date.parse(utc.replace(" ", "T") + "Z");
+  if (Number.isNaN(t)) return utc;
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Riyadh", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).format(t);
+}

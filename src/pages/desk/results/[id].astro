@@ -1,0 +1,211 @@
+---
+import Desk from "../../../layouts/Desk.astro";
+import { getDB, mediaUrl } from "../../../lib/db";
+import { can } from "../../../lib/desk/auth";
+import { FormErrors, fromJeddahLocal, oneOf, slugify, text, toJeddahLocal, url } from "../../../lib/desk/form";
+import { deleteMedia, storeUpload } from "../../../lib/desk/media";
+import { audit } from "../../../lib/desk/log";
+import type { Exam } from "../../../lib/data";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "results")) return Astro.redirect("/desk/");
+
+type Row = Exam & { status: string };
+const MODES = ["lookup", "roll_only", "pdf", "link"] as const;
+const MODE_LABELS: Record<string, string> = {
+  lookup: "Families look up one result with the roll number and a second check",
+  roll_only: "A public list of roll numbers (no names or marks)",
+  pdf: "A PDF you upload",
+  link: "A link to another site",
+};
+const db = await getDB();
+const isNew = Astro.params.id === "new";
+let row: Row | null = null;
+if (!isNew) {
+  row = await db.prepare(`SELECT * FROM exams WHERE id = ?1`).bind(Number(Astro.params.id)).first<Row>();
+  if (!row) return Astro.redirect("/desk/results/");
+}
+const count = row ? (await db.prepare(`SELECT count(*) AS n FROM results WHERE exam_id = ?1`).bind(row.id).first<{ n: number }>())?.n ?? 0 : 0;
+const errors = new FormErrors();
+let values: Partial<Row> & { publish_local?: string } = row
+  ? { ...row, publish_local: toJeddahLocal(row.publish_at) }
+  : { mode: "lookup", second_field: "dob", status: "draft" };
+let notice: string | null = null;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const action = String(form.get("action") ?? "save");
+
+  if (action === "delete" && row) {
+    await db.batch([db.prepare(`DELETE FROM results WHERE exam_id = ?1`).bind(row.id), db.prepare(`DELETE FROM exams WHERE id = ?1`).bind(row.id)]);
+    await deleteMedia(row.pdf_key);
+    await audit(db, editor, "deleted", "exam", row.id, `${row.title} (${count} results)`);
+    return Astro.redirect("/desk/results/?saved=deleted", 303);
+  }
+  if (action === "clear" && row) {
+    await db.prepare(`DELETE FROM results WHERE exam_id = ?1`).bind(row.id).run();
+    if (row.status === "published" && (row.mode === "lookup" || row.mode === "roll_only")) await db.prepare(`UPDATE exams SET status = 'draft' WHERE id = ?1`).bind(row.id).run();
+    await audit(db, editor, "removed marks", "exam", row.id, `${row.title} (${count} results)`);
+    return Astro.redirect(`/desk/results/${row.id}?saved=1`, 303);
+  }
+
+  const v = {
+    title: text(form, "title", 160),
+    title_ml: text(form, "title_ml", 160),
+    academic_year: text(form, "academic_year", 40),
+    mode: oneOf(form, "mode", MODES, "lookup"),
+    second_field: oneOf(form, "second_field", ["dob", "mobile", "none"] as const, "dob"),
+    link_url: url(form, "link_url", errors, "The link"),
+    publish_local: text(form, "publish_at", 16),
+    status: oneOf(form, "status", ["draft", "published", "archived"] as const, "draft"),
+    pdf_key: row?.pdf_key ?? null,
+  };
+  const publishAt = v.publish_local ? fromJeddahLocal(v.publish_local) : null;
+  if (v.publish_local && !publishAt) errors.add("publish_at", "Please choose a real date and time, or leave it empty.");
+  if (!v.title) errors.add("title", "Please give the exam a name.");
+  const second = v.mode === "lookup" && v.second_field !== "none" ? v.second_field : null;
+  if (v.status === "published") {
+    if ((v.mode === "lookup" || v.mode === "roll_only") && count === 0) errors.add("status", "Please upload the marks before opening the results.");
+    if (v.mode === "link" && !v.link_url) errors.add("link_url", "Please add the link families should open.");
+    if (v.mode === "lookup" && row && second !== row.second_field && count > 0) {
+      const missing = (await db.prepare(`SELECT count(*) AS n FROM results WHERE exam_id = ?1 AND check_value IS NULL`).bind(row.id).first<{ n: number }>())?.n ?? 0;
+      if (second && missing) errors.add("second_field", "The uploaded marks don't have that second check. Upload the sheet again with that column.");
+    }
+    if (v.mode === "lookup" && !second) notice = "Without a second check, anyone could look through results by trying roll numbers. A date of birth or mobile number is safer.";
+  }
+  const oldPdf = v.pdf_key;
+  if (form.get("remove_pdf")) v.pdf_key = null;
+  const pdfFile = form.get("pdf");
+  const hasPdf = pdfFile instanceof File && pdfFile.size > 0;
+  if (v.status === "published" && v.mode === "pdf" && !v.pdf_key && !hasPdf) errors.add("pdf", "Please choose the PDF.");
+  if (hasPdf && !errors.ok) errors.add("pdf", "Please choose the PDF again after fixing the above. Browsers don't keep a chosen file.");
+  if (errors.ok) {
+    const pdf = await storeUpload(pdfFile, "results", "pdf");
+    if (typeof pdf === "string") errors.add("pdf", pdf);
+    else if (pdf) v.pdf_key = pdf.key;
+  }
+  if (errors.ok) {
+    let slug = row?.slug;
+    if (!slug) {
+      const base = slugify(`${v.title} ${v.academic_year ?? ""}`) || `exam-${crypto.randomUUID().slice(0, 6)}`;
+      slug = base;
+      for (let i = 2; await db.prepare(`SELECT 1 FROM exams WHERE slug = ?1`).bind(slug).first(); i++) slug = `${base}-${i}`;
+    }
+    const fields = { ...v, slug, second_field: second, publish_at: publishAt };
+    const cols = ["slug", "title", "title_ml", "academic_year", "mode", "second_field", "pdf_key", "link_url", "publish_at", "status"] as const;
+    const vals = cols.map((c) => (fields as Record<string, unknown>)[c] ?? null);
+    let id = row?.id;
+    if (row) await db.prepare(`UPDATE exams SET ${cols.map((c, i) => `${c} = ?${i + 1}`).join(", ")}, updated_by = ?${cols.length + 1} WHERE id = ?${cols.length + 2}`).bind(...vals, editor.email, row.id).run();
+    else id = Number((await db.prepare(`INSERT INTO exams (${cols.join(", ")}, updated_by) VALUES (${cols.map((_, i) => `?${i + 1}`).join(", ")}, ?${cols.length + 1})`).bind(...vals, editor.email).run()).meta.last_row_id);
+    if (oldPdf && oldPdf !== v.pdf_key) await deleteMedia(oldPdf);
+    await audit(db, editor, row ? (row.status !== "published" && v.status === "published" ? "published" : "changed") : "added", "exam", id!, v.title!);
+    return Astro.redirect(isNew && (v.mode === "lookup" || v.mode === "roll_only") ? `/desk/results/${id}/upload` : `/desk/results/${id}?saved=1`, 303);
+  }
+  values = { ...values, ...v, publish_local: v.publish_local ?? "", second_field: (second ?? (v.mode === "lookup" ? null : values.second_field)) as Row["second_field"] } as typeof values;
+}
+const invalid = (f: string) => (errors.for(f) ? "true" : undefined);
+const mode = values.mode ?? "lookup";
+---
+<Desk title={isNew ? "New exam" : values.title ?? "Exam"} area="results">
+  <p><a href="/desk/results/">All exams</a></p>
+  <div class="head-row">
+    <h1>{isNew ? "New exam" : values.title}</h1>
+    {row?.status === "published" && <a class="btn btn-ghost" href={`/results/${row.slug}/`} target="_blank" rel="noopener">Open the public page</a>}
+  </div>
+
+  {!errors.ok && (
+    <div class="errors" role="alert" tabindex="-1">
+      <h2>Please fix {errors.list.length === 1 ? "this" : "these"} first</h2>
+      <ul>{errors.list.map((e) => <li><a href={`#f-${e.field}`}>{e.message}</a></li>)}</ul>
+    </div>
+  )}
+  {notice && <p class="flash">{notice}</p>}
+
+  {row && (row.mode === "lookup" || row.mode === "roll_only") && (
+    <section class="marks">
+      <h2>Marks</h2>
+      <p>{count ? `${count} ${count === 1 ? "student" : "students"} uploaded.` : "No marks uploaded yet."}</p>
+      <div class="actions">
+        <a class="btn" href={`/desk/results/${row.id}/upload`}>{count ? "Upload a corrected sheet" : "Upload the marks"}</a>
+        {count > 0 && (
+          <form method="post"><button class="btn btn-danger" name="action" value="clear" onclick="return confirm('Remove all marks for this exam? Families will no longer find their results.')">Remove all marks</button></form>
+        )}
+      </div>
+    </section>
+  )}
+
+  <form class="form" method="post" enctype="multipart/form-data">
+    <div class="row2">
+      <div class="field">
+        <label for="f-title">Exam name</label>
+        <input id="f-title" name="title" value={values.title} required maxlength="160" placeholder="Madrasa annual exam" aria-invalid={invalid("title")} />
+        {errors.for("title") && <p class="err">{errors.for("title")}</p>}
+      </div>
+      <div class="field">
+        <label for="f-title_ml">Name in Malayalam <span class="meta">(optional)</span></label>
+        <input id="f-title_ml" name="title_ml" lang="ml" value={values.title_ml} maxlength="160" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="f-academic_year">Academic year <span class="meta">(optional)</span></label>
+      <input id="f-academic_year" name="academic_year" value={values.academic_year} maxlength="40" placeholder="2026-27" />
+    </div>
+
+    <div class="field">
+      <span class="label" id="l-mode">How families see results</span>
+      <div class="stack" role="radiogroup" aria-labelledby="l-mode">
+        {MODES.map((m) => <label class="check"><input type="radio" name="mode" value={m} checked={mode === m} /> {MODE_LABELS[m]}</label>)}
+      </div>
+    </div>
+    <div class="field" data-for="lookup">
+      <span class="label" id="l-second">Second check</span>
+      <div class="actions" role="radiogroup" aria-labelledby="l-second" id="f-second_field">
+        <label class="check"><input type="radio" name="second_field" value="dob" checked={values.second_field === "dob" || (!values.second_field && isNew)} /> Date of birth</label>
+        <label class="check"><input type="radio" name="second_field" value="mobile" checked={values.second_field === "mobile"} /> Parent's mobile number</label>
+        <label class="check"><input type="radio" name="second_field" value="none" checked={!isNew && !values.second_field} /> None, roll number only</label>
+      </div>
+      {errors.for("second_field") && <p class="err">{errors.for("second_field")}</p>}
+    </div>
+    <div class="field" data-for="pdf">
+      {values.pdf_key && <p><a href={mediaUrl(values.pdf_key)} target="_blank" rel="noopener">Current PDF</a> <label class="check" style="display:inline-flex"><input type="checkbox" name="remove_pdf" value="1" /> Remove it</label></p>}
+      <label for="f-pdf">{values.pdf_key ? "Replace the PDF" : "PDF"}</label>
+      <input id="f-pdf" type="file" name="pdf" accept="application/pdf" aria-invalid={invalid("pdf")} />
+      {errors.for("pdf") && <p class="err">{errors.for("pdf")}</p>}
+      <p class="hint">Anyone can open a PDF list, so include only what the centre is happy to make public.</p>
+    </div>
+    <div class="field" data-for="link">
+      <label for="f-link_url">Link</label>
+      <input id="f-link_url" name="link_url" type="url" inputmode="url" value={values.link_url} placeholder="https://" aria-invalid={invalid("link_url")} />
+      {errors.for("link_url") && <p class="err">{errors.for("link_url")}</p>}
+    </div>
+
+    <div class="field">
+      <label for="f-publish_at">Open the results at <span class="meta">(Jeddah time; empty means as soon as you publish)</span></label>
+      <input id="f-publish_at" type="datetime-local" name="publish_at" value={values.publish_local} aria-invalid={invalid("publish_at")} />
+      {errors.for("publish_at") && <p class="err">{errors.for("publish_at")}</p>}
+    </div>
+    <div class="field" id="f-status">
+      <span class="label">Status</span>
+      <div class="actions">
+        <label class="check"><input type="radio" name="status" value="draft" checked={values.status === "draft"} /> Draft</label>
+        <label class="check"><input type="radio" name="status" value="published" checked={values.status === "published"} /> Publish</label>
+        {row && <label class="check"><input type="radio" name="status" value="archived" checked={values.status === "archived"} /> Archive</label>}
+      </div>
+      {errors.for("status") && <p class="err">{errors.for("status")}</p>}
+    </div>
+    <div class="actions">
+      <button class="btn" name="action" value="save">Save</button>
+      {row && <button class="btn btn-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete this exam and all its marks?')">Delete exam</button>}
+    </div>
+  </form>
+</Desk>
+
+<style>
+  .stack { display: grid; gap: 0.4rem; }
+  .marks { background: var(--bg-raised); border-radius: var(--radius); padding: var(--space-s) var(--space-m); margin-block-end: var(--space-l); }
+  .marks h2 { margin-block-start: 0; }
+  form:has(input[name="mode"][value="lookup"]:not(:checked)) [data-for="lookup"],
+  form:has(input[name="mode"][value="pdf"]:not(:checked)) [data-for="pdf"],
+  form:has(input[name="mode"][value="link"]:not(:checked)) [data-for="link"] { display: none; }
+</style>
