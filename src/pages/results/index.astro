@@ -1,0 +1,65 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import Icon from "../../components/Icon.astro";
+import { publishedExams, type Exam } from "../../lib/data";
+import { isDemo, mediaUrl } from "../../lib/db";
+import { site } from "../../lib/site";
+
+export const prerender = false;
+
+let exams: Exam[] = [];
+try { exams = await publishedExams(); } catch { exams = []; }
+Astro.response.headers.set("Cache-Control", "public, max-age=0, s-maxage=60");
+const how: Record<Exam["mode"], string> = {
+  lookup: "Check with roll number and date of birth",
+  roll_only: "List of roll numbers that passed",
+  pdf: "Results sheet (PDF)",
+  link: "Results on another website",
+};
+const href = (e: Exam) => (e.mode === "pdf" ? mediaUrl(e.pdf_key) : e.mode === "link" ? e.link_url : `/results/${e.slug}/`) ?? "#";
+---
+<Base title="Exam results" description="Madrasa and Quran exam results from JIIC Jeddah." noindex demo={isDemo()}>
+  <PageHead
+    eyebrow="Results"
+    title="Exam results"
+    titleMl="പരീക്ഷാ ഫലം"
+    lede="Choose an exam to see its results. Results are kept online for the current academic year."
+    crumbs={[{ label: "Results", href: "/results/" }]}
+  />
+  <section class="section wrap-narrow" aria-label="Published results">
+    {exams.length === 0 ? (
+      <div class="empty">
+        <p>No results are published right now. When an exam's results are out, they'll appear here and on the home page.</p>
+        <p>For older results, call the office on <a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a>.</p>
+      </div>
+    ) : (
+      <ul class="exams" role="list">
+        {exams.map((e) => (
+          <li>
+            <a class="exam" href={href(e)} rel={e.mode === "link" ? "noopener" : undefined}>
+              <span class="ex-title">{e.title}</span>
+              {e.title_ml && <span class="ex-ml" lang="ml">{e.title_ml}</span>}
+              <span class="ex-how meta">
+                {e.academic_year && <span>{e.academic_year}</span>}
+                <span>{e.mode === "lookup" ? `Check with roll number${e.second_field === "mobile" ? " and mobile number" : e.second_field === "dob" ? " and date of birth" : ""}` : how[e.mode]}</span>
+              </span>
+              <Icon name={e.mode === "pdf" ? "download" : e.mode === "link" ? "external" : "arrow"} class="ex-go" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+</Base>
+<style>
+  .exams { padding: 0; display: grid; gap: var(--space-s); }
+  .exam { position: relative; display: grid; gap: 0.2rem; padding: var(--space-m) 3.5rem var(--space-m) var(--space-s); background: var(--bg-raised); border-radius: var(--radius); border-inline-start: 4px solid var(--brass); color: var(--fg); text-decoration: none; }
+  .exam:hover { border-inline-start-color: var(--accent); }
+  .exam:hover .ex-title { color: var(--accent); }
+  .ex-title { font-family: var(--font-display); font-size: var(--step-1); font-weight: 700; }
+  .ex-ml { font-family: var(--font-ml); color: var(--accent); }
+  .ex-how { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: var(--step--1); }
+  :global(.ex-go) { position: absolute; inset-inline-end: 1.25rem; inset-block-start: 50%; translate: 0 -50%; color: var(--accent); }
+  .empty { display: grid; gap: var(--space-s); color: var(--fg-muted); }
+</style>

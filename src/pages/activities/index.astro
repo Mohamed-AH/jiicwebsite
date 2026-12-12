@@ -1,0 +1,47 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import NoticeCard from "../../components/NoticeCard.astro";
+import NewsCard from "../../components/NewsCard.astro";
+import { activeNotices, newsList } from "../../lib/data";
+import { isDemo } from "../../lib/db";
+
+export const prerender = false;
+
+const [notices, reports] = await Promise.all([activeNotices(24), newsList({ kinds: ["activity", "report"], limit: 12 })]);
+---
+<Base title="Activities" description="Current notices, events and reports of activities at JIIC Jeddah." demo={isDemo()}>
+  <PageHead
+    eyebrow="Classes & activities"
+    title="Notices and activities"
+    titleMl="പ്രവർത്തനങ്ങൾ"
+    lede="Current posters and announcements, and reports from recent programmes, camps and competitions."
+    crumbs={[{ label: "Activities", href: "/activities/" }]}
+  />
+  <section class="section wrap" aria-labelledby="notices-h">
+    <h2 id="notices-h" class="sub-h">Current notices</h2>
+    {notices.length ? (
+      <ul class="notices" role="list">{notices.map((n, i) => <li><NoticeCard notice={n} index={i} /></li>)}</ul>
+    ) : (
+      <p class="empty">No current notices. New posters appear here as soon as they're published.</p>
+    )}
+  </section>
+  <section class="section wrap" aria-labelledby="reports-h">
+    <div class="head-row">
+      <h2 id="reports-h" class="sub-h">Recent activities</h2>
+      <a class="link-arrow" href="/news/?kind=activity">All activities</a>
+    </div>
+    {reports.length ? (
+      <ul class="news-grid" role="list">{reports.map((n) => <li><NewsCard item={n} /></li>)}</ul>
+    ) : (
+      <p class="empty">Reports of programmes will appear here.</p>
+    )}
+  </section>
+</Base>
+<style>
+  .sub-h { font-size: var(--step-2); margin-block-end: var(--space-s); }
+  .head-row { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; }
+  .notices { padding: 0; display: grid; gap: var(--space-s); grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+  .news-grid { padding: 0; display: grid; gap: var(--space-l) var(--space-m); grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+  .empty { color: var(--fg-muted); }
+</style>

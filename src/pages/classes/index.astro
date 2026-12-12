@@ -1,0 +1,48 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import DayClasses from "../../components/DayClasses.astro";
+import Icon from "../../components/Icon.astro";
+import { weekPlan } from "../../lib/data";
+import { isDemo } from "../../lib/db";
+import { formatShort } from "../../lib/dates";
+import { site } from "../../lib/site";
+
+export const prerender = false;
+
+const nextWeek = Astro.url.searchParams.get("week") === "next";
+const week = await weekPlan(nextWeek ? 1 : 0);
+const range = `${formatShort(week[0].date + "T12:00:00Z")} to ${formatShort(week[6].date + "T12:00:00Z")}`;
+const total = week.reduce((n, d) => n + d.items.length, 0);
+---
+<Base title={nextWeek ? "Classes next week" : "Classes this week"} description="The weekly timetable of Quran, hadith, madrasa and family classes at JIIC Jeddah." demo={isDemo()}>
+  <PageHead
+    eyebrow="Classes & activities"
+    title={nextWeek ? "Next week's classes" : "This week's classes"}
+    titleMl="ക്ലാസുകൾ"
+    lede={`${range}. Times are Jeddah time. Tap the plus beside a class to add it to your calendar.`}
+    crumbs={[{ label: "Classes", href: "/classes/" }]}
+  >
+    <nav class="week-switch cluster" aria-label="Choose week">
+      <a class:list={["btn", { "btn-ghost": nextWeek }]} href="/classes/" aria-current={!nextWeek ? "page" : undefined}>This week</a>
+      <a class:list={["btn", { "btn-ghost": !nextWeek }]} href="/classes/?week=next" aria-current={nextWeek ? "page" : undefined}>Next week</a>
+    </nav>
+  </PageHead>
+
+  <section class="section wrap" aria-label="Timetable">
+    {total === 0 ? (
+      <p class="empty-note">The timetable for this week hasn't been published yet. Call the office on <a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a> for class times.</p>
+    ) : (
+      <div class="week-grid">
+        {week.map((d) => <DayClasses day={d} headingLevel={2} />)}
+      </div>
+    )}
+    <p class="note meta"><Icon name="youtube" size={18} /> Many classes are also streamed live. <a href="/videos/">See live and recent classes</a>.</p>
+  </section>
+</Base>
+<style>
+  .week-switch { margin-block-start: var(--space-s); }
+  .week-grid { display: grid; gap: var(--space-s); grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+  .note { margin-block-start: var(--space-m); display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .empty-note { color: var(--fg-muted); }
+</style>

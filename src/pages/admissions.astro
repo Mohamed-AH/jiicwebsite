@@ -1,0 +1,224 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+import PageHead from "../components/PageHead.astro";
+import NoticeCard from "../components/NoticeCard.astro";
+import Icon from "../components/Icon.astro";
+import { activeNotices } from "../lib/data";
+import { isDemo } from "../lib/db";
+import { sendMail } from "../lib/mail";
+import { turnstileOk, turnstileSiteKey } from "../lib/turnstile";
+import { site } from "../lib/site";
+
+export const prerender = false;
+
+const progs = (await getCollection("programmes")).sort((a, b) => a.data.order - b.data.order);
+const choices = progs.flatMap((p) => p.data.applying_for.map((label) => ({ label, prog: p.id })));
+const wantFor = Astro.url.searchParams.get("for");
+
+type State = "form" | "sent" | "fallback" | "error";
+let state: State = "form";
+const errors: Record<string, string> = {};
+const v: Record<string, string> = {};
+
+if (Astro.request.method === "POST") {
+  Astro.response.headers.set("Cache-Control", "no-store");
+  const form = await Astro.request.formData();
+  for (const k of ["child", "applying_for", "dob", "gender", "father", "mother", "mobile", "whatsapp", "local_address", "home_address", "notes"]) {
+    v[k] = String(form.get(k) ?? "").trim().slice(0, k.endsWith("address") || k === "notes" ? 600 : 120);
+  }
+  if (String(form.get("website") ?? "")) {
+    state = "sent"; // a bot filled the hidden field; say thanks and send nothing
+  } else {
+    if (!v.child) errors.child = "Enter your child's name.";
+    if (!choices.some((c) => c.label === v.applying_for)) errors.applying_for = "Choose what you're applying for.";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.dob)) errors.dob = "Enter your child's date of birth.";
+    if (!["Boy", "Girl"].includes(v.gender)) errors.gender = "Choose boy or girl.";
+    if (!v.father) errors.father = "Enter the father's name.";
+    if (v.mobile.replace(/\D/g, "").length < 9) errors.mobile = "Enter a mobile number we can call.";
+    if (!v.local_address) errors.local_address = "Enter your address in Jeddah.";
+    if (Object.keys(errors).length === 0) {
+      if (!(await turnstileOk(form, Astro.request.headers.get("CF-Connecting-IP")))) {
+        errors.form = "We couldn't confirm the form was sent by a person. Please try again.";
+      } else {
+        const text = [
+          `New admission enquiry from the JIIC website`,
+          ``,
+          `Applying for: ${v.applying_for}`,
+          `Child's name: ${v.child}`,
+          `Date of birth: ${v.dob}`,
+          `Gender: ${v.gender}`,
+          `Father's name: ${v.father}`,
+          `Mother's name: ${v.mother || "-"}`,
+          `Mobile: ${v.mobile}`,
+          `WhatsApp: ${v.whatsapp || "-"}`,
+          `Address in Jeddah: ${v.local_address}`,
+          `Home country address: ${v.home_address || "-"}`,
+          `Notes: ${v.notes || "-"}`,
+          ``,
+          `Sent ${new Date().toISOString()}. This enquiry is not stored on the website.`,
+        ].join("\n");
+        const ok = await sendMail(`Admission: ${v.applying_for} - ${v.child}`, text);
+        state = ok ? "sent" : "fallback";
+      }
+    }
+  }
+}
+
+let notices: Awaited<ReturnType<typeof activeNotices>> = [];
+try { notices = (await activeNotices(12)).filter((n) => n.type === "admission"); } catch { notices = []; }
+const tsKey = turnstileSiteKey();
+const wa = site.mobiles.find((m) => m.whatsapp)!;
+const preselect = v.applying_for || choices.find((c) => c.prog === wantFor)?.label || "";
+const err = (k: string) => (errors[k] ? `${k}-err` : undefined);
+---
+<Base title="Admissions" description="Apply for madrasa, Al-Fitrah preschool and Tahfeez ul Quran classes at JIIC Jeddah." demo={isDemo()}>
+  {tsKey && <script slot="head" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+  <PageHead
+    eyebrow="Admissions"
+    title="Apply for a place"
+    titleMl="അഡ്മിഷൻ"
+    lede="Send us your child's details and the office will call you back. You don't need to upload anything; bring documents when you visit."
+    crumbs={[{ label: "Admissions", href: "/admissions/" }]}
+  />
+
+  {notices.length > 0 && (
+    <section class="section wrap" aria-labelledby="open-h">
+      <h2 id="open-h" class="sub-h">Admissions open now</h2>
+      <ul class="notices" role="list">{notices.map((n, i) => <li><NoticeCard notice={n} index={i} /></li>)}</ul>
+    </section>
+  )}
+
+  <section class="section wrap-narrow" aria-labelledby="form-h">
+    {state === "sent" && (
+      <div class="done" role="status">
+        <h2 id="form-h">Thank you, we've received it</h2>
+        <p>The office will call you on the number you gave. If you don't hear from us within a few days, message us on WhatsApp at <a href={`https://wa.me/${wa.tel.replace(/\D/g, "")}`}>{wa.display}</a>.</p>
+        <a class="btn" href="/">Back to the home page</a>
+      </div>
+    )}
+    {state === "fallback" && (
+      <div class="done" role="alert">
+        <h2 id="form-h">Online applications aren't switched on yet</h2>
+        <p>Your details were not sent. Please call the office on <a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a> or message <a href={`https://wa.me/${wa.tel.replace(/\D/g, "")}`}>{wa.display}</a> on WhatsApp to apply.</p>
+      </div>
+    )}
+    {state === "form" && (
+      <form method="post" class="adm-form" novalidate>
+        <h2 id="form-h">Application details</h2>
+        {errors.form && <p class="form-err" role="alert">{errors.form}</p>}
+        {Object.keys(errors).length > 0 && !errors.form && <p class="form-err" role="alert">Please check the highlighted fields.</p>}
+
+        <div class="field">
+          <label for="applying_for">Applying for</label>
+          <select id="applying_for" name="applying_for" required aria-describedby={err("applying_for")}>
+            <option value="">Choose a programme</option>
+            {progs.filter((p) => p.data.applying_for.length).map((p) => (
+              <optgroup label={p.data.title}>
+                {p.data.applying_for.map((l) => <option value={l} selected={l === preselect}>{l.replace(/ ADMISSION$/, "").replace(/THAHFEEL/, "TAHFEEZ")}</option>)}
+              </optgroup>
+            ))}
+          </select>
+          {errors.applying_for && <p class="err" id="applying_for-err">{errors.applying_for}</p>}
+        </div>
+
+        <fieldset>
+          <legend>Child</legend>
+          <div class="field">
+            <label for="child">Child's full name</label>
+            <input id="child" name="child" autocomplete="off" required value={v.child} aria-describedby={err("child")} />
+            {errors.child && <p class="err" id="child-err">{errors.child}</p>}
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="dob">Date of birth</label>
+              <input id="dob" name="dob" type="date" required value={v.dob} aria-describedby={err("dob")} />
+              {errors.dob && <p class="err" id="dob-err">{errors.dob}</p>}
+            </div>
+            <div class="field">
+              <span class="label" id="gender-l">Gender</span>
+              <div class="radios" role="radiogroup" aria-labelledby="gender-l" aria-describedby={err("gender")}>
+                <label><input type="radio" name="gender" value="Boy" checked={v.gender === "Boy"} /> Boy</label>
+                <label><input type="radio" name="gender" value="Girl" checked={v.gender === "Girl"} /> Girl</label>
+              </div>
+              {errors.gender && <p class="err" id="gender-err">{errors.gender}</p>}
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Parents</legend>
+          <div class="row2">
+            <div class="field">
+              <label for="father">Father's name</label>
+              <input id="father" name="father" autocomplete="name" required value={v.father} aria-describedby={err("father")} />
+              {errors.father && <p class="err" id="father-err">{errors.father}</p>}
+            </div>
+            <div class="field">
+              <label for="mother">Mother's name <span class="opt">optional</span></label>
+              <input id="mother" name="mother" autocomplete="off" value={v.mother} />
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label for="mobile">Mobile</label>
+              <input id="mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" required value={v.mobile} placeholder="05x xxx xxxx" aria-describedby={err("mobile")} />
+              {errors.mobile && <p class="err" id="mobile-err">{errors.mobile}</p>}
+            </div>
+            <div class="field">
+              <label for="whatsapp">WhatsApp <span class="opt">if different</span></label>
+              <input id="whatsapp" name="whatsapp" type="tel" inputmode="tel" value={v.whatsapp} />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Address</legend>
+          <div class="field">
+            <label for="local_address">Address in Jeddah</label>
+            <textarea id="local_address" name="local_address" rows="2" required aria-describedby={err("local_address")}>{v.local_address}</textarea>
+            {errors.local_address && <p class="err" id="local_address-err">{errors.local_address}</p>}
+          </div>
+          <div class="field">
+            <label for="home_address">Home country address <span class="opt">optional</span></label>
+            <textarea id="home_address" name="home_address" rows="2">{v.home_address}</textarea>
+          </div>
+          <div class="field">
+            <label for="notes">Anything else <span class="opt">optional</span></label>
+            <textarea id="notes" name="notes" rows="2">{v.notes}</textarea>
+          </div>
+        </fieldset>
+
+        <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off" /></div>
+        {tsKey && <div class="cf-turnstile" data-sitekey={tsKey}></div>}
+        <p class="privacy meta">We email these details to the JIIC office and don't keep them on this website.</p>
+        <button class="btn" type="submit"><Icon name="mail" /> Send application</button>
+      </form>
+    )}
+  </section>
+</Base>
+<style>
+  .sub-h { font-size: var(--step-2); margin-block-end: var(--space-s); }
+  .notices { display: grid; gap: var(--space-s); grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); padding: 0; }
+  .adm-form { display: grid; gap: var(--space-m); background: var(--bg-raised); padding: var(--space-m); border-radius: var(--radius); border-block-start: 3px solid var(--laterite, var(--accent)); }
+  .adm-form h2 { font-size: var(--step-2); }
+  fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-s); }
+  legend { font-family: var(--font-display); font-size: var(--step-1); font-weight: 700; margin-block-end: 0.5rem; padding: 0; }
+  .row2 { display: grid; gap: var(--space-s); grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+  .field { display: grid; gap: 0.35rem; }
+  label, .label { font-weight: 700; font-size: var(--step--1); }
+  .opt { font-weight: 400; color: var(--fg-muted); }
+  input:not([type="radio"]), select, textarea {
+    font: inherit; inline-size: 100%; min-block-size: 48px; padding: 0.6rem 0.75rem;
+    border: 1.5px solid var(--rule-strong); border-radius: var(--radius); background: var(--bg); color: var(--fg);
+  }
+  input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--brass); outline-offset: 1px; }
+  .radios { display: flex; gap: var(--space-m); min-block-size: 48px; align-items: center; }
+  .radios label { display: flex; gap: 0.4rem; align-items: center; font-size: var(--step-0); font-weight: 500; }
+  .radios input { inline-size: 1.25rem; block-size: 1.25rem; accent-color: var(--accent); }
+  .err, .form-err { color: var(--accent); font-weight: 700; font-size: var(--step--1); }
+  .hp { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+  .privacy { font-size: var(--step--1); }
+  .adm-form .btn { justify-self: start; }
+  .done { display: grid; gap: var(--space-s); background: var(--bg-raised); padding: var(--space-m); border-radius: var(--radius); border-block-start: 3px solid var(--brass); }
+</style>

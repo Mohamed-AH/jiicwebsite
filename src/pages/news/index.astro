@@ -1,0 +1,88 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import NewsCard from "../../components/NewsCard.astro";
+import { newsList, newsYears } from "../../lib/data";
+import { isDemo } from "../../lib/db";
+
+export const prerender = false;
+
+const PER = 24;
+const kindParam = Astro.url.searchParams.get("kind");
+const kindOptions = [
+  { key: "", label: "All" },
+  { key: "press", label: "In the press" },
+  { key: "announcement", label: "Announcements" },
+  { key: "report", label: "Reports" },
+  { key: "activity", label: "Activities" },
+];
+const kind = kindOptions.some((k) => k.key === kindParam) ? kindParam! : "";
+const yearParam = Number(Astro.url.searchParams.get("year"));
+const page = Math.max(1, Number(Astro.url.searchParams.get("page")) || 1);
+const years = await newsYears();
+const year = years.some((y) => y.year === yearParam) ? yearParam : undefined;
+const items = await newsList({ year, kinds: kind ? [kind] : undefined, limit: PER + 1, offset: (page - 1) * PER });
+const more = items.length > PER;
+const shown = items.slice(0, PER);
+const q = (o: { year?: number; kind?: string; page?: number }) => {
+  const p = new URLSearchParams();
+  const y = "year" in o ? o.year : year;
+  const k = "kind" in o ? o.kind : kind;
+  if (y) p.set("year", String(y));
+  if (k) p.set("kind", k);
+  if (o.page && o.page > 1) p.set("page", String(o.page));
+  const s = p.toString();
+  return `/news/${s ? `?${s}` : ""}`;
+};
+---
+<Base title="News & reports" description="News, reports and press coverage of the Jeddah Indian Islahi Center." demo={isDemo()}>
+  <link slot="head" rel="alternate" type="application/rss+xml" title="JIIC news" href="/news/rss.xml" />
+  <PageHead
+    eyebrow="News & activities"
+    title={year ? `News from ${year}` : "News & reports"}
+    titleMl="വാർത്തകൾ"
+    lede="Announcements and reports from the centre, and what the papers wrote about JIIC."
+    crumbs={[{ label: "News", href: "/news/" }]}
+  />
+  <section class="section wrap" aria-label="News">
+    <div class="filters">
+      <nav aria-label="Type of news" class="chips">
+        {kindOptions.map((k) => <a href={q({ kind: k.key, page: 1 })} aria-current={k.key === kind ? "true" : undefined}>{k.label}</a>)}
+      </nav>
+      {years.length > 1 && (
+        <nav aria-label="Year" class="chips years">
+          <a href={q({ year: undefined, page: 1 })} aria-current={!year ? "true" : undefined}>All years</a>
+          {years.map((y) => <a href={q({ year: y.year, page: 1 })} aria-current={y.year === year ? "true" : undefined}>{y.year}</a>)}
+        </nav>
+      )}
+    </div>
+    {shown.length === 0 ? (
+      <p class="empty">Nothing here yet. <a href="/news/">See all news</a>.</p>
+    ) : (
+      <ul class="news-grid" role="list">
+        {shown.map((n, i) => <li><NewsCard item={n} feature={i === 0 && page === 1 && !year && !kind} /></li>)}
+      </ul>
+    )}
+    {(page > 1 || more) && (
+      <nav class="pager cluster" aria-label="More news">
+        {page > 1 && <a class="btn btn-ghost" href={q({ page: page - 1 })} rel="prev">Newer</a>}
+        {more && <a class="btn btn-ghost" href={q({ page: page + 1 })} rel="next">Older</a>}
+      </nav>
+    )}
+    <p class="rss meta"><a href="/news/rss.xml">Follow with RSS</a></p>
+  </section>
+</Base>
+<style>
+  .filters { display: grid; gap: 0.6rem; margin-block-end: var(--space-m); }
+  .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .chips a { padding: 0.45rem 0.9rem; border-radius: 999px; border: 1px solid var(--rule-strong); color: var(--fg); text-decoration: none; font-size: var(--step--1); font-weight: 600; min-block-size: 40px; display: inline-flex; align-items: center; }
+  .chips a:hover { border-color: var(--accent); color: var(--accent); }
+  .chips a[aria-current] { background: var(--green-900); color: var(--brass-200, #f2dfae); border-color: var(--green-900); }
+  .years a { font-variant-numeric: tabular-nums; }
+  .news-grid { padding: 0; display: grid; gap: var(--space-l) var(--space-m); grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+  .news-grid li:has(.feature) { grid-column: 1 / -1; }
+  @media (min-width: 900px) { .news-grid li:has(.feature) :global(.news-card.feature) { grid-template-columns: 1.3fr 1fr; align-items: center; gap: var(--space-m); } }
+  .pager { margin-block-start: var(--space-l); }
+  .rss { margin-block-start: var(--space-m); }
+  .empty { color: var(--fg-muted); }
+</style>
