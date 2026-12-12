@@ -1,0 +1,90 @@
+# Sveltia CMS: editors change the About page and the programme pages here.
+# Day-to-day content (notices, classes, news, results, videos) is on the Desk at /desk instead.
+backend:
+  name: github
+  repo: Mohamed-AH/jiicwebsite
+  branch: main
+  # Set base_url to the address of the sign-in helper once it is deployed (see README, "Pages editor").
+  # base_url: https://jiic-cms-auth.example.workers.dev
+  commit_messages:
+    create: "Pages editor: add {{collection}} “{{slug}}”"
+    update: "Pages editor: update {{collection}} “{{slug}}”"
+    delete: "Pages editor: delete {{collection}} “{{slug}}”"
+site_url: https://islahicenter.org
+display_url: https://islahicenter.org
+logo_url: /emblem.svg
+media_folder: public/uploads
+public_folder: /uploads
+
+collections:
+  - name: programmes
+    label: Programmes
+    label_singular: Programme
+    folder: src/content/programmes
+    extension: md
+    format: frontmatter
+    create: false
+    delete: false
+    identifier_field: title
+    sortable_fields: [order, title]
+    preview_path: "/learn/{{slug}}/"
+    fields:
+      - { name: title, label: Name, widget: string }
+      - { name: title_ml, label: Name in Malayalam, widget: string }
+      - { name: summary, label: One-line summary, widget: text }
+      - { name: order, label: Order on the Learn page, widget: number, value_type: int }
+      - name: icon
+        label: Icon
+        widget: select
+        options: [book, home, calendar, award, moon, sun, clock, video]
+        default: book
+      - name: applying_for
+        label: Choices on the admission form
+        hint: The Desk's Settings page opens or closes each of these. Ask the web team before renaming one.
+        widget: list
+        field: { name: label, label: Choice, widget: string }
+      - name: sections
+        label: Sections
+        widget: list
+        fields:
+          - { name: heading, label: Heading, widget: string }
+          - { name: heading_ml, label: Heading in Malayalam, widget: string, required: false }
+          - { name: intro_ml, label: Introduction in Malayalam, widget: text, required: false }
+          - name: points_ml
+            label: Points in Malayalam
+            widget: list
+            required: false
+            field: { name: point, label: Point, widget: text }
+          - name: facts
+            label: Facts (for example fees, timings, ages)
+            widget: list
+            required: false
+            fields:
+              - { name: label, label: Label, widget: string }
+              - { name: value, label: Value, widget: string }
+
+  - name: pages
+    label: Pages
+    label_singular: Page
+    folder: src/content/pages
+    extension: md
+    format: frontmatter
+    create: false
+    delete: false
+    identifier_field: title
+    preview_path: "/{{slug}}/"
+    fields:
+      - { name: title, label: Title, widget: string }
+      - { name: title_ml, label: Title in Malayalam, widget: string, required: false }
+      - { name: lede, label: Opening line, widget: text, required: false }
+      - name: sections
+        label: Sections
+        widget: list
+        fields:
+          - { name: id, label: Short name for the link (latin letters and dashes), widget: string, pattern: ['^[a-z0-9-]+$', 'Use small latin letters, digits and dashes only.'] }
+          - { name: heading, label: Heading, widget: string }
+          - { name: heading_ml, label: Heading in Malayalam, widget: string, required: false }
+          - name: paragraphs_ml
+            label: Paragraphs in Malayalam
+            widget: list
+            field: { name: paragraph, label: Paragraph, widget: text }

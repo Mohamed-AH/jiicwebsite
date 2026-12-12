@@ -1,0 +1,101 @@
+---
+import Desk from "../../../layouts/Desk.astro";
+import { getDB, mediaUrl } from "../../../lib/db";
+import { can } from "../../../lib/desk/auth";
+import { FormErrors, flag, int, oneOf, text, url } from "../../../lib/desk/form";
+import { audit, purge } from "../../../lib/desk/log";
+import { deleteMedia, storeUpload } from "../../../lib/desk/media";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "affiliations")) return Astro.redirect("/desk/");
+const db = await getDB();
+type Row = { id: number; name: string; name_ml: string | null; logo_key: string | null; url: string | null; description: string | null; relationship: string; show_about: number; show_footer: number; show_menu: number; status: string; sort: number };
+const isNew = Astro.params.id === "new";
+const row = isNew ? null : await db.prepare(`SELECT * FROM affiliations WHERE id = ?1`).bind(Number(Astro.params.id)).first<Row>();
+if (!isNew && !row) return Astro.redirect("/desk/affiliations/");
+const errors = new FormErrors();
+let values: Partial<Row> = row ?? { relationship: "partner", show_about: 1, show_footer: 0, show_menu: 0, status: "active", sort: 0 };
+const RELS = ["parent", "wing", "partner"] as const;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  if (form.get("action") === "delete" && row) {
+    await db.prepare(`DELETE FROM affiliations WHERE id = ?1`).bind(row.id).run();
+    await deleteMedia(row.logo_key);
+    await audit(db, editor, "deleted", "group", row.id, row.name);
+    return Astro.redirect("/desk/affiliations/?saved=deleted", 303);
+  }
+  const v: Partial<Row> = {
+    name: text(form, "name", 120) ?? "",
+    name_ml: text(form, "name_ml", 120),
+    url: url(form, "url", errors, "The website"),
+    description: text(form, "description", 400),
+    relationship: oneOf(form, "relationship", RELS, "partner"),
+    show_about: flag(form, "show_about"),
+    status: oneOf(form, "status", ["active", "retired"] as const, "active"),
+    sort: int(form, "sort", 0),
+    logo_key: form.get("remove_logo") ? null : row?.logo_key ?? null,
+  };
+  if (!v.name) errors.add("name", "Please give the group's name.");
+  const logo = form.get("logo");
+  if (logo instanceof File && logo.size > 0 && !errors.ok) errors.add("logo", "Please choose the logo again after fixing the above.");
+  if (errors.ok) {
+    const stored = await storeUpload(logo, "groups", "image");
+    if (typeof stored === "string") errors.add("logo", stored);
+    else if (stored) v.logo_key = stored.key;
+  }
+  if (errors.ok) {
+    const cols = ["name", "name_ml", "url", "description", "relationship", "show_about", "status", "sort", "logo_key"] as const;
+    const vals = cols.map((c) => v[c] ?? null);
+    let id = row?.id;
+    if (row) await db.prepare(`UPDATE affiliations SET ${cols.map((c, i) => `${c} = ?${i + 1}`).join(", ")} WHERE id = ?${cols.length + 1}`).bind(...vals, row.id).run();
+    else id = Number((await db.prepare(`INSERT INTO affiliations (${cols.join(", ")}) VALUES (${cols.map((_, i) => `?${i + 1}`).join(", ")})`).bind(...vals).run()).meta.last_row_id);
+    if (row?.logo_key && row.logo_key !== v.logo_key) await deleteMedia(row.logo_key);
+    await audit(db, editor, row ? "changed" : "added", "group", id!, v.name!);
+    await purge(Astro, ["home"]);
+    return Astro.redirect(`/desk/affiliations/${id}?saved=1`, 303);
+  }
+  values = v;
+}
+const logoUrl = mediaUrl(values.logo_key);
+---
+<Desk title={isNew ? "Add a group" : values.name ?? "Group"} area="affiliations">
+  <p><a href="/desk/affiliations/">← Wings and partners</a></p>
+  <h1>{isNew ? "Add a group" : row!.name}</h1>
+  {!errors.ok && <div class="errors" role="alert"><p>Please fix these:</p><ul>{errors.list.map((e) => <li><a href={`#${e.field}`}>{e.message}</a></li>)}</ul></div>}
+  <form method="post" class="form" enctype="multipart/form-data">
+    <div class="row2">
+      <div class="field"><label for="name">Name</label><input id="name" name="name" value={values.name ?? ""} required maxlength="120" />{errors.for("name") && <p class="err">{errors.for("name")}</p>}</div>
+      <div class="field"><label for="name_ml">Name in Malayalam (optional)</label><input id="name_ml" name="name_ml" lang="ml" value={values.name_ml ?? ""} maxlength="120" /></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="relationship">How JIIC is linked</label>
+        <select id="relationship" name="relationship">
+          <option value="parent" selected={values.relationship === "parent"}>Parent organisation</option>
+          <option value="wing" selected={values.relationship === "wing"}>Wing of JIIC</option>
+          <option value="partner" selected={values.relationship === "partner"}>Partner</option>
+        </select>
+      </div>
+      <div class="field"><label for="url">Website (optional)</label><input id="url" name="url" type="url" value={values.url ?? ""} placeholder="https://" />{errors.for("url") && <p class="err">{errors.for("url")}</p>}</div>
+    </div>
+    <div class="field"><label for="description">One or two lines about it (optional)</label><textarea id="description" name="description" rows="3" maxlength="400">{values.description ?? ""}</textarea></div>
+    <div class="field">
+      <label for="logo">Logo (optional, square works best)</label>
+      {logoUrl && <p><img src={logoUrl} alt="" width="80" height="80" style="object-fit:contain" /> <label class="check"><input type="checkbox" name="remove_logo" /> Remove this logo</label></p>}
+      <input id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp" />
+      {errors.for("logo") && <p class="err">{errors.for("logo")}</p>}
+    </div>
+    <label class="check"><input type="checkbox" name="show_about" checked={Boolean(values.show_about)} /> Show on the About page</label>
+    <div class="row2">
+      <div class="field"><label for="sort">Order</label><input id="sort" name="sort" type="number" value={values.sort ?? 0} /><p class="hint">Lower numbers come first.</p></div>
+      <div class="field"><label for="status">Status</label>
+        <select id="status" name="status"><option value="active" selected={values.status !== "retired"}>Active</option><option value="retired" selected={values.status === "retired"}>Retired (hidden from the site)</option></select>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" name="action" value="save">Save</button>
+      {row && <button class="btn btn-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete this group?')">Delete</button>}
+    </div>
+  </form>
+</Desk>

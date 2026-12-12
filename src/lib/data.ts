@@ -178,3 +178,64 @@ export async function affiliations(where: "about" | "footer" | "menu" = "about")
     .all<Affiliation>();
   return results;
 }
+
+export const VIDEO_FILTERS = ["Classes", "Speeches", "Q&A", "Events", "Kids"] as const;
+
+/** Editor settings for the Videos page, kept in the settings table. */
+export type VideoSettings = { featured: string | null; showShorts: boolean };
+export async function videoSettings(): Promise<VideoSettings> {
+  const db = await getDB();
+  const { results } = await db.prepare(`SELECT key, value FROM settings WHERE key IN ('videos_featured','videos_shorts')`).all<{ key: string; value: string }>();
+  const m = new Map(results.map((r) => [r.key, r.value]));
+  return { featured: m.get("videos_featured") || null, showShorts: m.get("videos_shorts") !== "0" };
+}
+
+/** A video's filter: the editor's choice for that video, otherwise its shelf's. */
+const FILTER_SQL = `COALESCE(v.filter, (SELECT s.filter FROM shelves s JOIN playlist_items pi ON pi.playlist_id = s.playlist_id
+  WHERE pi.video_id = v.id AND s.filter IS NOT NULL ORDER BY s.sort LIMIT 1), (SELECT s.filter FROM shelves s JOIN collection_items ci ON ci.shelf_id = s.id
+  WHERE ci.video_id = v.id AND s.filter IS NOT NULL ORDER BY s.sort LIMIT 1))`;
+
+export async function videosByFilter(filter: string, limit = 24): Promise<Video[]> {
+  const db = await getDB();
+  const { results } = await db
+    .prepare(`SELECT v.* FROM videos v WHERE v.hidden = 0 AND v.is_short = 0 AND (v.live_state IS NULL OR v.live_state IN ('none','completed'))
+      AND ${FILTER_SQL} = ?1 ORDER BY v.published_at DESC LIMIT ?2`)
+    .bind(filter, limit)
+    .all<Video>();
+  return results;
+}
+
+export async function latestShorts(limit = 10): Promise<Video[]> {
+  const db = await getDB();
+  const { results } = await db.prepare(`SELECT * FROM videos WHERE hidden = 0 AND is_short = 1 ORDER BY published_at DESC LIMIT ?1`).bind(limit).all<Video>();
+  return results;
+}
+
+export async function videoById(id: string): Promise<Video | null> {
+  const db = await getDB();
+  return db.prepare(`SELECT * FROM videos WHERE id = ?1 AND hidden = 0`).bind(id).first<Video>();
+}
+
+export type Shelf = { id: number; kind: string; playlist_id: string | null; slug: string; title: string; title_ml: string | null; filter: string | null; videos: Video[]; total: number };
+
+/** The visible shelves in their order, each with its first videos (playlist order, or the editor's order for a collection). */
+export async function shelves(perShelf = 8): Promise<Shelf[]> {
+  const db = await getDB();
+  const { results: list } = await db.prepare(`SELECT * FROM shelves WHERE visible = 1 ORDER BY sort, id`).all<Omit<Shelf, "videos" | "total">>();
+  if (!list.length) return [];
+  const rows = await db.batch(
+    list.map((s) =>
+      s.kind === "collection"
+        ? db.prepare(`SELECT v.*, (SELECT count(*) FROM collection_items c2 JOIN videos v2 ON v2.id = c2.video_id WHERE c2.shelf_id = ?1 AND v2.hidden = 0) AS total
+            FROM collection_items c JOIN videos v ON v.id = c.video_id WHERE c.shelf_id = ?1 AND v.hidden = 0 ORDER BY c.position LIMIT ?2`).bind(s.id, perShelf)
+        : db.prepare(`SELECT v.*, (SELECT count(*) FROM playlist_items p2 JOIN videos v2 ON v2.id = p2.video_id WHERE p2.playlist_id = ?1 AND v2.hidden = 0) AS total
+            FROM playlist_items p JOIN videos v ON v.id = p.video_id WHERE p.playlist_id = ?1 AND v.hidden = 0 ORDER BY p.position LIMIT ?2`).bind(s.playlist_id, perShelf),
+    ),
+  );
+  return list
+    .map((s, i) => {
+      const vids = (rows[i].results ?? []) as (Video & { total: number })[];
+      return { ...s, videos: vids, total: vids[0]?.total ?? 0 };
+    })
+    .filter((s) => s.videos.length > 0);
+}

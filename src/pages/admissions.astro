@@ -5,7 +5,9 @@ import PageHead from "../components/PageHead.astro";
 import NoticeCard from "../components/NoticeCard.astro";
 import Icon from "../components/Icon.astro";
 import { activeNotices } from "../lib/data";
-import { isDemo } from "../lib/db";
+import { getDB, isDemo } from "../lib/db";
+import { nowInJeddah } from "../lib/dates";
+import { admissionSettings, admissionsOpen, type AdmissionSettings } from "../lib/settings";
 import { sendMail } from "../lib/mail";
 import { turnstileOk, turnstileSiteKey } from "../lib/turnstile";
 import { site } from "../lib/site";
@@ -13,15 +15,19 @@ import { site } from "../lib/site";
 export const prerender = false;
 
 const progs = (await getCollection("programmes")).sort((a, b) => a.data.order - b.data.order);
-const choices = progs.flatMap((p) => p.data.applying_for.map((label) => ({ label, prog: p.id })));
+let adm: AdmissionSettings = { open: true, closed: [], until: null, closedMessage: null, to: null };
+try { adm = await admissionSettings(await getDB()); } catch {}
+const isOpen = admissionsOpen(adm, nowInJeddah().date);
+const choices = progs.flatMap((p) => p.data.applying_for.filter((label) => !adm.closed.includes(label)).map((label) => ({ label, prog: p.id })));
+const formOpen = isOpen && choices.length > 0;
 const wantFor = Astro.url.searchParams.get("for");
 
-type State = "form" | "sent" | "fallback" | "error";
-let state: State = "form";
+type State = "form" | "sent" | "fallback" | "error" | "closed";
+let state: State = formOpen ? "form" : "closed";
 const errors: Record<string, string> = {};
 const v: Record<string, string> = {};
 
-if (Astro.request.method === "POST") {
+if (Astro.request.method === "POST" && formOpen) {
   Astro.response.headers.set("Cache-Control", "no-store");
   const form = await Astro.request.formData();
   for (const k of ["child", "applying_for", "dob", "gender", "father", "mother", "mobile", "whatsapp", "local_address", "home_address", "notes"]) {
@@ -58,7 +64,7 @@ if (Astro.request.method === "POST") {
           ``,
           `Sent ${new Date().toISOString()}. This enquiry is not stored on the website.`,
         ].join("\n");
-        const ok = await sendMail(`Admission: ${v.applying_for} - ${v.child}`, text);
+        const ok = await sendMail(`Admission: ${v.applying_for} - ${v.child}`, text, undefined, adm.to);
         state = ok ? "sent" : "fallback";
       }
     }
@@ -103,6 +109,12 @@ const err = (k: string) => (errors[k] ? `${k}-err` : undefined);
         <p>Your details were not sent. Please call the office on <a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a> or message <a href={`https://wa.me/${wa.tel.replace(/\D/g, "")}`}>{wa.display}</a> on WhatsApp to apply.</p>
       </div>
     )}
+    {state === "closed" && (
+      <div class="done" role="status">
+        <h2 id="form-h">Applications are closed for now</h2>
+        <p>{adm.closedMessage ?? "Online applications open again before the next term."} For questions, call the office on <a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a> or message <a href={`https://wa.me/${wa.tel.replace(/\D/g, "")}`}>{wa.display}</a> on WhatsApp.</p>
+      </div>
+    )}
     {state === "form" && (
       <form method="post" class="adm-form" novalidate>
         <h2 id="form-h">Application details</h2>
@@ -113,9 +125,9 @@ const err = (k: string) => (errors[k] ? `${k}-err` : undefined);
           <label for="applying_for">Applying for</label>
           <select id="applying_for" name="applying_for" required aria-describedby={err("applying_for")}>
             <option value="">Choose a programme</option>
-            {progs.filter((p) => p.data.applying_for.length).map((p) => (
+            {progs.filter((p) => choices.some((c) => c.prog === p.id)).map((p) => (
               <optgroup label={p.data.title}>
-                {p.data.applying_for.map((l) => <option value={l} selected={l === preselect}>{l.replace(/ ADMISSION$/, "").replace(/THAHFEEL/, "TAHFEEZ")}</option>)}
+                {choices.filter((c) => c.prog === p.id).map((c) => c.label).map((l) => <option value={l} selected={l === preselect}>{l.replace(/ ADMISSION$/, "").replace(/THAHFEEL/, "TAHFEEZ")}</option>)}
               </optgroup>
             ))}
           </select>

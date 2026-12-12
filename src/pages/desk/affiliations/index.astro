@@ -1,0 +1,32 @@
+---
+import Desk from "../../../layouts/Desk.astro";
+import { getDB, mediaUrl } from "../../../lib/db";
+import { can } from "../../../lib/desk/auth";
+
+export const prerender = false;
+if (!can(Astro.locals.editor, "affiliations")) return Astro.redirect("/desk/");
+const db = await getDB();
+const { results } = await db.prepare(`SELECT * FROM affiliations ORDER BY status, sort, name`).all<{
+  id: number; name: string; name_ml: string | null; logo_key: string | null; relationship: string; status: string; show_about: number; show_footer: number; show_menu: number;
+}>();
+const rel: Record<string, string> = { parent: "Parent organisation", wing: "Wing", partner: "Partner" };
+---
+<Desk title="Groups" area="affiliations">
+  <div class="head-row">
+    <h1>Wings and partners</h1>
+    <a class="btn" href="/desk/affiliations/new">Add a group</a>
+  </div>
+  <p class="meta">The organisations JIIC belongs to or works with. They show on the About page under “Our wings and partners”.</p>
+  <ul class="list">
+    {results.map((g) => (
+      <li>
+        {g.logo_key && <img src={mediaUrl(g.logo_key)} alt="" width="40" height="40" style="object-fit:contain" loading="lazy" />}
+        <span class="main"><a href={`/desk/affiliations/${g.id}`}>{g.name}</a> {g.name_ml && <span lang="ml">{g.name_ml}</span>}
+          <span class="tag">{rel[g.relationship]}</span>{g.status === "retired" && <span class="tag draft">Retired</span>}
+        </span>
+        <span class="meta">{g.status === "active" && g.show_about ? "On the About page" : "Not shown"}</span>
+      </li>
+    ))}
+  </ul>
+  {results.length === 0 && <p class="empty">No groups yet.</p>}
+</Desk>
