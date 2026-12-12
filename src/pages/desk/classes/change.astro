@@ -1,0 +1,93 @@
+---
+import Desk from "../../../layouts/Desk.astro";
+import { getDB } from "../../../lib/db";
+import { can } from "../../../lib/desk/auth";
+import { FormErrors, isDate, isTime, oneOf, text } from "../../../lib/desk/form";
+import { audit, purge } from "../../../lib/desk/log";
+import { DAY_NAMES, formatShort, formatTime, nowInJeddah } from "../../../lib/dates";
+import type { ClassRow } from "../../../lib/data";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "classes")) return Astro.redirect("/desk/");
+const db = await getDB();
+const { results: classes } = await db.prepare(`SELECT * FROM classes WHERE active = 1 ORDER BY start_time`).all<ClassRow>();
+
+// The next two weeks of dates for each class, Saturday first
+const { date: today } = nowInJeddah();
+const addDays = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const days = Array.from({ length: 14 }, (_, i) => addDays(today, i)).map((date) => ({ date, wd: new Date(`${date}T12:00:00Z`).getUTCDay() }));
+
+const errors = new FormErrors();
+let values: Record<string, string | null> = { status: "cancelled" };
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const [classId, onDate] = String(form.get("slot") ?? "").split("|");
+  const cls = classes.find((c) => c.id === Number(classId));
+  const v = {
+    status: oneOf(form, "status", ["cancelled", "changed"] as const, "cancelled"),
+    start_time: text(form, "start_time", 5),
+    place: text(form, "place", 120),
+    teacher: text(form, "teacher", 120),
+    note: text(form, "note", 200),
+  };
+  if (!cls || !isDate(onDate ?? null)) errors.add("slot", "Please choose which class and date.");
+  if (v.status === "changed") {
+    if (v.start_time && !isTime(v.start_time)) errors.add("start_time", "Please choose a real time, or leave it empty.");
+    if (!v.start_time && !v.place && !v.teacher && !v.note) errors.add("start_time", "Please say what changes: the time, the place, the teacher or a note.");
+  }
+  if (errors.ok && cls) {
+    await db.prepare(`INSERT INTO class_changes (class_id, on_date, status, start_time, place, teacher, note) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+      ON CONFLICT(class_id, on_date) DO UPDATE SET status = excluded.status, start_time = excluded.start_time, place = excluded.place, teacher = excluded.teacher, note = excluded.note`)
+      .bind(cls.id, onDate, v.status, v.status === "changed" ? v.start_time : null, v.status === "changed" ? v.place : null, v.status === "changed" ? v.teacher : null, v.note).run();
+    await audit(db, editor, v.status === "cancelled" ? "cancelled" : "changed", "class", cls.id, `${cls.title} on ${onDate}`);
+    await purge(Astro, ["home", "classes"]);
+    return Astro.redirect("/desk/classes/?saved=1", 303);
+  }
+  values = { ...v, slot: String(form.get("slot") ?? "") };
+}
+---
+<Desk title="Change one class" area="classes">
+  <p><a href="/desk/classes/">All classes</a></p>
+  <h1>Change one class on one date</h1>
+  <p class="meta">The regular timetable stays the same. The class page shows the change for that date only.</p>
+  {!errors.ok && (
+    <div class="errors" role="alert"><h2>Please fix this first</h2><ul>{errors.list.map((e) => <li>{e.message}</li>)}</ul></div>
+  )}
+  <form class="form" method="post">
+    <div class="field">
+      <label for="f-slot">Class and date</label>
+      <select id="f-slot" name="slot" required>
+        <option value="">Choose</option>
+        {days.map(({ date, wd }) => {
+          const list = classes.filter((c) => c.weekday === wd);
+          return list.length > 0 && (
+            <optgroup label={`${DAY_NAMES[wd]} ${formatShort(date + "T12:00:00Z")}`}>
+              {list.map((c) => { const k = `${c.id}|${date}`; return <option value={k} selected={values.slot === k}>{formatTime(c.start_time)} {c.title}</option>; })}
+            </optgroup>
+          );
+        })}
+      </select>
+    </div>
+    <div class="field">
+      <span class="label">What happens</span>
+      <div class="actions">
+        <label class="check"><input type="radio" name="status" value="cancelled" checked={values.status === "cancelled"} /> No class that day</label>
+        <label class="check"><input type="radio" name="status" value="changed" checked={values.status === "changed"} /> It runs, with a change</label>
+      </div>
+    </div>
+    <fieldset>
+      <legend>If it runs with a change, fill in only what's different</legend>
+      <div class="row2 row3">
+        <div class="field"><label for="f-start_time">New time</label><input id="f-start_time" type="time" name="start_time" value={values.start_time} /></div>
+        <div class="field"><label for="f-place">New place</label><input id="f-place" name="place" value={values.place} maxlength="120" /></div>
+        <div class="field"><label for="f-teacher">New teacher</label><input id="f-teacher" name="teacher" value={values.teacher} maxlength="120" /></div>
+      </div>
+    </fieldset>
+    <div class="field">
+      <label for="f-note">Note for the timetable <span class="meta">(optional)</span></label>
+      <input id="f-note" name="note" value={values.note} maxlength="200" placeholder="Eid holiday" />
+    </div>
+    <div class="actions"><button class="btn">Save</button></div>
+  </form>
+</Desk>

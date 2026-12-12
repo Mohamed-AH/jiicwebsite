@@ -1,0 +1,241 @@
+---
+import Desk from "../../../layouts/Desk.astro";
+import NoticeCard from "../../../components/NoticeCard.astro";
+import { getDB, mediaUrl } from "../../../lib/db";
+import { can } from "../../../lib/desk/auth";
+import { FormErrors, flag, isDate, oneOf, text, url } from "../../../lib/desk/form";
+import { deleteMedia, storeUpload } from "../../../lib/desk/media";
+import { audit, purge } from "../../../lib/desk/log";
+import { nowInJeddah } from "../../../lib/dates";
+import { programmes } from "../../../lib/programmes";
+import type { Notice } from "../../../lib/data";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "notices")) return Astro.redirect("/desk/");
+
+type Row = Notice & { status: string };
+const db = await getDB();
+const isNew = Astro.params.id === "new";
+const id = isNew ? null : Number(Astro.params.id);
+let row: Row | null = null;
+if (!isNew) {
+  row = await db.prepare(`SELECT * FROM notices WHERE id = ?1`).bind(id).first<Row>();
+  if (!row) return Astro.redirect("/desk/notices/");
+}
+const TYPES = ["admission", "event", "exam", "general"] as const;
+const errors = new FormErrors();
+let values: Partial<Row> = row ?? { type: "general", show_from: nowInJeddah().date, status: "published", pinned: 0 };
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const action = String(form.get("action") ?? "save");
+  if (action === "delete" && row) {
+    await db.prepare(`DELETE FROM notices WHERE id = ?1`).bind(row.id).run();
+    await Promise.all([deleteMedia(row.image_key), deleteMedia(row.pdf_key)]);
+    await audit(db, editor, "deleted", "notice", row.id, row.title);
+    await purge(Astro, ["home", "notices"]);
+    return Astro.redirect("/desk/notices/?saved=deleted", 303);
+  }
+  const v = {
+    type: oneOf(form, "type", TYPES, "general"),
+    title: text(form, "title", 160),
+    title_ml: text(form, "title_ml", 160),
+    caption: text(form, "caption", 400),
+    poster_text: text(form, "poster_text", 3000),
+    image_alt: text(form, "image_alt", 300),
+    link_url: url(form, "link_url", errors, "The button link"),
+    link_label: text(form, "link_label", 40),
+    programme: oneOf(form, "programme", ["", ...programmes.map((p) => p.slug)] as const, "") || null,
+    show_from: text(form, "show_from", 10),
+    show_until: text(form, "show_until", 10),
+    pinned: flag(form, "pinned"),
+    status: oneOf(form, "status", ["published", "draft"] as const, "published"),
+    image_key: row?.image_key ?? null, image_w: row?.image_w ?? null, image_h: row?.image_h ?? null,
+    pdf_key: row?.pdf_key ?? null,
+  };
+  if (!v.title) errors.add("title", "Please give the notice a title.");
+  if (!isDate(v.show_from)) errors.add("show_from", "Please choose the date the notice starts showing.");
+  if (v.show_until && !isDate(v.show_until)) errors.add("show_until", "Please choose a real end date, or leave it empty.");
+  if (isDate(v.show_from) && isDate(v.show_until) && v.show_until < v.show_from) errors.add("show_until", "The end date is before the start date.");
+
+  const oldImage = v.image_key, oldPdf = v.pdf_key;
+  if (form.get("remove_image")) { v.image_key = null; v.image_w = null; v.image_h = null; }
+  if (form.get("remove_pdf")) v.pdf_key = null;
+  const newImage = form.get("image");
+  const hasNewImage = newImage instanceof File && newImage.size > 0;
+  if ((v.image_key || hasNewImage) && v.status === "published") {
+    if (!v.image_alt) errors.add("image_alt", "Please describe the poster in a few words, for people who can't see it.");
+    if (!v.poster_text) errors.add("poster_text", "Please type the poster's main details (what, when, where, who to call), so screen readers and search can read them.");
+  }
+  if (hasNewImage && !errors.ok) errors.add("image", "Please choose the poster again after fixing the above. Browsers don't keep a chosen file.");
+  if (errors.ok) {
+    const img = await storeUpload(newImage, "notices", "image");
+    if (typeof img === "string") errors.add("image", img);
+    else if (img) { v.image_key = img.key; v.image_w = img.width; v.image_h = img.height; }
+    const pdf = await storeUpload(form.get("pdf"), "notices", "pdf");
+    if (typeof pdf === "string") errors.add("pdf", pdf);
+    else if (pdf) v.pdf_key = pdf.key;
+  }
+  if (v.link_url && !v.link_label) v.link_label = v.type === "admission" ? "Apply now" : v.type === "exam" ? "Check results" : "Read more";
+
+  if (errors.ok) {
+    const cols = ["type", "title", "title_ml", "caption", "poster_text", "image_key", "image_alt", "image_w", "image_h", "pdf_key", "link_url", "link_label", "programme", "show_from", "show_until", "pinned", "status"] as const;
+    const vals = cols.map((c) => (v as Record<string, unknown>)[c] ?? null);
+    let savedId = row?.id;
+    if (row) {
+      await db.prepare(`UPDATE notices SET ${cols.map((c, i) => `${c} = ?${i + 1}`).join(", ")}, updated_at = datetime('now'), updated_by = ?${cols.length + 1} WHERE id = ?${cols.length + 2}`)
+        .bind(...vals, editor.email, row.id).run();
+    } else {
+      const r = await db.prepare(`INSERT INTO notices (${cols.join(", ")}, updated_by) VALUES (${cols.map((_, i) => `?${i + 1}`).join(", ")}, ?${cols.length + 1})`)
+        .bind(...vals, editor.email).run();
+      savedId = Number(r.meta.last_row_id);
+    }
+    if (oldImage && oldImage !== v.image_key) await deleteMedia(oldImage);
+    if (oldPdf && oldPdf !== v.pdf_key) await deleteMedia(oldPdf);
+    await audit(db, editor, row ? "changed" : "added", "notice", savedId!, v.title!);
+    await purge(Astro, ["home", "notices"]);
+    return Astro.redirect(`/desk/notices/${savedId}?saved=1`, 303);
+  }
+  values = v as Partial<Row>;
+}
+const invalid = (f: string) => (errors.for(f) ? "true" : undefined);
+---
+<Desk title={isNew ? "New notice" : values.title ?? "Notice"} area="notices">
+  <p><a href="/desk/notices/">All notices</a></p>
+  <h1>{isNew ? "New notice" : "Edit notice"}</h1>
+
+  {!errors.ok && (
+    <div class="errors" role="alert" tabindex="-1">
+      <h2>Please fix {errors.list.length === 1 ? "this" : "these"} first</h2>
+      <ul>{errors.list.map((e) => <li><a href={`#f-${e.field}`}>{e.message}</a></li>)}</ul>
+    </div>
+  )}
+
+  <div class="notice-edit">
+    <form class="form" method="post" enctype="multipart/form-data">
+      <div class="field">
+        <span class="label" id="l-type">Type</span>
+        <div class="actions" role="radiogroup" aria-labelledby="l-type">
+          {TYPES.map((t) => (
+            <label class="check"><input type="radio" name="type" value={t} checked={values.type === t} /> {{ admission: "Admission", event: "Event", exam: "Exam", general: "General" }[t]}</label>
+          ))}
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="f-title">Title</label>
+          <input id="f-title" name="title" value={values.title} required maxlength="160" aria-invalid={invalid("title")} />
+          {errors.for("title") && <p class="err">{errors.for("title")}</p>}
+        </div>
+        <div class="field">
+          <label for="f-title_ml">Title in Malayalam <span class="meta">(optional)</span></label>
+          <input id="f-title_ml" name="title_ml" lang="ml" value={values.title_ml} maxlength="160" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="f-caption">One line under the title <span class="meta">(optional)</span></label>
+        <input id="f-caption" name="caption" value={values.caption} maxlength="400" />
+      </div>
+
+      <fieldset>
+        <legend>Poster</legend>
+        {values.image_key && (
+          <div class="current">
+            <img src={mediaUrl(values.image_key)} alt="" width="120" style="block-size:auto;border-radius:var(--radius)" />
+            <label class="check"><input type="checkbox" name="remove_image" value="1" /> Remove this poster</label>
+          </div>
+        )}
+        <div class="field">
+          <label for="f-image">{values.image_key ? "Replace the poster" : "Poster picture"} <span class="meta">(JPEG, PNG or WebP, up to 10 MB)</span></label>
+          <input id="f-image" type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif" aria-invalid={invalid("image")} />
+          {errors.for("image") && <p class="err">{errors.for("image")}</p>}
+        </div>
+        <div class="field">
+          <label for="f-image_alt">Describe the poster in a few words</label>
+          <p class="hint">For people who can't see it. For example: Madrasa admission poster in green with the JIIC emblem.</p>
+          <input id="f-image_alt" name="image_alt" value={values.image_alt} maxlength="300" aria-invalid={invalid("image_alt")} />
+          {errors.for("image_alt") && <p class="err">{errors.for("image_alt")}</p>}
+        </div>
+        <div class="field">
+          <label for="f-poster_text">The poster's main details, as text</label>
+          <p class="hint">What, when, where, fees and who to call. Malayalam is fine.</p>
+          <textarea id="f-poster_text" name="poster_text" rows="5" aria-invalid={invalid("poster_text")}>{values.poster_text}</textarea>
+          {errors.for("poster_text") && <p class="err">{errors.for("poster_text")}</p>}
+        </div>
+        {values.pdf_key && (
+          <p><a href={mediaUrl(values.pdf_key)} target="_blank" rel="noopener">Current PDF</a> <label class="check" style="display:inline-flex"><input type="checkbox" name="remove_pdf" value="1" /> Remove it</label></p>
+        )}
+        <div class="field">
+          <label for="f-pdf">{values.pdf_key ? "Replace the PDF" : "PDF"} <span class="meta">(optional, such as a full prospectus)</span></label>
+          <input id="f-pdf" type="file" name="pdf" accept="application/pdf" aria-invalid={invalid("pdf")} />
+          {errors.for("pdf") && <p class="err">{errors.for("pdf")}</p>}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>When it shows</legend>
+        <div class="row2">
+          <div class="field">
+            <label for="f-show_from">Show from</label>
+            <input id="f-show_from" type="date" name="show_from" value={values.show_from} required aria-invalid={invalid("show_from")} />
+            {errors.for("show_from") && <p class="err">{errors.for("show_from")}</p>}
+          </div>
+          <div class="field">
+            <label for="f-show_until">Show until <span class="meta">(the last day; empty means until removed)</span></label>
+            <input id="f-show_until" type="date" name="show_until" value={values.show_until} aria-invalid={invalid("show_until")} />
+            {errors.for("show_until") && <p class="err">{errors.for("show_until")}</p>}
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" name="pinned" value="1" checked={!!values.pinned} /> Pin to the front of the list</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Button <span class="meta">(optional)</span></legend>
+        <div class="row2">
+          <div class="field">
+            <label for="f-link_url">Link</label>
+            <input id="f-link_url" name="link_url" type="url" inputmode="url" value={values.link_url} placeholder="https://" aria-invalid={invalid("link_url")} />
+            {errors.for("link_url") && <p class="err">{errors.for("link_url")}</p>}
+          </div>
+          <div class="field">
+            <label for="f-link_label">Button words</label>
+            <input id="f-link_label" name="link_label" value={values.link_label} maxlength="40" placeholder="Apply now" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="f-programme">Programme <span class="meta">(shows the notice on that programme's page)</span></label>
+          <select id="f-programme" name="programme">
+            <option value="">None</option>
+            {programmes.map((p) => <option value={p.slug} selected={values.programme === p.slug}>{p.name}</option>)}
+          </select>
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <span class="label">Status</span>
+        <div class="actions">
+          <label class="check"><input type="radio" name="status" value="published" checked={values.status !== "draft"} /> Show on the site</label>
+          <label class="check"><input type="radio" name="status" value="draft" checked={values.status === "draft"} /> Keep as a draft</label>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" name="action" value="save">Save</button>
+        {row && <button class="btn btn-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete this notice and its poster?')">Delete</button>}
+      </div>
+    </form>
+    {row && errors.ok && (
+      <aside aria-label="How it looks on the site">
+        <h2>How it looks</h2>
+        <NoticeCard notice={row} />
+      </aside>
+    )}
+  </div>
+</Desk>
+
+<style>
+  .notice-edit { display: grid; gap: var(--space-l); }
+  @media (min-width: 900px) { .notice-edit:has(aside) { grid-template-columns: 1fr 16rem; align-items: start; } aside { position: sticky; top: 1rem; } }
+  aside h2 { margin-block-start: 0; }
+  .current { display: flex; gap: var(--space-s); align-items: end; }
+</style>

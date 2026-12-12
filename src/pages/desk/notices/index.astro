@@ -1,0 +1,49 @@
+---
+import Desk from "../../../layouts/Desk.astro";
+import { getDB, mediaUrl } from "../../../lib/db";
+import { can } from "../../../lib/desk/auth";
+import { nowInJeddah, formatShort } from "../../../lib/dates";
+import type { Notice } from "../../../lib/data";
+
+export const prerender = false;
+if (!can(Astro.locals.editor, "notices")) return Astro.redirect("/desk/");
+
+const db = await getDB();
+const { date } = nowInJeddah();
+const { results } = await db.prepare(`SELECT * FROM notices WHERE status != 'archived' OR show_until >= date(?1, '-60 days') ORDER BY show_from DESC, id DESC LIMIT 200`).bind(date).all<Notice & { status: string }>();
+const state = (n: Notice & { status: string }) =>
+  n.status === "draft" ? "draft" : n.show_from > date ? "upcoming" : n.show_until && n.show_until < date ? "ended" : "live";
+const groups = [
+  { key: "live", title: "Showing now" },
+  { key: "upcoming", title: "Starting later" },
+  { key: "draft", title: "Drafts" },
+  { key: "ended", title: "Ended" },
+] as const;
+const labels: Record<string, string> = { admission: "Admission", exam: "Exam", event: "Event", general: "Notice" };
+const d = (s: string) => formatShort(s + "T12:00:00Z");
+---
+<Desk title="Notices" area="notices">
+  <div class="head-row">
+    <h1>Notices and posters</h1>
+    <a class="btn" href="/desk/notices/new">New notice</a>
+  </div>
+  <p class="meta">Notices show on the home page between their start and end dates, then move off by themselves.</p>
+  {groups.map((g) => {
+    const items = results.filter((n) => state(n) === g.key);
+    return items.length > 0 && (
+      <section>
+        <h2>{g.title}</h2>
+        <ul class="list">
+          {items.map((n) => (
+            <li>
+              {n.image_key && <img src={mediaUrl(n.image_key)} alt="" width="48" height="60" style="object-fit:cover;border-radius:var(--radius)" loading="lazy" />}
+              <span class="main"><a href={`/desk/notices/${n.id}`}>{n.title}</a> <span class="tag">{labels[n.type]}</span>{n.pinned ? <span class="tag">Pinned</span> : null}</span>
+              <span class="meta">{d(n.show_from)}{n.show_until ? ` to ${d(n.show_until)}` : ", no end date"}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  })}
+  {results.length === 0 && <p class="empty">No notices yet.</p>}
+</Desk>

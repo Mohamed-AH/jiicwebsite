@@ -1,0 +1,147 @@
+---
+import Desk from "../../../layouts/Desk.astro";
+import { getDB } from "../../../lib/db";
+import { can } from "../../../lib/desk/auth";
+import { FormErrors, flag, int, isTime, oneOf, text, url } from "../../../lib/desk/form";
+import { audit, purge } from "../../../lib/desk/log";
+import { DAY_NAMES, WEEK_ORDER } from "../../../lib/dates";
+import type { ClassRow } from "../../../lib/data";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "classes")) return Astro.redirect("/desk/");
+
+type Row = ClassRow & { active: number; sort: number };
+const db = await getDB();
+const isNew = Astro.params.id === "new";
+let row: Row | null = null;
+if (!isNew) {
+  row = await db.prepare(`SELECT * FROM classes WHERE id = ?1`).bind(Number(Astro.params.id)).first<Row>();
+  if (!row) return Astro.redirect("/desk/classes/");
+}
+const CATS = ["quran", "hadith", "madrasa", "tahfeez", "talk", "family", "kids"] as const;
+const CAT_LABELS: Record<string, string> = { quran: "Quran", hadith: "Hadith", madrasa: "Madrasa", tahfeez: "Tahfeez", talk: "Talk", family: "Family", kids: "Children" };
+const errors = new FormErrors();
+let values: Partial<Row> = row ?? { weekday: 6, title_lang: "en", active: 1, sort: 0 };
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  if (form.get("action") === "delete" && row) {
+    await db.prepare(`DELETE FROM classes WHERE id = ?1`).bind(row.id).run();
+    await audit(db, editor, "deleted", "class", row.id, row.title);
+    await purge(Astro, ["home", "classes"]);
+    return Astro.redirect("/desk/classes/?saved=deleted", 303);
+  }
+  const weekday = int(form, "weekday", -1);
+  const v = {
+    title: text(form, "title", 120),
+    title_lang: oneOf(form, "title_lang", ["en", "ml", "ar"] as const, "en"),
+    category: oneOf(form, "category", ["", ...CATS] as const, "") || null,
+    weekday,
+    start_time: text(form, "start_time", 5),
+    end_time: text(form, "end_time", 5),
+    teacher: text(form, "teacher", 120),
+    place: text(form, "place", 120),
+    online_url: url(form, "online_url", errors, "The online link"),
+    audience: text(form, "audience", 60),
+    language: text(form, "language", 60),
+    notes: text(form, "notes", 400),
+    sort: int(form, "sort", 0),
+    active: flag(form, "active"),
+  };
+  if (!v.title) errors.add("title", "Please give the class a name.");
+  if (weekday < 0 || weekday > 6) errors.add("weekday", "Please choose the day.");
+  if (!isTime(v.start_time)) errors.add("start_time", "Please choose the start time.");
+  if (v.end_time && !isTime(v.end_time)) errors.add("end_time", "Please choose a real end time, or leave it empty.");
+  if (isTime(v.start_time) && isTime(v.end_time) && v.end_time <= v.start_time) errors.add("end_time", "The end time is before the start time.");
+  if (errors.ok) {
+    const cols = Object.keys(v) as (keyof typeof v)[];
+    const vals = cols.map((c) => v[c] ?? null);
+    let savedId = row?.id;
+    if (row) {
+      await db.prepare(`UPDATE classes SET ${cols.map((c, i) => `${c} = ?${i + 1}`).join(", ")}, updated_at = datetime('now'), updated_by = ?${cols.length + 1} WHERE id = ?${cols.length + 2}`)
+        .bind(...vals, editor.email, row.id).run();
+    } else {
+      const r = await db.prepare(`INSERT INTO classes (${cols.join(", ")}, updated_by) VALUES (${cols.map((_, i) => `?${i + 1}`).join(", ")}, ?${cols.length + 1})`).bind(...vals, editor.email).run();
+      savedId = Number(r.meta.last_row_id);
+    }
+    await audit(db, editor, row ? "changed" : "added", "class", savedId!, v.title!);
+    await purge(Astro, ["home", "classes"]);
+    return Astro.redirect("/desk/classes/?saved=1", 303);
+  }
+  values = v as Partial<Row>;
+}
+const invalid = (f: string) => (errors.for(f) ? "true" : undefined);
+---
+<Desk title={isNew ? "New class" : values.title ?? "Class"} area="classes">
+  <p><a href="/desk/classes/">All classes</a></p>
+  <h1>{isNew ? "New weekly class" : "Edit class"}</h1>
+  {!errors.ok && (
+    <div class="errors" role="alert">
+      <h2>Please fix {errors.list.length === 1 ? "this" : "these"} first</h2>
+      <ul>{errors.list.map((e) => <li><a href={`#f-${e.field}`}>{e.message}</a></li>)}</ul>
+    </div>
+  )}
+  <form class="form" method="post">
+    <div class="row2">
+      <div class="field">
+        <label for="f-title">Class name</label>
+        <input id="f-title" name="title" value={values.title} required maxlength="120" aria-invalid={invalid("title")} />
+        {errors.for("title") && <p class="err">{errors.for("title")}</p>}
+      </div>
+      <div class="field">
+        <label for="f-title_lang">The name is written in</label>
+        <select id="f-title_lang" name="title_lang">
+          {[["en", "English"], ["ml", "Malayalam"], ["ar", "Arabic"]].map(([k, l]) => <option value={k} selected={values.title_lang === k}>{l}</option>)}
+        </select>
+      </div>
+    </div>
+    <div class="row2 row3">
+      <div class="field">
+        <label for="f-weekday">Day</label>
+        <select id="f-weekday" name="weekday" aria-invalid={invalid("weekday")}>
+          {WEEK_ORDER.map((wd) => <option value={wd} selected={values.weekday === wd}>{DAY_NAMES[wd]}</option>)}
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-start_time">Starts</label>
+        <input id="f-start_time" type="time" name="start_time" value={values.start_time} required aria-invalid={invalid("start_time")} />
+        {errors.for("start_time") && <p class="err">{errors.for("start_time")}</p>}
+      </div>
+      <div class="field">
+        <label for="f-end_time">Ends <span class="meta">(optional)</span></label>
+        <input id="f-end_time" type="time" name="end_time" value={values.end_time} aria-invalid={invalid("end_time")} />
+        {errors.for("end_time") && <p class="err">{errors.for("end_time")}</p>}
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="f-teacher">Teacher</label><input id="f-teacher" name="teacher" value={values.teacher} maxlength="120" /></div>
+      <div class="field"><label for="f-place">Place</label><input id="f-place" name="place" value={values.place} maxlength="120" placeholder="Main hall" /></div>
+    </div>
+    <div class="row2 row3">
+      <div class="field"><label for="f-audience">For</label><input id="f-audience" name="audience" value={values.audience} list="audiences" maxlength="60" placeholder="Men, Women, Families, Children" /></div>
+      <div class="field"><label for="f-language">Taught in</label><input id="f-language" name="language" value={values.language} list="languages" maxlength="60" /></div>
+      <div class="field">
+        <label for="f-category">Kind</label>
+        <select id="f-category" name="category">
+          <option value="">None</option>
+          {CATS.map((c) => <option value={c} selected={values.category === c}>{CAT_LABELS[c]}</option>)}
+        </select>
+      </div>
+    </div>
+    <datalist id="audiences"><option value="Men" /><option value="Women" /><option value="Families" /><option value="Children" /><option value="Everyone" /></datalist>
+    <datalist id="languages"><option value="Malayalam" /><option value="Arabic" /><option value="English" /></datalist>
+    <div class="field">
+      <label for="f-online_url">Online link <span class="meta">(optional, such as the YouTube live page)</span></label>
+      <input id="f-online_url" name="online_url" type="url" inputmode="url" value={values.online_url} placeholder="https://" aria-invalid={invalid("online_url")} />
+      {errors.for("online_url") && <p class="err">{errors.for("online_url")}</p>}
+    </div>
+    <div class="field"><label for="f-notes">Note <span class="meta">(optional)</span></label><input id="f-notes" name="notes" value={values.notes} maxlength="400" /></div>
+    <label class="check"><input type="checkbox" name="active" value="1" checked={values.active !== 0} /> This class is running (untick to take it off the timetable without deleting it)</label>
+    <input type="hidden" name="sort" value={values.sort ?? 0} />
+    <div class="actions">
+      <button class="btn" name="action" value="save">Save</button>
+      {row && <button class="btn btn-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete this class from the timetable?')">Delete</button>}
+    </div>
+  </form>
+</Desk>

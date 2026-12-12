@@ -1,0 +1,74 @@
+---
+import Desk from "../../layouts/Desk.astro";
+import { getDB } from "../../lib/db";
+import { can, ROLE_LABELS, type Role } from "../../lib/desk/auth";
+import { FormErrors, oneOf, text } from "../../lib/desk/form";
+import { audit } from "../../lib/desk/log";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "users")) return Astro.redirect("/desk/");
+const db = await getDB();
+const ROLES = ["editor", "results", "admin"] as const;
+const errors = new FormErrors();
+let draft = { email: "", name: "", role: "editor" as Role };
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const action = String(form.get("action") ?? "");
+  const email = (text(form, "email", 200) ?? "").toLowerCase();
+  if (action === "add" || action === "role") {
+    const role = oneOf(form, "role", ROLES, "editor");
+    const name = text(form, "name", 100);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.add("email", "Please type the person's full email address.");
+    if (email === editor.email && role !== "admin") errors.add("email", "You can't take away your own admin role. Ask another admin.");
+    if (errors.ok) {
+      await db.prepare(`INSERT INTO desk_users (email, name, role, active, added_by) VALUES (?1, ?2, ?3, 1, ?4)
+        ON CONFLICT(email) DO UPDATE SET role = excluded.role, name = COALESCE(excluded.name, desk_users.name), active = 1`)
+        .bind(email, name, role, editor.email).run();
+      await audit(db, editor, action === "add" ? "added" : "changed", "person", email, role);
+      return Astro.redirect("/desk/people?saved=1", 303);
+    }
+    draft = { email, name: name ?? "", role };
+  }
+  if (action === "remove" && email && email !== editor.email) {
+    await db.prepare(`UPDATE desk_users SET active = 0 WHERE email = ?1`).bind(email).run();
+    await audit(db, editor, "removed", "person", email);
+    return Astro.redirect("/desk/people?saved=1", 303);
+  }
+}
+const { results: people } = await db.prepare(`SELECT * FROM desk_users WHERE active = 1 ORDER BY role, email`).all<{ email: string; name: string | null; role: Role; last_seen: string | null }>();
+---
+<Desk title="People" area="users">
+  <h1>People who use the Desk</h1>
+  <p class="meta">Each person signs in with a code sent to their email, so there are no passwords. Add their email here first, and make sure the same email is on the Cloudflare Access list.</p>
+  <ul class="list">
+    {people.map((p) => (
+      <li>
+        <span class="main"><strong>{p.name ?? p.email}</strong> <span class="meta">{p.name && p.email}{p.last_seen ? ` · last here ${p.last_seen.slice(0, 10)}` : " · not signed in yet"}</span></span>
+        <form method="post" class="actions">
+          <input type="hidden" name="email" value={p.email} />
+          <label class="sr-only" for={`r-${p.email}`}>Role</label>
+          <select id={`r-${p.email}`} name="role">{ROLES.map((r) => <option value={r} selected={p.role === r}>{r[0].toUpperCase() + r.slice(1)}</option>)}</select>
+          <button class="btn btn-ghost" name="action" value="role">Change</button>
+          {p.email !== editor.email && <button class="btn btn-danger" name="action" value="remove" onclick="return confirm('Remove this person from the Desk?')">Remove</button>}
+        </form>
+      </li>
+    ))}
+  </ul>
+  {people.length === 0 && <p class="empty">Only the admins set up in Cloudflare can sign in so far.</p>}
+
+  <h2>Add someone</h2>
+  {!errors.ok && <div class="errors" role="alert"><ul>{errors.list.map((e) => <li>{e.message}</li>)}</ul></div>}
+  <form class="form" method="post">
+    <div class="row2">
+      <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" value={draft.email} required /></div>
+      <div class="field"><label for="f-name">Name <span class="meta">(optional)</span></label><input id="f-name" name="name" value={draft.name} maxlength="100" /></div>
+    </div>
+    <fieldset>
+      <legend>What they can change</legend>
+      {ROLES.map((r) => <label class="check"><input type="radio" name="role" value={r} checked={draft.role === r} /> {ROLE_LABELS[r]}</label>)}
+    </fieldset>
+    <div class="actions"><button class="btn" name="action" value="add">Add</button></div>
+  </form>
+</Desk>
