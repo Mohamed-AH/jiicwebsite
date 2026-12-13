@@ -19,9 +19,9 @@ export default defineConfig(() => ({
     env: {
       DB: bindings.d1({ id: "bce92553-8fd6-4a4c-bfc5-07f3e6e543e8" }),
       MEDIA: bindings.r2({ name: "jiic-media" }),
-      // "1" shows sample classes, notices and news with a banner on every page.
-      // Set to "0" before launch, once editors have added the real content.
-      DEMO_CONTENT: bindings.text("1"),
+      // "1" seeds sample notices, news and an exam, with a banner on every page.
+      // Off since 13 Dec 2026: the site shows only what editors add on the Desk.
+      DEMO_CONTENT: bindings.text("0"),
     },
   },
 }));
