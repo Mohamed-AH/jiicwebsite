@@ -51,13 +51,17 @@ table { border-collapse: collapse; }
   letter-spacing: 0;
 }
 
-/* The Malayalam site (/ml/): Manjari for reading, Anek Malayalam for headings.
+/* The Malayalam site (/ml/): Manjari throughout, regular for reading and bold for headings.
+   Manjari is the face that Malayalam Islahi readers know from sites like Snehasamvadam, so headings use its bold
+   rather than a second display face. (Malayalam words on the English pages keep Anek Malayalam as an accent.)
    Malayalam letters join up, so no tracking; small sizes step up a little, and lines open up for the tall vowel signs. */
 html:lang(ml) {
   --step--2: clamp(0.86rem, 0.84rem + 0.1vw, 0.92rem);
   --step--1: clamp(0.96rem, 0.93rem + 0.15vw, 1.04rem);
+  --font-ml-display: "Manjari", "Anek Malayalam Variable", sans-serif;
   --font-display: var(--font-ml-display);
 }
+html:lang(ml) :is(h1, h2, h3, .display) { font-weight: 700; line-height: 1.38; }
 html:lang(ml) body {
   font-family: var(--font-ml);
   line-height: 1.72;
