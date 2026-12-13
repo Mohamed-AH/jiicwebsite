@@ -3,7 +3,7 @@ import type { Notice } from "../lib/data";
 import { mediaUrl } from "../lib/db";
 import { formatShort } from "../lib/dates";
 import Icon from "./Icon.astro";
-import { ui, type Lang } from "../lib/i18n";
+import { ui, lp, type Lang } from "../lib/i18n";
 interface Props { notice: Notice; index?: number; lang?: Lang }
 const { notice: n, index = 0, lang = "en" } = Astro.props;
 const t = ui(lang);
@@ -34,7 +34,7 @@ const titleId = `notice-${n.id}`;
     <div class="notice-foot">
       {n.show_until && <p class="meta"><Icon name="clock" size={16} /> {t.until(formatShort(n.show_until + "T12:00:00Z", lang))}</p>}
       <div class="cluster">
-        {n.link_url && <a class="btn" href={n.link_url}>{n.link_label ?? t.details}</a>}
+        {n.link_url && <a class="btn" href={n.link_url.startsWith("/") && !n.link_url.startsWith("//") && !n.link_url.startsWith("/media/") ? lp(lang, n.link_url) : n.link_url}>{n.link_label ?? t.details}</a>}
         {pdf && <a class="btn btn-ghost" href={pdf}><Icon name="download" /> PDF</a>}
       </div>
     </div>
