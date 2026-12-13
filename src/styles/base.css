@@ -63,7 +63,8 @@ html:lang(ml) body {
   line-height: 1.72;
   word-spacing: 0.02em;
 }
-html:lang(ml) * { letter-spacing: 0; }
+/* Malayalam letters must never be tracked apart, whatever a component sets */
+html:lang(ml) * { letter-spacing: 0 !important; }
 html:lang(ml) :is(p, li, dd, label, legend, summary, figcaption) { line-height: inherit; }
 html:lang(ml) b, html:lang(ml) strong { font-weight: 700; }
 :lang(ar) {
