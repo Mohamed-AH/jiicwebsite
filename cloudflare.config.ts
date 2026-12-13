@@ -7,7 +7,8 @@ const withSchedule = !branch || branch === "main";
 
 /**
  * Cloudflare Worker for islahicenter.org.
- * D1 and R2 are created automatically on the first deploy when no id is given.
+ * The D1 database is named by its ID because Cloudflare's preview builds only
+ * connect databases given that way. The R2 bucket is found by its name.
  */
 export default defineConfig(() => ({
   worker: {
@@ -21,7 +22,7 @@ export default defineConfig(() => ({
       ? [triggers.scheduled({ schedule: "*/30 * * * 0-4,6" }), triggers.scheduled({ schedule: "*/5 * * * 5" })]
       : [],
     env: {
-      DB: bindings.d1({ name: "jiic-db" }),
+      DB: bindings.d1({ name: "jiic-db", id: "bce92553-8fd6-4a4c-bfc5-07f3e6e543e8" }),
       MEDIA: bindings.r2({ name: "jiic-media" }),
       // "1" shows sample classes, notices and news with a banner on every page.
       // Set to "0" before launch, once editors have added the real content.
