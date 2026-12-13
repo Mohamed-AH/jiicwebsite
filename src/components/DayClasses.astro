@@ -23,13 +23,18 @@ const ics = (id: number) => `/classes/${id}.ics`;
   ) : (
     <ol class="rows" role="list">
       {day.items.map((c: DayPlan["items"][number]) => {
-        const time = c.change?.start_time ?? c.start_time;
         const cancelled = c.change?.status === "cancelled";
+        const rel = c.rel && t.timeRels[c.rel];
         return (
           <li class:list={["row", { cancelled }]}>
-            <time class="time" datetime={`${day.date}T${time}`}>{formatTime(time)}</time>
+            {rel ? (
+              <span class="time"><span class="about">{t.about}</span><time datetime={`${day.date}T${c.at}`}>{formatTime(c.at)}</time></span>
+            ) : (
+              <time class="time" datetime={`${day.date}T${c.at}`}>{formatTime(c.at)}</time>
+            )}
             <div class="what">
               <p class="title" lang={c.title_lang !== lang ? c.title_lang : undefined}>{c.title}</p>
+              {rel && <p class="rel">{rel}</p>}
               <p class="detail">
                 {[c.change?.teacher ?? c.teacher, c.change?.place ?? c.place, c.audience && (t.audiences[c.audience] ?? c.audience)].filter(Boolean).join(" · ")}
               </p>
@@ -72,7 +77,9 @@ const ics = (id: number) => `/classes/${id}.ics`;
   }
   .row:last-child { border-block-end: 0; }
   .time { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); font-size: var(--step--1); padding-block-start: 0.15rem; white-space: nowrap; }
+  .about { display: block; font-weight: 400; font-size: var(--step--2); color: var(--fg-muted); }
   .title { font-weight: 700; line-height: 1.35; }
+  .rel { font-size: var(--step--1); font-weight: 700; color: var(--accent); }
   .title:lang(ml) { font-family: var(--font-ml-display); font-weight: 650; font-size: 1.05em; }
   .detail { font-size: var(--step--1); color: var(--fg-muted); }
   .change { font-size: var(--step--1); font-weight: 700; color: var(--accent); }

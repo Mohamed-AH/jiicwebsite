@@ -125,6 +125,8 @@ const en = {
 
   // Cards
   noClasses: "No regular classes.",
+  timeRels: { after_jumuah: "After Jumu'ah prayer", before_maghrib_30: "Half an hour before Maghrib", after_maghrib: "After Maghrib prayer", after_isha: "After Isha prayer" } as Record<string, string>,
+  about: "about",
   cancelledWeek: "Cancelled this week",
   changedWeek: "Changed this week",
   joinOnline: (t: string) => `Join ${t} online`,
@@ -134,7 +136,7 @@ const en = {
   until: (d: string) => `Until ${d}`,
   details: "Details",
   newsKinds: { press: "In the press", announcement: "Announcement", report: "Report", activity: "Activity" } as Record<string, string>,
-  audiences: { Men: "Men", Women: "Women", Families: "Families", Children: "Children", Everyone: "Everyone" } as Record<string, string>,
+  audiences: { Men: "Men", Women: "Women only", WomenWelcome: "Separate space for women", Families: "Families", Children: "Children", Everyone: "Everyone" } as Record<string, string>,
   play: (t: string) => `Play: ${t}`,
 
   // About
@@ -417,6 +419,8 @@ const ml: Dict = {
   seeAll: "എല്ലാം കാണുക",
 
   noClasses: "പതിവ് ക്ലാസുകളില്ല.",
+  timeRels: { after_jumuah: "ജുമുഅ നമസ്കാരത്തിന് ശേഷം", before_maghrib_30: "മഗ്‌രിബ് നമസ്കാരത്തിന് അരമണിക്കൂർ മുമ്പ്", after_maghrib: "മഗ്‌രിബ് നമസ്കാരത്തിന് ശേഷം", after_isha: "ഇഷാ നമസ്കാരത്തിന് ശേഷം" },
+  about: "ഏകദേശം",
   cancelledWeek: "ഈ ആഴ്ച ക്ലാസില്ല",
   changedWeek: "ഈ ആഴ്ച മാറ്റമുണ്ട്",
   joinOnline: (t) => `${t}: ഓൺലൈനിൽ പങ്കെടുക്കുക`,
@@ -426,7 +430,7 @@ const ml: Dict = {
   until: (d) => `${d} വരെ`,
   details: "വിശദാംശങ്ങൾ",
   newsKinds: { press: "പത്രങ്ങളിൽ", announcement: "അറിയിപ്പ്", report: "റിപ്പോർട്ട്", activity: "പ്രവർത്തനം" },
-  audiences: { Men: "പുരുഷന്മാർക്ക്", Women: "സ്ത്രീകൾക്ക്", Families: "കുടുംബങ്ങൾക്ക്", Children: "കുട്ടികൾക്ക്", Everyone: "എല്ലാവർക്കും" },
+  audiences: { Men: "പുരുഷന്മാർക്ക്", Women: "സ്ത്രീകൾക്ക് മാത്രം", WomenWelcome: "സ്ത്രീകൾക്ക് പ്രത്യേക സൗകര്യം", Families: "കുടുംബങ്ങൾക്ക്", Children: "കുട്ടികൾക്ക്", Everyone: "എല്ലാവർക്കും" },
   play: (t) => `പ്ലേ ചെയ്യുക: ${t}`,
 
   aboutEyebrow: "ഞങ്ങളെക്കുറിച്ച്",

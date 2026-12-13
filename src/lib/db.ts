@@ -32,7 +32,8 @@ async function init(db: D1Database) {
     ]);
   }
   if (isDemo()) {
-    const row = await db.prepare("SELECT count(*) AS n FROM classes").first<{ n: number }>();
+    // The real timetable comes from a migration, so sample notices and news go by the notices table.
+    const row = await db.prepare("SELECT count(*) AS n FROM notices").first<{ n: number }>();
     if (!row?.n) await seedDemo(db);
     const exams = await db.prepare("SELECT count(*) AS n FROM exams").first<{ n: number }>();
     if (!exams?.n) await seedDemoExam(db);

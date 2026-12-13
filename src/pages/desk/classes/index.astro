@@ -29,6 +29,7 @@ const { results: changes } = await db
   .bind(date)
   .all<{ id: number; on_date: string; status: string; start_time: string | null; place: string | null; teacher: string | null; note: string | null; title: string }>();
 const d = (s: string) => formatShort(s + "T12:00:00Z");
+const REL_SHORT: Record<string, string> = { after_jumuah: "After Jumu'ah", before_maghrib_30: "30 min before Maghrib", after_maghrib: "After Maghrib", after_isha: "After Isha" };
 ---
 <Desk title="Classes" area="classes">
   <div class="head-row">
@@ -64,7 +65,7 @@ const d = (s: string) => formatShort(s + "T12:00:00Z");
           <ul class="list">
             {items.map((c) => (
               <li>
-                <span class="meta" style="min-inline-size:5.5rem">{formatTime(c.start_time)}</span>
+                <span class="meta" style="min-inline-size:5.5rem">{c.time_rel ? REL_SHORT[c.time_rel] ?? formatTime(c.start_time) : formatTime(c.start_time)}</span>
                 <span class="main"><a href={`/desk/classes/${c.id}`} lang={c.title_lang}>{c.title}</a>{!c.active && <> <span class="tag draft">Not running</span></>}
                   <span class="meta"> {[c.teacher, c.place, c.audience].filter(Boolean).join(" · ")}</span></span>
               </li>
