@@ -103,16 +103,23 @@ Roles: **admin** (everything), **editor** (notices, classes, news, videos) and
 
 ### Sign-in with Cloudflare Access (needed before anyone can use the Desk)
 
-1. In Cloudflare, open **Zero Trust**, pick a team name, and choose the free plan.
-2. Under **Access, Applications**, add a **Self-hosted** application for the site's
-   address with two paths: `/desk` and `/admin`. Add a policy that allows the
-   editors' email addresses, with the one-time PIN login method.
-3. Copy the application's **Audience (AUD) tag**.
-4. In the Worker's **Settings, Variables and Secrets**, add these as **Secrets**
+1. In Cloudflare, open **Zero Trust**, then **Access controls**, then **Applications**.
+2. Select **Create new application**, then **Self-hosted and private**, then
+   **Add public hostname**. Choose the site's address and the path `desk`, and add a
+   second public hostname with the same address and the path `admin`.
+3. Under **Access policies**, allow the editors' email addresses, with the one-time
+   PIN login method. Select **Create**.
+4. Open the application with **Edit** and copy the **Application Audience (AUD) Tag**
+   under **Additional settings**.
+5. In the Worker's **Settings, Variables and Secrets**, add these as **Secrets**
    (secrets stay when the site is deployed again):
    - `ACCESS_TEAM_DOMAIN`: your team's address, such as `jiic.cloudflareaccess.com`
-   - `ACCESS_AUD`: the Audience tag from step 3
+   - `ACCESS_AUD`: the Audience tag from step 4
    - `DESK_ADMINS`: the admins' email addresses, separated by commas
+
+Don't use the **Access** tab on the Worker's own page: it locks the whole site, and
+Workers with static assets don't receive its `ctx.access` identity. The Desk checks
+the `Cf-Access-Jwt-Assertion` token itself with the two settings above.
 
 Without these two Access secrets the Desk refuses everyone, so it is safe to deploy
 before they exist.
