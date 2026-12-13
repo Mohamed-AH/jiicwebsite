@@ -125,6 +125,8 @@ const en = {
 
   // Cards
   noClasses: "No regular classes.",
+  ladiesTitle: "Classes for women",
+  ladiesLede: "These classes, in person and online, are for women only.",
   timeRels: { after_jumuah: "After Jumu'ah prayer", before_maghrib_30: "Half an hour before Maghrib", after_maghrib: "After Maghrib prayer", after_isha: "After Isha prayer" } as Record<string, string>,
   about: "about",
   cancelledWeek: "Cancelled this week",
@@ -419,6 +421,8 @@ const ml: Dict = {
   seeAll: "എല്ലാം കാണുക",
 
   noClasses: "പതിവ് ക്ലാസുകളില്ല.",
+  ladiesTitle: "സ്ത്രീകൾക്ക് മാത്രം",
+  ladiesLede: "നേരിട്ടും ഓൺലൈനായും നടക്കുന്ന ഈ ക്ലാസുകൾ സ്ത്രീകൾക്ക് മാത്രമുള്ളതാണ്.",
   timeRels: { after_jumuah: "ജുമുഅ നമസ്കാരത്തിന് ശേഷം", before_maghrib_30: "മഗ്‌രിബ് നമസ്കാരത്തിന് അരമണിക്കൂർ മുമ്പ്", after_maghrib: "മഗ്‌രിബ് നമസ്കാരത്തിന് ശേഷം", after_isha: "ഇഷാ നമസ്കാരത്തിന് ശേഷം" },
   about: "ഏകദേശം",
   cancelledWeek: "ഈ ആഴ്ച ക്ലാസില്ല",

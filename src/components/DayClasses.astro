@@ -4,8 +4,8 @@ import type { DayPlan } from "../lib/data";
 import { dayName, formatTime, formatShort } from "../lib/dates";
 import { ui, type Lang } from "../lib/i18n";
 import Icon from "./Icon.astro";
-interface Props { day: DayPlan; label?: string; headingLevel?: 2 | 3; compact?: boolean; lang?: Lang }
-const { day, label, headingLevel = 3, compact = false, lang = "ml" } = Astro.props;
+interface Props { day: DayPlan; label?: string; headingLevel?: 2 | 3; compact?: boolean; lang?: Lang; hideAudience?: string }
+const { day, label, headingLevel = 3, compact = false, lang = "ml", hideAudience } = Astro.props;
 const t = ui(lang);
 const H = `h${headingLevel}` as "h2" | "h3";
 const name = label ?? dayName(day.weekday, lang);
@@ -36,7 +36,7 @@ const ics = (id: number) => `/classes/${id}.ics`;
               <p class="title" lang={c.title_lang !== lang ? c.title_lang : undefined}>{c.title}</p>
               {rel && <p class="rel">{rel}</p>}
               <p class="detail">
-                {[c.change?.teacher ?? c.teacher, c.change?.place ?? c.place, c.audience && (t.audiences[c.audience] ?? c.audience)].filter(Boolean).join(" · ")}
+                {[c.change?.teacher ?? c.teacher, c.change?.place ?? c.place, c.audience && c.audience !== hideAudience && (t.audiences[c.audience] ?? c.audience)].filter(Boolean).join(" · ")}
               </p>
               {cancelled && <p class="change">{t.cancelledWeek}{c.change?.note ? `: ${c.change.note}` : ""}</p>}
               {c.change?.status === "changed" && <p class="change">{t.changedWeek}{c.change?.note ? `: ${c.change.note}` : ""}</p>}
