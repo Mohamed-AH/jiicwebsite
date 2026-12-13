@@ -54,7 +54,7 @@ const org = {
   email: site.email,
   telephone: site.phones[0].tel,
   address: { "@type": "PostalAddress", streetAddress: "Behind Masjid Malik Saud, Madinah Road", addressLocality: "Jeddah", addressCountry: "SA" },
-  sameAs: [site.social.youtube, site.social.facebook],
+  sameAs: [site.social.youtube, site.social.facebook, site.social.instagram],
 };
 const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
 ---

@@ -25,6 +25,7 @@ export const site = {
     youtube: "https://www.youtube.com/@JeddahIndianIslahiCenterJIIC",
     youtubeChannelId: "UCloR1QhEtqX57uncjqzXAaw",
     facebook: "https://www.facebook.com/JeddahIndianIslahiCenter/",
+    instagram: "https://www.instagram.com/jeddahindianislahicenter/",
   },
 };
 
