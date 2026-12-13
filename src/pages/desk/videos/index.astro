@@ -27,7 +27,7 @@ if (Astro.request.method === "POST") {
     const vars = import.meta.env.DEV ? { ...import.meta.env, ...(env as any) } : (env as any);
     const r = await runSync(db, vars, site.social.youtubeChannelId, 40);
     await purge(Astro, ["videos", "home"]);
-    notice = r.error ? `The sync stopped: ${r.error}` : `Checked ${r.checked} videos and found ${r.added} new.${r.stage === "done" ? "" : " The full check carries on in the next runs."}`;
+    notice = r.error ? `The sync stopped: ${r.error}` : `Checked ${r.checked} videos and found ${r.added} new.${r.stage === "done" ? "" : " The full check isn't finished yet: press Check YouTube now again to carry on."}`;
   } else if (action === "settings") {
     const raw = text(form, "featured", 300) ?? "";
     const id = raw ? videoIdOf(raw) : "";
@@ -93,7 +93,7 @@ const when = (t?: string | null) => (t ? formatShort(t.replace(" ", "T") + "Z") 
 ---
 <Desk title="Videos" area="videos">
   <h1>Videos</h1>
-  <p class="meta">Videos come from the JIIC YouTube channel by themselves, every half hour (every five minutes on Fridays). Upload and edit videos on YouTube; here you choose what the site shows.</p>
+  <p class="meta">Videos come from the JIIC YouTube channel when you press Check YouTube now, so press it after each upload. Upload and edit videos on YouTube; here you choose what the site shows.</p>
   {notice && <p class="flash" role="status">{notice}</p>}
 
   <section>

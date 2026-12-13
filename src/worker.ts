@@ -1,17 +1,16 @@
 /**
- * The Worker: Astro serves every request, and the cron trigger keeps the YouTube mirror fresh.
+ * The Worker: Astro serves every request. The YouTube sync runs when an editor presses
+ * Check YouTube now on the Desk; scheduled() is kept so a cron trigger can be added later.
  */
 import { env } from "cloudflare:workers";
 import { handle } from "@astrojs/cloudflare/handler";
 import { getDB } from "./lib/db";
 import { site } from "./lib/site";
 import { runSync } from "./lib/youtube/sync";
-import { shouldSync } from "./lib/youtube/schedule";
 
 export default {
   fetch: handle,
-  async scheduled(controller: ScheduledController, _env: Env, ctx: ExecutionContext) {
-    if (!shouldSync(new Date(controller.scheduledTime))) return;
+  async scheduled(_controller: ScheduledController, _env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(
       (async () => {
         const db = await getDB();

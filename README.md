@@ -17,7 +17,7 @@ the bucket or Cloudflare's secret settings.
 | `src/pages/desk/` | The JIIC Desk at `/desk`: notices, classes, news, results, videos, groups, settings and people. |
 | `src/lib/desk/` | Desk sign-in (Cloudflare Access) and roles, form checks, uploads, the change log. |
 | `src/lib/news/` | The news import: reading WhatsApp forwards, fetching articles, cleaning their HTML. |
-| `src/lib/youtube/sync.ts`, `src/worker.ts` | The YouTube mirror and the Worker's scheduled run that keeps it fresh. |
+| `src/lib/youtube/sync.ts`, `src/worker.ts` | The YouTube mirror, refreshed from the Desk. |
 | `public/admin/` | Sveltia CMS, the editor for the pages in `src/content`. |
 | `src/middleware.ts`, `src/lib/legacy.ts` | Old WordPress addresses: permanent redirects to the new pages, and "gone" for old result pages. |
 | `src/layouts/Base.astro` | The page frame: head tags, header, footer, phone menu. |
@@ -28,7 +28,7 @@ the bucket or Cloudflare's secret settings.
 | `migrations/` | Database changes, applied in order by the site itself on first use (`0002` adds the old site's ten posts, `0003` the wings and partners). |
 | `public/` | Icons, share image, patterns and sample posters. |
 | `scripts/make-icons.mjs` | Rebuilds the emblem, icons and share image after the emblem changes (`npm run icons`). |
-| `cloudflare.config.ts` | The Worker's name, its bindings (database, bucket, settings) and its schedule. |
+| `cloudflare.config.ts` | The Worker's name, its bindings (database, bucket, settings). |
 | `tests/` | Tests for the news import, results upload and YouTube sync (`npm test`). |
 
 ## Design
@@ -129,10 +129,12 @@ use the Desk at `http://localhost:4321/desk` as an admin. Never commit `.env`.
 
 ### YouTube
 
-The Worker checks the JIIC channel every 30 minutes, and every 5 minutes on
-Fridays (UTC) so the Jumu'ah live stream shows on time. Each run reads the newest
-uploads and any live stream, then carries on a full pass through the channel's
-videos and playlists, a few pages at a time; a full pass repeats once a day.
+The site reads the JIIC channel when an editor presses **Check YouTube now** on
+the Desk's Videos page. There's no schedule, because Cloudflare's free plan allows
+only 5 cron triggers for the whole account and the channel changes about once a
+week. Each press reads the newest uploads and any live stream, then carries on a
+full pass through the channel's videos and playlists, about 40 requests at a time;
+the first full pass may take a few presses.
 Videos that disappear from YouTube are hidden from the site and come back if they
 reappear.
 
@@ -142,7 +144,7 @@ To switch it on:
    and create an **API key**. Restrict the key to that API.
 2. Add it to the Worker as the **Secret** `YOUTUBE_API_KEY`.
 
-The daily quota of 10,000 units is far more than the sync uses (about 1,000 units on a Friday, a few hundred on other days).
+Each press uses at most about 40 of the daily quota of 10,000 units.
 On the Desk's Videos page, editors choose a featured video, turn the Shorts row
 on or off, hide videos, set filters, and build shelves from playlists or from
 hand-picked videos. "Check YouTube now" runs a sync at once.

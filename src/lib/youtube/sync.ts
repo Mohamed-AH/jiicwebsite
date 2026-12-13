@@ -230,7 +230,7 @@ export async function syncYouTube(cfg: SyncConfig): Promise<SyncReport> {
   return { checked, added, stage: state.stage, calls, error };
 }
 
-/** Called by the cron trigger and by "Sync now" on the Desk. Needs the YOUTUBE_API_KEY secret. */
+/** Called by "Check YouTube now" on the Desk (and by a cron trigger, if one is added). Needs the YOUTUBE_API_KEY secret. */
 export async function runSync(db: D1Database, envVars: Record<string, unknown>, channelId: string, budget = 40): Promise<SyncReport> {
   const key = typeof envVars.YOUTUBE_API_KEY === "string" ? envVars.YOUTUBE_API_KEY.trim() : "";
   if (!key) {
