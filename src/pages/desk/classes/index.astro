@@ -1,0 +1,77 @@
+---
+import Desk from "../../../layouts/Desk.astro";
+import { getDB } from "../../../lib/db";
+import { can } from "../../../lib/desk/auth";
+import { DAY_NAMES, WEEK_ORDER, formatShort, formatTime, nowInJeddah } from "../../../lib/dates";
+import { audit, purge } from "../../../lib/desk/log";
+import type { ClassRow } from "../../../lib/data";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "classes")) return Astro.redirect("/desk/");
+const db = await getDB();
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const changeId = Number(form.get("remove_change"));
+  if (changeId) {
+    await db.prepare(`DELETE FROM class_changes WHERE id = ?1`).bind(changeId).run();
+    await audit(db, editor, "removed", "class change", changeId);
+    await purge(Astro, ["home", "classes"]);
+    return Astro.redirect("/desk/classes/?saved=1", 303);
+  }
+}
+
+const { date } = nowInJeddah();
+const { results: classes } = await db.prepare(`SELECT * FROM classes ORDER BY active DESC, start_time, sort`).all<ClassRow & { active: number }>();
+const { results: changes } = await db
+  .prepare(`SELECT ch.*, c.title FROM class_changes ch JOIN classes c ON c.id = ch.class_id WHERE ch.on_date >= ?1 ORDER BY ch.on_date, c.start_time`)
+  .bind(date)
+  .all<{ id: number; on_date: string; status: string; start_time: string | null; place: string | null; teacher: string | null; note: string | null; title: string }>();
+const d = (s: string) => formatShort(s + "T12:00:00Z");
+---
+<Desk title="Classes" area="classes">
+  <div class="head-row">
+    <h1>Weekly classes</h1>
+    <div class="actions">
+      <a class="btn btn-ghost" href="/desk/classes/change">Change one class this week</a>
+      <a class="btn" href="/desk/classes/new">New class</a>
+    </div>
+  </div>
+  <p class="meta">This is the regular timetable. It repeats every week. For a class that is cancelled or moved on one date only, use "Change one class this week".</p>
+
+  <h2>Changes coming up</h2>
+  {changes.length === 0 ? <p class="empty">None. Every class runs as usual.</p> : (
+    <ul class="list">
+      {changes.map((c) => (
+        <li>
+          <span class="main"><strong>{d(c.on_date)}</strong>: {c.title}{" "}
+            <span class:list={["tag", c.status === "cancelled" ? "warn" : ""]}>{c.status === "cancelled" ? "Cancelled" : "Changed"}</span>
+            <span class="meta">{[c.start_time && `at ${formatTime(c.start_time)}`, c.place, c.teacher, c.note].filter(Boolean).join(" · ")}</span>
+          </span>
+          <form method="post"><button class="btn btn-danger" name="remove_change" value={c.id}>Undo</button></form>
+        </li>
+      ))}
+    </ul>
+  )}
+
+  {WEEK_ORDER.map((wd) => {
+    const items = classes.filter((c) => c.weekday === wd);
+    return (
+      <section>
+        <h2>{DAY_NAMES[wd]}</h2>
+        {items.length === 0 ? <p class="empty">No classes.</p> : (
+          <ul class="list">
+            {items.map((c) => (
+              <li>
+                <span class="meta" style="min-inline-size:5.5rem">{formatTime(c.start_time)}</span>
+                <span class="main"><a href={`/desk/classes/${c.id}`} lang={c.title_lang}>{c.title}</a>{!c.active && <> <span class="tag draft">Not running</span></>}
+                  <span class="meta"> {[c.teacher, c.place, c.audience].filter(Boolean).join(" · ")}</span></span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    );
+  })}
+</Desk>

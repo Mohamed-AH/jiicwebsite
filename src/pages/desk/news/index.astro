@@ -1,0 +1,65 @@
+---
+import Desk from "../../../layouts/Desk.astro";
+import { getDB, mediaUrl } from "../../../lib/db";
+import { can } from "../../../lib/desk/auth";
+import { formatShort } from "../../../lib/dates";
+
+export const prerender = false;
+if (!can(Astro.locals.editor, "news")) return Astro.redirect("/desk/");
+
+type Row = { id: number; title: string; title_lang: string; kind: string; status: string; publisher: string | null; published_at: string | null; lead_image_key: string | null; permission: string; summary: string | null; body_html: string | null; year: number; slug: string };
+const db = await getDB();
+const q = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, 80);
+const { results } = q
+  ? await db.prepare(`SELECT id, title, title_lang, kind, status, publisher, published_at, lead_image_key, permission, summary, body_html, year, slug FROM news WHERE title LIKE ?1 OR forwarded_headline LIKE ?1 OR publisher LIKE ?1 ORDER BY coalesce(published_at, created_at) DESC LIMIT 100`).bind(`%${q}%`).all<Row>()
+  : await db.prepare(`SELECT id, title, title_lang, kind, status, publisher, published_at, lead_image_key, permission, summary, body_html, year, slug FROM news ORDER BY status = 'draft' DESC, coalesce(published_at, created_at) DESC LIMIT 150`).all<Row>();
+const kinds: Record<string, string> = { press: "Press", announcement: "Announcement", report: "Report", activity: "Activity" };
+const groups = [
+  { key: "draft", title: "Drafts" },
+  { key: "published", title: "On the site" },
+  { key: "archived", title: "Taken down" },
+];
+const needs = (n: Row) =>
+  n.kind === "press" && n.permission !== "granted" && !n.summary ? "Needs a summary" : n.kind === "press" && n.permission === "granted" && !n.body_html ? "Needs the text" : null;
+---
+<Desk title="News" area="news">
+  <div class="head-row">
+    <h1>News</h1>
+    <span class="actions">
+      <a class="btn" href="/desk/news/import">Import from WhatsApp</a>
+      <a class="btn btn-ghost" href="/desk/news/new">Write a post</a>
+    </span>
+  </div>
+  <form method="get" class="search" role="search">
+    <label for="q" class="visually-hidden">Search news</label>
+    <input id="q" name="q" type="search" value={q} placeholder="Search by title or paper" />
+    <button class="btn btn-ghost">Search</button>
+  </form>
+  {groups.map((g) => {
+    const items = results.filter((n) => n.status === g.key);
+    return items.length > 0 && (
+      <section>
+        <h2>{g.title}</h2>
+        <ul class="list">
+          {items.map((n) => (
+            <li>
+              {n.lead_image_key ? <img src={mediaUrl(n.lead_image_key)} alt="" width="64" height="40" style="object-fit:cover;border-radius:var(--radius)" loading="lazy" /> : <span style="inline-size:64px" />}
+              <span class="main">
+                <a href={`/desk/news/${n.id}`} lang={n.title_lang !== "en" ? n.title_lang : undefined}>{n.title}</a>{" "}
+                <span class="tag">{kinds[n.kind] ?? n.kind}</span>
+                {needs(n) && <span class="tag warn">{needs(n)}</span>}
+              </span>
+              <span class="meta">{[n.publisher, n.published_at ? formatShort(n.published_at.length === 10 ? `${n.published_at}T12:00:00Z` : n.published_at) : null].filter(Boolean).join(", ")}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  })}
+  {results.length === 0 && <p class="empty">{q ? "Nothing matches that search." : "No news yet."}</p>}
+</Desk>
+
+<style>
+  .search { display: flex; gap: var(--space-2xs); max-inline-size: 30rem; margin-block-end: var(--space-m); }
+  .search input { flex: 1; }
+</style>

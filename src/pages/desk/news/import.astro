@@ -1,0 +1,154 @@
+---
+import Desk from "../../../layouts/Desk.astro";
+import { getDB } from "../../../lib/db";
+import { can } from "../../../lib/desk/auth";
+import { parseForward, tidyUrl, type SkippedLink } from "../../../lib/news/forward";
+import { IMPORT_BATCH, alreadyImported, finalUrl, importArticle, paperFor, papers, type ImportResult } from "../../../lib/news/importer";
+import { audit, purge } from "../../../lib/desk/log";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "news")) return Astro.redirect("/desk/");
+
+type Row = { url: string; host: string; headline: string; paper: string | null; tieUp: boolean; existing: { id: number; title: string } | null; picked: boolean };
+const MAX_LINKS = 15;
+const db = await getDB();
+const paperList = await papers(db);
+let pasted = "";
+let rows: Row[] | null = null;
+let skipped: SkippedLink[] = [];
+let tooMany = 0;
+let done: ImportResult[] = [];
+let problem: string | null = null;
+
+async function describe(url: string, headline: string, picked = true): Promise<Row> {
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  const paper = paperFor(paperList, host);
+  const existing = await alreadyImported(db, url);
+  return { url, host, headline, paper: paper?.name ?? null, tieUp: !!paper?.tie_up, existing, picked: picked && !existing };
+}
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const action = String(form.get("action") ?? "preview");
+  if (action === "preview") {
+    pasted = String(form.get("forward") ?? "").slice(0, 20000);
+    const found = parseForward(pasted);
+    skipped = found.skipped;
+    tooMany = Math.max(0, found.articles.length - MAX_LINKS);
+    const list = found.articles.slice(0, MAX_LINKS);
+    const finals = await Promise.all(list.map((a) => finalUrl(a.url, a.short)));
+    const seen = new Set<string>();
+    rows = [];
+    for (let i = 0; i < list.length; i++) {
+      const u = finals[i];
+      if (seen.has(u)) continue;
+      seen.add(u);
+      rows.push(await describe(u, list[i].headline ?? ""));
+    }
+    if (!pasted.trim()) problem = "Please paste the forward first.";
+    else if (rows.length === 0) problem = skipped.length ? "Only group, channel and social links were found, so there is nothing to import." : "No links were found in what you pasted.";
+  } else if (action === "import") {
+    const n = Math.min(Number(form.get("count") ?? 0), MAX_LINKS);
+    const all: { url: string; headline: string; picked: boolean }[] = [];
+    for (let i = 0; i < n; i++) {
+      const u = tidyUrl(String(form.get(`url_${i}`) ?? ""));
+      if (!u) continue;
+      all.push({ url: u.href, headline: String(form.get(`headline_${i}`) ?? "").trim().slice(0, 300), picked: form.get(`pick_${i}`) === "1" });
+    }
+    const chosen = all.filter((a) => a.picked);
+    const now = chosen.slice(0, IMPORT_BATCH);
+    for (const a of now) {
+      try {
+        const r = await importArticle(db, editor, { url: a.url, headline: a.headline || null }, paperList);
+        await audit(db, editor, "imported", "news", r.id, r.title);
+        done.push(r);
+      } catch (e) {
+        done.push({ id: 0, title: a.headline || a.url, complete: false, notes: ["Something went wrong while saving this one. Please try it again."] });
+      }
+    }
+    await purge(Astro, ["news"]);
+    const later = chosen.slice(IMPORT_BATCH);
+    if (later.length) rows = await Promise.all(later.map((a) => describe(a.url, a.headline)));
+  }
+}
+const kinds = (r: Row) => (r.existing ? "Already imported" : r.paper ? (r.tieUp ? `${r.paper}, full text` : `${r.paper}, summary only`) : "Not a tie-up paper, summary only");
+---
+<Desk title="Import news" area="news">
+  <p><a href="/desk/news/">All news</a></p>
+  <h1>Import news from WhatsApp</h1>
+
+  {done.length > 0 && (
+    <section aria-labelledby="h-done">
+      <h2 id="h-done">Saved as drafts</h2>
+      <p class="meta">Nothing shows on the site until you open each one, check it and publish it.</p>
+      <ul class="list">
+        {done.map((r) => (
+          <li>
+            <span class="main">
+              {r.id ? <a href={`/desk/news/${r.id}`}>{r.title}</a> : r.title}{" "}
+              <span class={`tag ${r.complete ? "live" : "warn"}`}>{r.complete ? "Text read" : "Needs the text"}</span>
+            </span>
+            {r.notes.length > 0 && <span class="meta">{r.notes.join(" ")}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  {problem && <div class="errors" role="alert"><p>{problem}</p></div>}
+
+  {rows && rows.length > 0 ? (
+    <form class="form" method="post">
+      <h2>{done.length ? "Still to import" : "Links found"}</h2>
+      <p class="meta">Up to {IMPORT_BATCH} articles are read at a time. Check the headline, it's used if the paper's page can't be read.</p>
+      <input type="hidden" name="count" value={rows.length} />
+      <ul class="list picks">
+        {rows.map((r, i) => (
+          <li>
+            <input type="checkbox" id={`pick_${i}`} name={`pick_${i}`} value="1" checked={r.picked} aria-describedby={`d_${i}`} />
+            <span class="main">
+              <label for={`pick_${i}`}><strong>{r.host}</strong></label>
+              <input type="hidden" name={`url_${i}`} value={r.url} />
+              <label class="visually-hidden" for={`headline_${i}`}>Headline</label>
+              <input id={`headline_${i}`} name={`headline_${i}`} value={r.headline} lang="ml" placeholder="Headline from the forward" />
+              <span id={`d_${i}`} class="meta">
+                {r.existing ? <>Already imported as <a href={`/desk/news/${r.existing.id}`}>{r.existing.title}</a>. </> : null}
+                <span class={`tag ${r.existing ? "draft" : r.tieUp ? "live" : "warn"}`}>{kinds(r)}</span>{" "}
+                <a href={r.url} target="_blank" rel="noopener noreferrer">Open the link</a>
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {tooMany > 0 && <p class="meta">{tooMany} more {tooMany === 1 ? "link was" : "links were"} left out. Paste them again after this.</p>}
+      <div class="actions"><button class="btn" name="action" value="import">Import the ticked links</button></div>
+    </form>
+  ) : !done.length || problem ? (
+    <form class="form" method="post">
+      <div class="field">
+        <label for="forward">Paste the forward</label>
+        <p class="hint">Paste the whole message as it came, with its links. Group, channel and social media links are set aside by themselves.</p>
+        <textarea id="forward" name="forward" rows="12" lang="ml" required>{pasted}</textarea>
+      </div>
+      <div class="actions"><button class="btn" name="action" value="preview">Find the links</button></div>
+    </form>
+  ) : (
+    <p><a class="btn" href="/desk/news/import">Import another forward</a></p>
+  )}
+
+  {skipped.length > 0 && (
+    <details>
+      <summary>{skipped.length} {skipped.length === 1 ? "link" : "links"} set aside</summary>
+      <ul class="list">{skipped.map((s) => <li><span class="main">{s.url}</span><span class="meta">{s.reason}</span></li>)}</ul>
+    </details>
+  )}
+</Desk>
+
+<style>
+  .picks li { align-items: start; }
+  .picks .main { display: grid; gap: 0.35rem; flex: 1; }
+  .picks input[type="checkbox"] { margin-block-start: 0.3rem; inline-size: 1.2rem; block-size: 1.2rem; }
+  details { margin-block-start: var(--space-m); }
+  details .main { overflow-wrap: anywhere; }
+</style>

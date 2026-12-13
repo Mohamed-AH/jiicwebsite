@@ -1,0 +1,150 @@
+---
+import { getCollection } from "astro:content";
+import Desk from "../../layouts/Desk.astro";
+import { getDB } from "../../lib/db";
+import { can } from "../../lib/desk/auth";
+import { FormErrors, flag, isDate, text } from "../../lib/desk/form";
+import { audit } from "../../lib/desk/log";
+import { nowInJeddah } from "../../lib/dates";
+import { admissionSettings, admissionsOpen, setSetting } from "../../lib/settings";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "settings")) return Astro.redirect("/desk/");
+const db = await getDB();
+const errors = new FormErrors();
+const progs = (await getCollection("programmes")).sort((a, b) => a.data.order - b.data.order).filter((p) => p.data.applying_for.length);
+const labels = progs.flatMap((p) => p.data.applying_for);
+const pretty = (l: string) => l.replace(/ ADMISSION$/, "").replace(/THAHFEEL/, "TAHFEEZ");
+let paperDraft = { name: "", host: "", tie_up: 1 };
+let admDraft: { until?: string; to?: string; message?: string } = {};
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const action = String(form.get("action") ?? "");
+  if (action === "admissions") {
+    const open = flag(form, "open");
+    const closed = labels.filter((l) => !form.getAll("choice").includes(l));
+    const until = text(form, "until", 10) ?? "";
+    const to = (text(form, "to", 200) ?? "").toLowerCase();
+    const message = text(form, "message", 300) ?? "";
+    if (until && !isDate(until)) errors.add("until", "Please choose a real date, or leave it empty.");
+    if (to && !/^[^\s@<>,]+@[^\s@<>,]+\.[^\s@<>,]+$/.test(to)) errors.add("to", "Please type one full email address, or leave it empty.");
+    if (errors.ok) {
+      await db.batch([
+        setSetting(db, "admissions_open", open ? "1" : "0", editor.email),
+        setSetting(db, "admissions_closed", JSON.stringify(closed), editor.email),
+        setSetting(db, "admissions_until", until, editor.email),
+        setSetting(db, "admissions_to", to, editor.email),
+        setSetting(db, "admissions_closed_message", message, editor.email),
+      ]);
+      await audit(db, editor, "changed", "settings", "admissions", `${open ? "open" : "closed"}${until ? ` until ${until}` : ""}${to ? `, to ${to}` : ""}`);
+      return Astro.redirect("/desk/settings/?saved=1", 303);
+    }
+    admDraft = { until, to, message };
+  } else if (action === "paper" || action === "add-paper") {
+    const id = Number(form.get("id") ?? 0);
+    const name = text(form, "name", 80) ?? "";
+    const host = (text(form, "host", 120) ?? "").toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
+    const tie = flag(form, "tie_up");
+    const rulesRaw = text(form, "rules", 2000);
+    if (!name) errors.add("name", "Please give the paper's name.");
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host)) errors.add("host", "Please type the paper's web address, such as madhyamam.com.");
+    if (rulesRaw) { try { JSON.parse(rulesRaw); } catch { errors.add("rules", "The import rules aren't valid. Leave them as they were, or empty."); } }
+    if (errors.ok) {
+      if (action === "paper" && id) {
+        await db.prepare(`UPDATE papers SET name = ?2, host = ?3, tie_up = ?4, rules = ?5 WHERE id = ?1`).bind(id, name, host, tie, rulesRaw).run();
+      } else {
+        const exists = await db.prepare(`SELECT 1 FROM papers WHERE host = ?1`).bind(host).first();
+        if (exists) errors.add("host", "That paper is already on the list.");
+        else await db.prepare(`INSERT INTO papers (name, host, tie_up, rules) VALUES (?1, ?2, ?3, ?4)`).bind(name, host, tie, rulesRaw).run();
+      }
+      if (errors.ok) {
+        await audit(db, editor, action === "paper" ? "changed" : "added", "paper", host, tie ? "tie-up" : "no tie-up");
+        return Astro.redirect("/desk/settings/?saved=1#papers", 303);
+      }
+    }
+    if (action === "add-paper") paperDraft = { name, host, tie_up: tie };
+  } else if (action === "remove-paper") {
+    const id = Number(form.get("id") ?? 0);
+    await db.prepare(`DELETE FROM papers WHERE id = ?1`).bind(id).run();
+    await audit(db, editor, "deleted", "paper", id);
+    return Astro.redirect("/desk/settings/?saved=deleted#papers", 303);
+  }
+}
+
+const adm = await admissionSettings(db);
+const today = nowInJeddah().date;
+const openNow = admissionsOpen(adm, today);
+const { results: papers } = await db.prepare(`SELECT * FROM papers ORDER BY name`).all<{ id: number; name: string; host: string; tie_up: number; rules: string | null }>();
+---
+<Desk title="Settings" area="settings">
+  <h1>Settings</h1>
+  {!errors.ok && <div class="errors" role="alert"><p>Please fix these:</p><ul>{errors.list.map((e) => <li><a href={`#${e.field}`}>{e.message}</a></li>)}</ul></div>}
+
+  <section>
+    <h2>Admission form</h2>
+    <p class="meta">
+      {openNow ? "The form on the Admissions page is taking applications now." : "The form on the Admissions page is closed now."}
+      {" "}Applications are emailed to the office and not kept on the website.
+    </p>
+    <form method="post" class="form">
+      <label class="check"><input type="checkbox" name="open" checked={adm.open} /> Take applications</label>
+      <fieldset>
+        <legend>Open for</legend>
+        {progs.map((p) => p.data.applying_for.map((l) => (
+          <label class="check"><input type="checkbox" name="choice" value={l} checked={!adm.closed.includes(l)} /> {pretty(l)} <span class="meta">({p.data.title})</span></label>
+        )))}
+      </fieldset>
+      <div class="row2">
+        <div class="field">
+          <label for="until">Last day for applications (optional)</label>
+          <input id="until" name="until" type="date" value={admDraft.until ?? adm.until ?? ""} />
+          <p class="hint">The form closes by itself after this day, Jeddah time.</p>
+          {errors.for("until") && <p class="err">{errors.for("until")}</p>}
+        </div>
+        <div class="field">
+          <label for="to">Send applications to (optional)</label>
+          <input id="to" name="to" type="email" value={admDraft.to ?? adm.to ?? ""} placeholder="office@…" />
+          <p class="hint">Leave empty to use the address set up in Cloudflare. A new address works only after it is added and confirmed in Cloudflare Email Routing.</p>
+          {errors.for("to") && <p class="err">{errors.for("to")}</p>}
+        </div>
+      </div>
+      <div class="field">
+        <label for="message">Message while closed (optional)</label>
+        <textarea id="message" name="message" rows="2" maxlength="300">{admDraft.message ?? adm.closedMessage ?? ""}</textarea>
+        <p class="hint">For example: "Madrasa admissions for 2027-28 open in March."</p>
+      </div>
+      <div class="actions"><button class="btn" name="action" value="admissions">Save</button></div>
+    </form>
+  </section>
+
+  <section id="papers">
+    <h2>Newspapers for news import</h2>
+    <p class="meta">When a news link comes from a paper with a tie-up, the import keeps the full story with credit. Other papers get a short summary and a link to the original.</p>
+    <ul class="list">
+      {papers.map((p) => (
+        <li>
+          <form method="post" class="actions" style="flex-wrap:wrap">
+            <input type="hidden" name="id" value={p.id} />
+            <label class="sr-only" for={`pn-${p.id}`}>Name</label><input id={`pn-${p.id}`} name="name" value={p.name} maxlength="80" />
+            <label class="sr-only" for={`ph-${p.id}`}>Web address</label><input id={`ph-${p.id}`} name="host" value={p.host} maxlength="120" />
+            <label class="check"><input type="checkbox" name="tie_up" checked={Boolean(p.tie_up)} /> Tie-up</label>
+            <details><summary>Import rules</summary><label class="sr-only" for={`pr-${p.id}`}>Import rules</label><textarea id={`pr-${p.id}`} name="rules" rows="3" cols="50">{p.rules ?? ""}</textarea></details>
+            <button class="btn btn-ghost" name="action" value="paper">Save</button>
+            <button class="btn btn-danger" name="action" value="remove-paper" formnovalidate onclick="return confirm('Remove this paper from the list?')">Remove</button>
+          </form>
+        </li>
+      ))}
+    </ul>
+    <form method="post" class="form">
+      <div class="row2">
+        <div class="field"><label for="name">Paper's name</label><input id="name" name="name" value={paperDraft.name} maxlength="80" />{errors.for("name") && <p class="err">{errors.for("name")}</p>}</div>
+        <div class="field"><label for="host">Web address</label><input id="host" name="host" value={paperDraft.host} placeholder="example.com" maxlength="120" />{errors.for("host") && <p class="err">{errors.for("host")}</p>}</div>
+      </div>
+      <label class="check"><input type="checkbox" name="tie_up" checked={Boolean(paperDraft.tie_up)} /> JIIC has a tie-up with this paper</label>
+      {errors.for("rules") && <p class="err" id="rules">{errors.for("rules")}</p>}
+      <div class="actions"><button class="btn" name="action" value="add-paper">Add paper</button></div>
+    </form>
+  </section>
+</Desk>

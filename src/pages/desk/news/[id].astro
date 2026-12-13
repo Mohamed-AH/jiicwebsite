@@ -1,0 +1,356 @@
+---
+import Desk from "../../../layouts/Desk.astro";
+import { getDB, mediaUrl } from "../../../lib/db";
+import { can } from "../../../lib/desk/auth";
+import { FormErrors, isDate, oneOf, slugify, text, url } from "../../../lib/desk/form";
+import { deleteMedia, storeUpload } from "../../../lib/desk/media";
+import { audit, purge } from "../../../lib/desk/log";
+import { nowInJeddah, formatShort } from "../../../lib/dates";
+import { fromEditable, plainText, toEditable } from "../../../lib/news/html";
+import { langOf } from "../../../lib/news/extract";
+import { uniqueSlug } from "../../../lib/news/importer";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "news")) return Astro.redirect("/desk/");
+
+type Row = {
+  id: number; slug: string; year: number; kind: string; title: string; title_lang: string; forwarded_headline: string | null;
+  excerpt: string | null; body_html: string | null; body_lang: string; lead_image_key: string | null; lead_image_alt: string | null;
+  lead_image_caption: string | null; author: string | null; publisher: string | null; source_url: string | null; permission: string;
+  summary: string | null; also_covered_by: string | null; event_date: string | null; event_place: string | null; video_id: string | null;
+  published_at: string | null; status: string;
+};
+type Also = { publisher: string; url: string };
+const KINDS = ["announcement", "report", "activity", "press"] as const;
+const KIND_LABELS: Record<string, string> = { announcement: "Announcement", report: "Report", activity: "Activity", press: "From a newspaper" };
+
+const db = await getDB();
+const isNew = Astro.params.id === "new";
+let row: Row | null = null;
+if (!isNew) {
+  row = await db.prepare(`SELECT * FROM news WHERE id = ?1`).bind(Number(Astro.params.id)).first<Row>();
+  if (!row) return Astro.redirect("/desk/news/");
+}
+const today = nowInJeddah().date;
+const parseAlso = (s: string | null): Also[] => { try { const a = JSON.parse(s ?? "[]"); return Array.isArray(a) ? a.filter((x) => x?.url) : []; } catch { return []; } };
+const alsoText = (list: Also[]) => list.map((a) => `${a.publisher} | ${a.url}`).join("\n");
+const mediaKeys = (html: string | null) => [...(html ?? "").matchAll(/src="\/media\/([^"]+)"/g)].map((m) => decodeURIComponent(m[1]));
+const errors = new FormErrors();
+let values: Partial<Row> & { body?: string; also?: string } = row
+  ? { ...row, body: toEditable(row.body_html), also: alsoText(parseAlso(row.also_covered_by)) }
+  : { kind: "announcement", status: "draft", published_at: today, permission: "own", body: "", also: "" };
+
+function videoId(v: string | null): string | null {
+  if (!v) return null;
+  if (/^[\w-]{11}$/.test(v)) return v;
+  try {
+    const u = new URL(v);
+    if (/youtu\.be$/.test(u.hostname)) return u.pathname.slice(1, 12) || null;
+    return u.searchParams.get("v") ?? u.pathname.match(/\/(?:shorts|live|embed)\/([\w-]{11})/)?.[1] ?? null;
+  } catch { return null; }
+}
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const action = String(form.get("action") ?? "save");
+
+  if (action === "delete" && row) {
+    await db.prepare(`DELETE FROM news WHERE id = ?1`).bind(row.id).run();
+    await Promise.all([deleteMedia(row.lead_image_key), ...mediaKeys(row.body_html).map(deleteMedia)]);
+    await audit(db, editor, "deleted", "news", row.id, row.title);
+    await purge(Astro, ["home", "news"]);
+    return Astro.redirect("/desk/news/?saved=deleted", 303);
+  }
+
+  if (action === "merge" && row) {
+    const target = await db.prepare(`SELECT * FROM news WHERE id = ?1`).bind(Number(form.get("merge_into"))).first<Row>();
+    if (!target || target.id === row.id) errors.add("merge_into", "Please choose the story to add this one to.");
+    else if (!row.source_url) errors.add("merge_into", "Only a story with a link to its paper can be added to another.");
+    else {
+      const list = parseAlso(target.also_covered_by);
+      for (const a of [{ publisher: row.publisher ?? new URL(row.source_url).hostname.replace(/^www\./, ""), url: row.source_url }, ...parseAlso(row.also_covered_by)]) {
+        if (a.url !== target.source_url && !list.some((x) => x.url === a.url)) list.push(a);
+      }
+      await db.prepare(`UPDATE news SET also_covered_by = ?1, updated_at = datetime('now'), updated_by = ?2 WHERE id = ?3`).bind(JSON.stringify(list), editor.email, target.id).run();
+      await db.prepare(`DELETE FROM news WHERE id = ?1`).bind(row.id).run();
+      await Promise.all([deleteMedia(row.lead_image_key), ...mediaKeys(row.body_html).map(deleteMedia)]);
+      await audit(db, editor, "merged", "news", target.id, `${row.title} into ${target.title}`);
+      await purge(Astro, ["home", "news"]);
+      return Astro.redirect(`/desk/news/${target.id}?saved=1`, 303);
+    }
+  }
+
+  if (action === "save") {
+    const kind = oneOf(form, "kind", KINDS, "announcement");
+    const body = text(form, "body", 60000);
+    const alsoRaw = text(form, "also", 4000);
+    const also: Also[] = [];
+    for (const line of (alsoRaw ?? "").split("\n").map((l) => l.trim()).filter(Boolean)) {
+      const [pub, link] = line.includes("|") ? line.split("|").map((x) => x.trim()) : [null, line];
+      try {
+        const u = new URL(link ?? "");
+        if (!/^https?:$/.test(u.protocol)) throw 0;
+        also.push({ publisher: pub || u.hostname.replace(/^www\./, ""), url: u.href });
+      } catch { errors.add("also", `"${line.slice(0, 60)}" isn't a web address. Write each paper as: Paper name | https://…`); break; }
+    }
+    const v = {
+      kind,
+      title: text(form, "title", 300),
+      excerpt: text(form, "excerpt", 400),
+      body_html: body ? fromEditable(body) : null,
+      lead_image_alt: text(form, "lead_image_alt", 300),
+      lead_image_caption: text(form, "lead_image_caption", 300),
+      author: text(form, "author", 120),
+      publisher: kind === "press" ? text(form, "publisher", 120) : null,
+      source_url: url(form, "source_url", errors, "The link to the original"),
+      permission: kind === "press" ? oneOf(form, "permission", ["granted", "not_granted"] as const, "granted") : "own",
+      summary: text(form, "summary", 3000),
+      also_covered_by: also.length ? JSON.stringify(also) : null,
+      event_date: text(form, "event_date", 10),
+      event_place: text(form, "event_place", 160),
+      video_id: videoId(text(form, "video", 200)),
+      published_at: text(form, "published_at", 10),
+      status: oneOf(form, "status", ["draft", "published", "archived"] as const, "draft"),
+      lead_image_key: row?.lead_image_key ?? null,
+      forwarded_headline: row?.forwarded_headline ?? null,
+    };
+    if (text(form, "video", 200) && !v.video_id) errors.add("video", "That isn't a YouTube link or video id.");
+    if (!v.title) errors.add("title", "Please give the story a title.");
+    if (v.published_at && !isDate(v.published_at)) errors.add("published_at", "Please choose a real date.");
+    if (v.event_date && !isDate(v.event_date)) errors.add("event_date", "Please choose a real date for the event.");
+    const publishing = v.status === "published";
+    if (publishing) {
+      if (!v.published_at) errors.add("published_at", "Please give the date it was published.");
+      if (kind === "press") {
+        if (!v.source_url) errors.add("source_url", "Please add the link to the paper's article.");
+        if (v.permission === "granted" && !v.body_html) errors.add("body", "Please add the article's text, or set it to show your summary instead.");
+        if (v.permission === "not_granted" && !v.summary) errors.add("summary", "This paper has no tie-up, so the site shows your summary. Please write two or three sentences.");
+      } else if (!v.body_html && !v.excerpt) errors.add("body", "Please write the story.");
+    }
+    const oldImage = v.lead_image_key;
+    if (form.get("remove_image")) v.lead_image_key = null;
+    const newImage = form.get("image");
+    const hasNew = newImage instanceof File && newImage.size > 0;
+    if ((v.lead_image_key || hasNew) && publishing && !v.lead_image_alt) errors.add("lead_image_alt", "Please describe the photo in a few words, for people who can't see it.");
+    if (hasNew && !errors.ok) errors.add("image", "Please choose the photo again after fixing the above. Browsers don't keep a chosen file.");
+    if (errors.ok) {
+      const img = await storeUpload(newImage, "news", "image");
+      if (typeof img === "string") errors.add("image", img);
+      else if (img) v.lead_image_key = img.key;
+    }
+    if (errors.ok) {
+      if (!v.excerpt) v.excerpt = v.summary ? plainText(v.summary) : v.body_html ? plainText(v.body_html) : null;
+      const pub = v.published_at ?? today;
+      const year = Number(pub.slice(0, 4));
+      const wanted = text(form, "slug", 80);
+      const base = wanted && slugify(wanted) ? wanted : row && row.year === year ? row.slug : slugify(v.title!) ? v.title! : `${v.publisher ?? KIND_LABELS[kind]} ${pub}`;
+      const slug = row && row.year === year && slugify(base) === row.slug ? row.slug : await uniqueSlug(db, year, base, row?.id);
+      const fields = {
+        ...v, slug, year, title_lang: langOf(v.title), body_lang: langOf(v.body_html ? plainText(v.body_html, 2000) : v.summary ?? v.title),
+        published_at: v.published_at,
+      };
+      const cols = ["slug", "year", "kind", "title", "title_lang", "excerpt", "body_html", "body_lang", "lead_image_key", "lead_image_alt", "lead_image_caption", "author", "publisher", "source_url", "permission", "summary", "also_covered_by", "event_date", "event_place", "video_id", "published_at", "status"] as const;
+      const vals = cols.map((c) => (fields as Record<string, unknown>)[c] ?? null);
+      let savedId = row?.id;
+      if (row) {
+        await db.prepare(`UPDATE news SET ${cols.map((c, i) => `${c} = ?${i + 1}`).join(", ")}, updated_at = datetime('now'), updated_by = ?${cols.length + 1} WHERE id = ?${cols.length + 2}`)
+          .bind(...vals, editor.email, row.id).run();
+      } else {
+        const r = await db.prepare(`INSERT INTO news (${cols.join(", ")}, updated_by) VALUES (${cols.map((_, i) => `?${i + 1}`).join(", ")}, ?${cols.length + 1})`)
+          .bind(...vals, editor.email).run();
+        savedId = Number(r.meta.last_row_id);
+      }
+      if (oldImage && oldImage !== v.lead_image_key) await deleteMedia(oldImage);
+      const kept = new Set(mediaKeys(v.body_html));
+      await Promise.all(mediaKeys(row?.body_html ?? null).filter((k) => !kept.has(k)).map(deleteMedia));
+      await audit(db, editor, row ? (row.status !== "published" && publishing ? "published" : "changed") : "added", "news", savedId!, v.title!);
+      if (publishing || row?.status === "published") await purge(Astro, ["home", "news"]);
+      return Astro.redirect(`/desk/news/${savedId}?saved=1`, 303);
+    }
+    values = { ...v, body: body ?? "", also: alsoRaw ?? "", slug: text(form, "slug", 80) ?? row?.slug } as typeof values;
+  }
+}
+
+// Other papers' stories from around the same days, to offer a merge.
+const around = values.published_at && isDate(values.published_at) ? values.published_at : today;
+const candidates = row && row.kind === "press"
+  ? (await db.prepare(`SELECT id, title, publisher, published_at FROM news WHERE id != ?1 AND kind = 'press' AND published_at BETWEEN date(?2, '-4 days') AND date(?2, '+4 days') ORDER BY published_at DESC LIMIT 12`).bind(row.id, around).all<{ id: number; title: string; publisher: string | null; published_at: string | null }>()).results
+  : [];
+const invalid = (f: string) => (errors.for(f) ? "true" : undefined);
+const kind = values.kind ?? "announcement";
+const live = row?.status === "published" ? `/news/${row.year}/${row.slug}` : null;
+---
+<Desk title={isNew ? "New post" : values.title ?? "News"} area="news">
+  <p><a href="/desk/news/">All news</a></p>
+  <div class="head-row">
+    <h1>{isNew ? "Write a post" : "Edit story"}</h1>
+    {live && <a class="btn btn-ghost" href={live} target="_blank" rel="noopener">See it on the site</a>}
+  </div>
+
+  {!errors.ok && (
+    <div class="errors" role="alert" tabindex="-1">
+      <h2>Please fix {errors.list.length === 1 ? "this" : "these"} first</h2>
+      <ul>{errors.list.map((e) => <li><a href={`#f-${e.field}`}>{e.message}</a></li>)}</ul>
+    </div>
+  )}
+
+  <form class="form" method="post" enctype="multipart/form-data">
+    <div class="field">
+      <span class="label" id="l-kind">Kind of story</span>
+      <div class="actions" role="radiogroup" aria-labelledby="l-kind">
+        {KINDS.map((k) => <label class="check"><input type="radio" name="kind" value={k} checked={kind === k} /> {KIND_LABELS[k]}</label>)}
+      </div>
+    </div>
+    <div class="field">
+      <label for="f-title">Title</label>
+      <input id="f-title" name="title" value={values.title} required maxlength="300" lang={values.title_lang !== "en" ? values.title_lang : undefined} aria-invalid={invalid("title")} />
+      {errors.for("title") && <p class="err">{errors.for("title")}</p>}
+      {values.forwarded_headline && <p class="hint">The forward called it: <span lang={langOf(values.forwarded_headline) === "ml" ? "ml" : undefined}>{values.forwarded_headline}</span></p>}
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="f-published_at">Date published</label>
+        <input id="f-published_at" type="date" name="published_at" value={values.published_at?.slice(0, 10)} aria-invalid={invalid("published_at")} />
+        {errors.for("published_at") && <p class="err">{errors.for("published_at")}</p>}
+        {kind === "press" && <p class="hint">The paper's date. The site shows it next to the text, because articles say "tomorrow".</p>}
+      </div>
+      <div class="field">
+        <label for="f-author">Written by <span class="meta">(optional)</span></label>
+        <input id="f-author" name="author" value={values.author} maxlength="120" />
+      </div>
+    </div>
+
+    <fieldset data-for="press">
+      <legend>The newspaper</legend>
+      <div class="row2">
+        <div class="field">
+          <label for="f-publisher">Paper</label>
+          <input id="f-publisher" name="publisher" value={values.publisher} maxlength="120" />
+        </div>
+        <div class="field">
+          <label for="f-source_url">Link to the article</label>
+          <input id="f-source_url" name="source_url" type="url" inputmode="url" value={values.source_url} placeholder="https://" aria-invalid={invalid("source_url")} />
+          {errors.for("source_url") && <p class="err">{errors.for("source_url")}</p>}
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">What the site shows</span>
+        <div class="actions">
+          <label class="check"><input type="radio" name="permission" value="granted" checked={values.permission !== "not_granted"} /> The full article, with credit (papers with a tie-up)</label>
+          <label class="check"><input type="radio" name="permission" value="not_granted" checked={values.permission === "not_granted"} /> Our summary and a link</label>
+        </div>
+      </div>
+      <div class="field">
+        <label for="f-summary">Our summary</label>
+        <p class="hint">Two or three sentences in our own words. Needed when the site shows the summary.</p>
+        <textarea id="f-summary" name="summary" rows="3" aria-invalid={invalid("summary")}>{values.summary}</textarea>
+        {errors.for("summary") && <p class="err">{errors.for("summary")}</p>}
+      </div>
+      <div class="field">
+        <label for="f-also">Also covered by <span class="meta">(one paper per line: Paper name | link)</span></label>
+        <textarea id="f-also" name="also" rows="2" aria-invalid={invalid("also")}>{values.also}</textarea>
+        {errors.for("also") && <p class="err">{errors.for("also")}</p>}
+      </div>
+    </fieldset>
+
+    <fieldset data-for="activity report">
+      <legend>The event <span class="meta">(optional)</span></legend>
+      <div class="row2">
+        <div class="field">
+          <label for="f-event_date">Date of the event</label>
+          <input id="f-event_date" type="date" name="event_date" value={values.event_date} aria-invalid={invalid("event_date")} />
+          {errors.for("event_date") && <p class="err">{errors.for("event_date")}</p>}
+        </div>
+        <div class="field">
+          <label for="f-event_place">Place</label>
+          <input id="f-event_place" name="event_place" value={values.event_place} maxlength="160" />
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Main photo</legend>
+      {values.lead_image_key && (
+        <div class="current">
+          <img src={mediaUrl(values.lead_image_key)} alt="" width="160" style="block-size:auto;border-radius:var(--radius)" />
+          <label class="check"><input type="checkbox" name="remove_image" value="1" /> Remove this photo</label>
+        </div>
+      )}
+      <div class="field">
+        <label for="f-image">{values.lead_image_key ? "Replace the photo" : "Photo"} <span class="meta">(JPEG, PNG or WebP, up to 10 MB)</span></label>
+        <input id="f-image" type="file" name="image" accept="image/jpeg,image/png,image/webp,image/gif" aria-invalid={invalid("image")} />
+        {errors.for("image") && <p class="err">{errors.for("image")}</p>}
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="f-lead_image_alt">Describe the photo</label>
+          <input id="f-lead_image_alt" name="lead_image_alt" value={values.lead_image_alt} maxlength="300" placeholder="Students receiving prizes on stage" aria-invalid={invalid("lead_image_alt")} />
+          {errors.for("lead_image_alt") && <p class="err">{errors.for("lead_image_alt")}</p>}
+        </div>
+        <div class="field">
+          <label for="f-lead_image_caption">Caption <span class="meta">(optional, shown under it)</span></label>
+          <input id="f-lead_image_caption" name="lead_image_caption" value={values.lead_image_caption} maxlength="300" />
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="field">
+      <label for="f-body">The story</label>
+      <p class="hint">Leave a blank line between paragraphs. "## " starts a heading, "- " a list item, "&gt; " a quote. Links: [words](https://…).</p>
+      <textarea id="f-body" name="body" rows="16" lang={values.body_lang !== "en" ? values.body_lang : undefined} aria-invalid={invalid("body")}>{values.body}</textarea>
+      {errors.for("body") && <p class="err">{errors.for("body")}</p>}
+    </div>
+    <div class="field">
+      <label for="f-excerpt">One line for the news list <span class="meta">(optional; taken from the story when empty)</span></label>
+      <input id="f-excerpt" name="excerpt" value={values.excerpt} maxlength="400" />
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="f-video">YouTube video <span class="meta">(optional link)</span></label>
+        <input id="f-video" name="video" value={values.video_id ? `https://youtu.be/${values.video_id}` : ""} inputmode="url" aria-invalid={invalid("video")} />
+        {errors.for("video") && <p class="err">{errors.for("video")}</p>}
+      </div>
+      <div class="field">
+        <label for="f-slug">Web address ending <span class="meta">(optional)</span></label>
+        <input id="f-slug" name="slug" value={values.slug} maxlength="80" pattern="[a-z0-9-]*" placeholder="made from the title" />
+        {row?.status === "published" && <p class="hint">Changing it breaks links people have already shared.</p>}
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="label">Status</span>
+      <div class="actions">
+        <label class="check"><input type="radio" name="status" value="draft" checked={values.status === "draft"} /> Draft</label>
+        <label class="check"><input type="radio" name="status" value="published" checked={values.status === "published"} /> Show on the site</label>
+        {row && <label class="check"><input type="radio" name="status" value="archived" checked={values.status === "archived"} /> Take it down</label>}
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" name="action" value="save">Save</button>
+      {row && <button class="btn btn-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete this story and its pictures?')">Delete</button>}
+    </div>
+  </form>
+
+  {candidates.length > 0 && (
+    <form class="form merge" method="post">
+      <h2>Same event in another paper?</h2>
+      <p class="meta">Add this story to one of these, and it shows there as "Also covered by {values.publisher ?? "this paper"}". This draft is then deleted.</p>
+      <div class="field">
+        <label for="f-merge_into">Add it to</label>
+        <select id="f-merge_into" name="merge_into" aria-invalid={invalid("merge_into")}>
+          {candidates.map((c) => <option value={c.id}>{c.title} ({[c.publisher, c.published_at ? formatShort(`${c.published_at.slice(0, 10)}T12:00:00Z`) : null].filter(Boolean).join(", ")})</option>)}
+        </select>
+        {errors.for("merge_into") && <p class="err">{errors.for("merge_into")}</p>}
+      </div>
+      <div class="actions"><button class="btn btn-ghost" name="action" value="merge" formnovalidate onclick="return confirm('Add this to the chosen story and delete this one?')">Add to that story</button></div>
+    </form>
+  )}
+</Desk>
+
+<style>
+  .current { display: flex; gap: var(--space-s); align-items: end; }
+  .merge { margin-block-start: var(--space-xl); padding-block-start: var(--space-m); border-block-start: 1px solid var(--rule); }
+  form:has(input[name="kind"][value="press"]:not(:checked)) fieldset[data-for="press"] { display: none; }
+  form:has(input[name="kind"][value="press"]:checked) fieldset[data-for="activity report"] { display: none; }
+</style>

@@ -1,0 +1,39 @@
+---
+import Desk from "../../../layouts/Desk.astro";
+import { getDB } from "../../../lib/db";
+import { can } from "../../../lib/desk/auth";
+import { jeddahTime } from "../../../lib/desk/form";
+
+export const prerender = false;
+if (!can(Astro.locals.editor, "results")) return Astro.redirect("/desk/");
+
+type Row = { id: number; title: string; academic_year: string | null; mode: string; status: string; publish_at: string | null; n: number };
+const db = await getDB();
+const { results } = await db
+  .prepare(`SELECT e.id, e.title, e.academic_year, e.mode, e.status, e.publish_at, (SELECT count(*) FROM results r WHERE r.exam_id = e.id) AS n FROM exams e ORDER BY e.status = 'archived', e.created_at DESC`)
+  .all<Row>();
+const modes: Record<string, string> = { lookup: "Look up by roll number", roll_only: "List of roll numbers", pdf: "PDF list", link: "Outside link" };
+const state = (e: Row) => {
+  if (e.status === "draft") return { label: "Draft", cls: "draft" };
+  if (e.status === "archived") return { label: "Archived", cls: "draft" };
+  if (e.publish_at && e.publish_at > new Date().toISOString().replace("T", " ").slice(0, 19)) return { label: `Opens ${jeddahTime(e.publish_at)}`, cls: "warn" };
+  return { label: "Open to the public", cls: "live" };
+};
+---
+<Desk title="Results" area="results">
+  <div class="head-row">
+    <h1>Exam results</h1>
+    <a class="btn" href="/desk/results/new">New exam</a>
+  </div>
+  <p class="meta">Marks are kept only in the private database, never in the website's code. Families see one result at a time after entering the roll number and the second check you choose.</p>
+  {results.length ? (
+    <ul class="list">
+      {results.map((e) => (
+        <li>
+          <span class="main"><a href={`/desk/results/${e.id}`}>{e.title}</a>{e.academic_year && <span class="meta"> {e.academic_year}</span>} <span class={`tag ${state(e).cls}`}>{state(e).label}</span></span>
+          <span class="meta">{modes[e.mode]}{e.mode === "lookup" || e.mode === "roll_only" ? `, ${e.n} ${e.n === 1 ? "student" : "students"}` : ""}</span>
+        </li>
+      ))}
+    </ul>
+  ) : <p class="empty">No exams yet.</p>}
+</Desk>

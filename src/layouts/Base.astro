@@ -17,6 +17,8 @@ interface Props {
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   demo?: boolean;
   bodyClass?: string;
+  /** The original page, when this page republishes it (newspaper articles shown in full). */
+  canonicalUrl?: string;
 }
 const {
   title,
@@ -27,10 +29,12 @@ const {
   jsonLd,
   demo = false,
   bodyClass,
+  canonicalUrl,
 } = Astro.props;
 const path = Astro.url.pathname;
 const fullTitle = path === "/" ? `${site.name} (JIIC)` : `${title} | JIIC Jeddah`;
-const canonical = new URL(path, site.url).href;
+const pageUrl = new URL(path, site.url).href;
+const canonical = canonicalUrl && /^https?:\/\//.test(canonicalUrl) ? canonicalUrl : pageUrl;
 const ogImage = new URL(image, site.url).href;
 const org = {
   "@context": "https://schema.org",
@@ -64,7 +68,7 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
+    <meta property="og:url" content={pageUrl} />
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="alternate" type="application/rss+xml" title="JIIC news" href="/news/rss.xml" />

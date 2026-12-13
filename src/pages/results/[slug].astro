@@ -7,6 +7,7 @@ import { getDB, isDemo, mediaUrl } from "../../lib/db";
 import { lookupAllowed, recordFailedLookup } from "../../lib/limits";
 import { turnstileOk, turnstileSiteKey } from "../../lib/turnstile";
 import { site } from "../../lib/site";
+import { normaliseCheck, normaliseRoll } from "../../lib/results";
 
 export const prerender = false;
 Astro.response.headers.set("Cache-Control", "no-store");
@@ -32,16 +33,6 @@ let message = "";
 const v = { roll: "", check: "" };
 const ip = Astro.request.headers.get("CF-Connecting-IP");
 
-function normalise(kind: string | null, raw: string): string {
-  if (kind === "mobile") return raw.replace(/\D/g, "").slice(-9);
-  if (kind === "dob") {
-    const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/) ?? raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
-    if (!m) return "";
-    return m[1].length === 4 ? `${m[1]}-${m[2]}-${m[3]}` : `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-  }
-  return raw;
-}
-
 if (Astro.request.method === "POST" && exam.mode === "lookup") {
   const form = await Astro.request.formData();
   v.roll = String(form.get("roll") ?? "").trim().slice(0, 20);
@@ -55,9 +46,9 @@ if (Astro.request.method === "POST" && exam.mode === "lookup") {
   } else {
     const row = await db
       .prepare(`SELECT roll, name, check_value, class_name, marks, total, grade, rank FROM results WHERE exam_id = ?1 AND roll = ?2`)
-      .bind(exam.id, v.roll)
+      .bind(exam.id, normaliseRoll(v.roll))
       .first<Result & { check_value: string | null }>();
-    if (row && (!second || (row.check_value && row.check_value === normalise(second, v.check)))) {
+    if (row && (!second || (row.check_value && row.check_value === normaliseCheck(second, v.check)))) {
       found = row;
     } else {
       await recordFailedLookup(ip, exam.slug);

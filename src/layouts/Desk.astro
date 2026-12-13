@@ -1,0 +1,108 @@
+---
+import "../styles/fonts.css";
+import "../styles/tokens.css";
+import "../styles/base.css";
+import { can, type Area } from "../lib/desk/auth";
+
+interface Props { title: string; area?: Area | "home" }
+const { title, area = "home" } = Astro.props;
+const editor = Astro.locals.editor!;
+const nav: { area: Area | "home"; href: string; label: string }[] = [
+  { area: "home", href: "/desk/", label: "Desk" },
+  { area: "notices", href: "/desk/notices/", label: "Notices" },
+  { area: "classes", href: "/desk/classes/", label: "Classes" },
+  { area: "news", href: "/desk/news/", label: "News" },
+  { area: "results", href: "/desk/results/", label: "Results" },
+  { area: "videos", href: "/desk/videos/", label: "Videos" },
+  { area: "affiliations", href: "/desk/affiliations/", label: "Groups" },
+  { area: "settings", href: "/desk/settings/", label: "Settings" },
+  { area: "users", href: "/desk/people/", label: "People" },
+];
+const shown = nav.filter((n) => n.area === "home" || can(editor, n.area));
+const saved = Astro.url.searchParams.get("saved");
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{title} | JIIC Desk</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>try { const t = localStorage.getItem("jiic-theme"); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+  </head>
+  <body class="desk">
+    <header class="desk-top">
+      <a class="desk-brand" href="/desk/">JIIC Desk</a>
+      <nav aria-label="Desk">
+        <ul>
+          {shown.map((n) => (
+            <li><a href={n.href} aria-current={n.area === area ? "page" : undefined}>{n.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+      <p class="who">{editor.name ?? editor.email} <a href="/cdn-cgi/access/logout">Sign out</a></p>
+    </header>
+    <main id="main" class="desk-main">
+      {saved && <p class="flash" role="status">{saved === "deleted" ? "Deleted." : "Saved. The site shows the change now."}</p>}
+      <slot />
+    </main>
+    <p class="desk-foot"><a href="/" target="_blank" rel="noopener">Open the public site</a></p>
+  </body>
+</html>
+
+<style is:global>
+  .desk { background: var(--bg); }
+  .desk-top {
+    display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs) var(--space-m);
+    padding: var(--space-xs) var(--space-s); background: var(--green-900); color: var(--on-green);
+  }
+  .desk-top a { color: var(--on-green); text-decoration: none; }
+  .desk-brand { font-family: var(--font-display); font-size: var(--step-1); }
+  .desk-top nav { flex: 1 1 auto; overflow-x: auto; }
+  .desk-top ul { display: flex; gap: var(--space-3xs); list-style: none; margin: 0; padding: 0; }
+  .desk-top nav a { display: block; padding: 0.35rem 0.6rem; border-radius: var(--radius); white-space: nowrap; font-size: var(--step--1); }
+  .desk-top nav a:hover { background: var(--green-800); }
+  .desk-top nav a[aria-current="page"] { background: var(--paper); color: var(--ink); }
+  .who { margin: 0; font-size: var(--step--1); color: var(--on-green-muted); }
+  .who a { text-decoration: underline; margin-inline-start: 0.5rem; }
+  .desk-main { max-inline-size: 60rem; margin-inline: auto; padding: var(--space-m) var(--space-s) var(--space-xl); }
+  .desk-main h1 { font-size: var(--step-3); margin: 0 0 var(--space-s); }
+  .desk-main h2 { font-size: var(--step-1); margin: var(--space-l) 0 var(--space-xs); }
+  .desk-foot { text-align: center; font-size: var(--step--1); padding-block-end: var(--space-l); }
+  .flash { background: var(--green-200); color: var(--ink); padding: var(--space-xs) var(--space-s); border-radius: var(--radius); margin: 0 0 var(--space-m); }
+  .errors { border: 2px solid var(--laterite); padding: var(--space-xs) var(--space-s); border-radius: var(--radius); margin: 0 0 var(--space-m); }
+  .errors h2 { margin: 0 0 var(--space-3xs); font-size: var(--step-0); color: var(--laterite); }
+  .errors ul { margin: 0; padding-inline-start: 1.2rem; }
+
+  .form { display: grid; gap: var(--space-s); }
+  .form fieldset { border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--space-s); margin: 0; display: grid; gap: var(--space-s); }
+  .form legend { font-weight: 700; padding-inline: 0.3rem; }
+  .field { display: grid; gap: 0.3rem; }
+  .field > label, .field > .label { font-weight: 700; font-size: var(--step--1); }
+  .field .hint { font-size: var(--step--1); color: var(--fg-muted); margin: 0; }
+  .field .err { color: var(--laterite); font-weight: 700; font-size: var(--step--1); margin: 0; }
+  .field input:not([type="checkbox"], [type="radio"]), .field select, .field textarea {
+    inline-size: 100%; padding: 0.55rem 0.65rem; background: var(--field); border: 1.5px solid var(--rule-strong); border-radius: var(--radius);
+  }
+  .field textarea { min-block-size: 6rem; resize: vertical; }
+  .field [aria-invalid="true"] { border-color: var(--laterite); }
+  .row2 { display: grid; gap: var(--space-s); }
+  @media (min-width: 640px) { .row2 { grid-template-columns: 1fr 1fr; } .row3 { grid-template-columns: 1fr 1fr 1fr; } }
+  .check { display: flex; gap: 0.5rem; align-items: center; }
+  .actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
+  .btn-danger { --btn-bg: transparent; --btn-fg: var(--laterite); border-color: var(--laterite); box-shadow: none; }
+
+  .list { list-style: none; margin: 0; padding: 0; border-block-start: 1px solid var(--rule); }
+  .list li { display: flex; flex-wrap: wrap; gap: 0.25rem var(--space-s); align-items: baseline; padding: var(--space-xs) 0; border-block-end: 1px solid var(--rule); }
+  .list .main { flex: 1 1 18rem; }
+  .list .main a { font-weight: 700; }
+  .meta { color: var(--fg-muted); font-size: var(--step--1); }
+  .tag { display: inline-block; font-size: var(--step--2); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.1rem 0.4rem; border: 1px solid var(--rule-strong); border-radius: var(--radius); }
+  .tag.live { border-color: var(--green-600); color: var(--green-600); }
+  .tag.draft { border-color: var(--dust); color: var(--dust); }
+  .tag.warn { border-color: var(--laterite); color: var(--laterite); }
+  .head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-xs); }
+  .head-row h1 { margin: 0; }
+  .empty { color: var(--fg-muted); }
+</style>

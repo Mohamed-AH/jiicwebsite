@@ -1,0 +1,66 @@
+---
+import Desk from "../../layouts/Desk.astro";
+import { getDB } from "../../lib/db";
+import { can } from "../../lib/desk/auth";
+import { nowInJeddah, formatShort } from "../../lib/dates";
+
+export const prerender = false;
+
+const editor = Astro.locals.editor!;
+const db = await getDB();
+const { date } = nowInJeddah();
+const one = async (sql: string, ...args: unknown[]) => (await db.prepare(sql).bind(...args).first<{ n: number }>())?.n ?? 0;
+const counts = {
+  notices: await one(`SELECT count(*) AS n FROM notices WHERE status='published' AND show_from <= ?1 AND (show_until IS NULL OR show_until >= ?1)`, date),
+  ending: await one(`SELECT count(*) AS n FROM notices WHERE status='published' AND show_until BETWEEN ?1 AND date(?1, '+3 days')`, date),
+  classes: await one(`SELECT count(*) AS n FROM classes WHERE active = 1`),
+  changes: await one(`SELECT count(*) AS n FROM class_changes WHERE on_date >= ?1`, date),
+  drafts: await one(`SELECT count(*) AS n FROM news WHERE status='draft'`),
+  exams: await one(`SELECT count(*) AS n FROM exams WHERE status='published'`),
+};
+const recent = can(editor, "users")
+  ? (await db.prepare(`SELECT at, who, action, entity, detail FROM audit_log ORDER BY id DESC LIMIT 12`).all<{ at: string; who: string; action: string; entity: string; detail: string | null }>()).results
+  : [];
+const greeting = editor.name ? `Assalamu alaikum, ${editor.name.split(" ")[0]}` : "Assalamu alaikum";
+---
+<Desk title="Desk">
+  <h1>{greeting}</h1>
+  <p class="meta">Today is {formatShort(date + "T12:00:00Z")} in Jeddah. Changes you save here show on the site within a few seconds.</p>
+
+  <ul class="list">
+    {can(editor, "notices") && (
+      <li><span class="main"><a href="/desk/notices/">Notices and posters</a></span>
+        <span class="meta">{counts.notices} showing now{counts.ending > 0 && `, ${counts.ending} ending in the next 3 days`}</span>
+        <a class="btn" href="/desk/notices/new">New notice</a></li>
+    )}
+    {can(editor, "classes") && (
+      <li><span class="main"><a href="/desk/classes/">Weekly classes</a></span>
+        <span class="meta">{counts.classes} classes a week, {counts.changes} one-off changes coming up</span>
+        <a class="btn btn-ghost" href="/desk/classes/change">Change one class this week</a></li>
+    )}
+    {can(editor, "news") && (
+      <li><span class="main"><a href="/desk/news/">News</a></span>
+        <span class="meta">{counts.drafts} drafts waiting</span>
+        <a class="btn btn-ghost" href="/desk/news/import">Import from WhatsApp</a></li>
+    )}
+    {can(editor, "results") && (
+      <li><span class="main"><a href="/desk/results/">Exams and results</a></span>
+        <span class="meta">{counts.exams} published</span></li>
+    )}
+    {can(editor, "videos") && (
+      <li><span class="main"><a href="/desk/videos/">Videos page</a></span>
+        <span class="meta">Shelves, featured video and hidden videos</span></li>
+    )}
+  </ul>
+
+  {recent.length > 0 && (
+    <>
+      <h2>Recent changes</h2>
+      <ul class="list">
+        {recent.map((r) => (
+          <li><span class="main">{r.who} {r.action} {r.entity}{r.detail && `: ${r.detail}`}</span><span class="meta">{r.at.replace("T", " ").slice(0, 16)} UTC</span></li>
+        ))}
+      </ul>
+    </>
+  )}
+</Desk>

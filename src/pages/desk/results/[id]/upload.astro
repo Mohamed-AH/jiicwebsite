@@ -1,0 +1,170 @@
+---
+import Desk from "../../../../layouts/Desk.astro";
+import { getDB } from "../../../../lib/db";
+import { can } from "../../../../lib/desk/auth";
+import { audit } from "../../../../lib/desk/log";
+import { buildResults, guessColumns, parseCsv, type ColumnMap, type ResultRow } from "../../../../lib/results";
+import type { Exam } from "../../../../lib/data";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "results")) return Astro.redirect("/desk/");
+
+type Row = Exam & { status: string; column_map: string | null };
+const db = await getDB();
+const exam = await db.prepare(`SELECT * FROM exams WHERE id = ?1`).bind(Number(Astro.params.id)).first<Row>();
+if (!exam) return Astro.redirect("/desk/results/");
+const MAX = 2 * 1024 * 1024;
+const second = exam.mode === "lookup" ? exam.second_field : null;
+
+let csv = "";
+let sheet: string[][] | null = null;
+let map: ColumnMap | null = null;
+let problems: string[] = [];
+let preview: ResultRow[] = [];
+let total = 0;
+let error: string | null = null;
+
+function readMap(form: FormData, width: number): ColumnMap {
+  const col = (name: string) => { const v = String(form.get(name) ?? ""); const n = Number(v); return v !== "" && Number.isInteger(n) && n >= 0 && n < width ? n : null; };
+  const subjects = form.getAll("subject").map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < width);
+  return { roll: col("roll") ?? 0, name: col("name") ?? 1, check: col("check"), class_name: col("class_name"), total: col("total"), grade: col("grade"), rank: col("rank"), subjects };
+}
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const action = String(form.get("action") ?? "read");
+  if (action === "read") {
+    const file = form.get("file");
+    if (!(file instanceof File) || file.size === 0) error = "Please choose the spreadsheet.";
+    else if (file.size > MAX) error = "That file is larger than 2 MB. Please remove extra sheets or columns and try again.";
+    else if (/\.(xlsx?|ods|numbers)$/i.test(file.name)) error = "Please save the sheet as CSV first. In Excel: File, Save As, then CSV UTF-8. In Google Sheets: File, Download, Comma-separated values.";
+    else csv = await file.text();
+  } else csv = String(form.get("csv") ?? "").slice(0, MAX);
+
+  if (!error && csv) {
+    sheet = parseCsv(csv);
+    if (sheet.length < 2) { error = "The sheet needs a header row and at least one student."; sheet = null; }
+  }
+  if (sheet) {
+    const header = sheet[0];
+    const saved: (ColumnMap & { header?: string[] }) | null = (() => { try { return exam.column_map ? JSON.parse(exam.column_map) : null; } catch { return null; } })();
+    map = action === "read"
+      ? saved && JSON.stringify(saved.header) === JSON.stringify(header) ? saved : guessColumns(header)
+      : readMap(form, header.length);
+    const built = buildResults(sheet, map, second);
+    problems = built.problems;
+    preview = built.results.slice(0, 5);
+    total = built.results.length;
+
+    if (action === "save") {
+      const skip = form.get("skip") === "1";
+      if (problems.length && !skip) error = "Please fix the rows below in the sheet and upload it again, or tick the box to leave those rows out.";
+      else if (!total) error = "No students were found in the sheet.";
+      else {
+        const rows = second ? built.results.filter((r) => r.check_value) : built.results;
+        const subjects = map.subjects.map((i) => header[i]);
+        await db.batch([
+          db.prepare(`DELETE FROM results WHERE exam_id = ?1`).bind(exam.id),
+          ...rows.map((r) =>
+            db.prepare(`INSERT INTO results (exam_id, roll, name, check_value, class_name, marks, total, grade, rank) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`)
+              .bind(exam.id, r.roll, r.name, r.check_value, r.class_name, r.marks, r.total, r.grade, r.rank),
+          ),
+          db.prepare(`UPDATE exams SET subjects = ?1, column_map = ?2, updated_by = ?3 WHERE id = ?4`)
+            .bind(JSON.stringify(subjects), JSON.stringify({ ...map, header }), editor.email, exam.id),
+        ]);
+        // Only a count goes in the log: no names or marks.
+        await audit(db, editor, "uploaded marks", "exam", exam.id, `${exam.title}: ${rows.length} students${problems.length ? `, ${problems.length} rows left out` : ""}`);
+        return Astro.redirect(`/desk/results/${exam.id}?saved=1`, 303);
+      }
+    }
+  }
+}
+const header = sheet?.[0] ?? [];
+const opt = (name: string, chosen: number | null, allowNone: boolean) => ({ name, chosen, allowNone });
+const fields = map ? [
+  { label: "Roll number", ...opt("roll", map.roll, false) },
+  { label: "Name", ...opt("name", map.name, false) },
+  ...(second ? [{ label: second === "dob" ? "Date of birth" : "Mobile number", ...opt("check", map.check, false) }] : []),
+  { label: "Class", ...opt("class_name", map.class_name, true) },
+  { label: "Total", ...opt("total", map.total, true) },
+  { label: "Grade or result", ...opt("grade", map.grade, true) },
+  { label: "Rank", ...opt("rank", map.rank, true) },
+] : [];
+const marksOf = (r: ResultRow): Record<string, string> => { try { return r.marks ? JSON.parse(r.marks) : {}; } catch { return {}; } };
+---
+<Desk title={`Upload marks: ${exam.title}`} area="results">
+  <p><a href={`/desk/results/${exam.id}`}>{exam.title}</a></p>
+  <h1>Upload marks</h1>
+
+  {error && <div class="errors" role="alert"><p>{error}</p></div>}
+
+  {!sheet ? (
+    <form class="form" method="post" enctype="multipart/form-data">
+      <div class="field">
+        <label for="file">The exam spreadsheet, saved as CSV</label>
+        <p class="hint">One row per student, with a header row on top: roll number, name{second ? (second === "dob" ? ", date of birth (DD/MM/YYYY)" : ", parent's mobile number") : ""}, then one column per subject. Total, grade and rank are optional. A new sheet replaces the marks already uploaded for this exam.</p>
+        <input id="file" type="file" name="file" accept=".csv,text/csv" required />
+      </div>
+      <div class="actions"><button class="btn" name="action" value="read">Read the sheet</button></div>
+    </form>
+  ) : (
+    <form class="form" method="post">
+      <textarea name="csv" hidden>{csv}</textarea>
+      <h2>Match the columns</h2>
+      <p class="meta">{sheet.length - 1} rows found. This matching is remembered for the next upload of this exam.</p>
+      <div class="row3">
+        {fields.map((f) => (
+          <div class="field">
+            <label for={`m-${f.name}`}>{f.label}</label>
+            <select id={`m-${f.name}`} name={f.name}>
+              {f.allowNone && <option value="" selected={f.chosen === null}>Not in the sheet</option>}
+              {header.map((h, i) => <option value={i} selected={f.chosen === i}>{h || `Column ${i + 1}`}</option>)}
+            </select>
+          </div>
+        ))}
+      </div>
+      <fieldset>
+        <legend>Subjects</legend>
+        <div class="actions">
+          {header.map((h, i) => <label class="check"><input type="checkbox" name="subject" value={i} checked={map!.subjects.includes(i)} /> {h || `Column ${i + 1}`}</label>)}
+        </div>
+      </fieldset>
+      <div class="actions"><button class="btn btn-ghost" name="action" value="check">Check again</button></div>
+
+      <h2>First students, as families will see them</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">Roll</th><th scope="col">Name</th>{second && <th scope="col">{second === "dob" ? "Date of birth" : "Mobile (last 9)"}</th>}<th scope="col">Class</th>{map!.subjects.map((i) => <th scope="col">{header[i]}</th>)}<th scope="col">Total</th><th scope="col">Grade</th></tr></thead>
+          <tbody>
+            {preview.map((r) => (
+              <tr><td>{r.roll}</td><td>{r.name}</td>{second && <td>{r.check_value ?? "missing"}</td>}<td>{r.class_name}</td>{map!.subjects.map((i) => <td>{marksOf(r)[header[i]]}</td>)}<td>{r.total}</td><td>{r.grade}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {second === "dob" && <p class="hint">Check the dates above. Dates are read as day first (DD/MM/YYYY).</p>}
+
+      {problems.length > 0 && (
+        <div class="problems" role="status">
+          <h2>{problems.length} {problems.length === 1 ? "row needs" : "rows need"} a look</h2>
+          <ul>{problems.slice(0, 30).map((p) => <li>{p}</li>)}</ul>
+          {problems.length > 30 && <p class="meta">and {problems.length - 30} more.</p>}
+          <label class="check"><input type="checkbox" name="skip" value="1" /> Leave those rows out and save the rest</label>
+        </div>
+      )}
+      <div class="actions">
+        <button class="btn" name="action" value="save">Save {total} {total === 1 ? "student" : "students"}</button>
+        <a class="btn btn-ghost" href={`/desk/results/${exam.id}/upload`}>Choose another file</a>
+      </div>
+    </form>
+  )}
+</Desk>
+
+<style>
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; font-size: var(--step--1); min-inline-size: 100%; }
+  th, td { padding: 0.35rem 0.6rem; border-block-end: 1px solid var(--rule); text-align: start; white-space: nowrap; }
+  .problems { background: var(--bg-raised); border-radius: var(--radius); padding: var(--space-s) var(--space-m); border-inline-start: 4px solid var(--brass); }
+  .problems h2 { margin-block-start: 0; font-size: var(--step-0); }
+</style>

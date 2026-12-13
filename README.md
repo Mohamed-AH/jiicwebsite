@@ -13,7 +13,12 @@ the bucket or Cloudflare's secret settings.
 | Path | What it holds |
 | --- | --- |
 | `src/pages/` | Pages: home, classes, learn, about, contact, admissions, results, news, activities, videos. |
-| `src/content/` | Programme pages and the About page, in Malayalam and English. Editors will change these in Sveltia CMS. |
+| `src/content/` | Programme pages and the About page, in Malayalam and English. Editors change these in Sveltia CMS at `/admin`. |
+| `src/pages/desk/` | The JIIC Desk at `/desk`: notices, classes, news, results, videos, groups, settings and people. |
+| `src/lib/desk/` | Desk sign-in (Cloudflare Access) and roles, form checks, uploads, the change log. |
+| `src/lib/news/` | The news import: reading WhatsApp forwards, fetching articles, cleaning their HTML. |
+| `src/lib/youtube/sync.ts`, `src/worker.ts` | The YouTube mirror and the Worker's scheduled run that keeps it fresh. |
+| `public/admin/` | Sveltia CMS, the editor for the pages in `src/content`. |
 | `src/middleware.ts`, `src/lib/legacy.ts` | Old WordPress addresses: permanent redirects to the new pages, and "gone" for old result pages. |
 | `src/layouts/Base.astro` | The page frame: head tags, header, footer, phone menu. |
 | `src/components/` | Header, footer, phone dock and menu, hero, notice cards, timetable, video and news cards. |
@@ -23,7 +28,8 @@ the bucket or Cloudflare's secret settings.
 | `migrations/` | Database changes, applied in order by the site itself on first use (`0002` adds the old site's ten posts, `0003` the wings and partners). |
 | `public/` | Icons, share image, patterns and sample posters. |
 | `scripts/make-icons.mjs` | Rebuilds the emblem, icons and share image after the emblem changes (`npm run icons`). |
-| `cloudflare.config.ts` | The Worker's name and its bindings: database, bucket and settings. |
+| `cloudflare.config.ts` | The Worker's name, its bindings (database, bucket, settings) and its schedule. |
+| `tests/` | Tests for the news import, results upload and YouTube sync (`npm test`). |
 
 ## Design
 
@@ -85,7 +91,80 @@ Both forms work without these, and say so plainly to visitors.
   results lookup then check for a person. The results lookup also limits each
   visitor to eight wrong tries in ten minutes.
 
-Later phases add a few settings, each named in the pull request that needs it:
-a YouTube API key (for the Videos page), a Turnstile key (for the results lookup
-and admission form), Email Routing (so admission forms reach the office) and
-Cloudflare Access (to sign editors in to the JIIC Desk).
+## The JIIC Desk
+
+Editors keep the site current at `/desk`: notices and posters, the class timetable,
+news (typed in, or imported from links forwarded on WhatsApp), exam results from a
+CSV file, the Videos page, wings and partners, the admission form and the list of
+people who can use the Desk. Every change is logged with who made it.
+
+Roles: **admin** (everything), **editor** (notices, classes, news, videos) and
+**results** (exams and marks only). Admins add people on the Desk's People page.
+
+### Sign-in with Cloudflare Access (needed before anyone can use the Desk)
+
+1. In Cloudflare, open **Zero Trust**, then **Access controls**, then **Applications**.
+2. Select **Create new application**, then **Self-hosted and private**, then
+   **Add public hostname**. Choose the site's address and the path `desk`, and add a
+   second public hostname with the same address and the path `admin`.
+3. Under **Access policies**, allow the editors' email addresses, with the one-time
+   PIN login method. Select **Create**.
+4. Open the application with **Edit** and copy the **Application Audience (AUD) Tag**
+   under **Additional settings**.
+5. In the Worker's **Settings, Variables and Secrets**, add these as **Secrets**
+   (secrets stay when the site is deployed again):
+   - `ACCESS_TEAM_DOMAIN`: your team's address, such as `jiic.cloudflareaccess.com`
+   - `ACCESS_AUD`: the Audience tag from step 4
+   - `DESK_ADMINS`: the admins' email addresses, separated by commas
+
+Don't use the **Access** tab on the Worker's own page: it locks the whole site, and
+Workers with static assets don't receive its `ctx.access` identity. The Desk checks
+the `Cf-Access-Jwt-Assertion` token itself with the two settings above.
+
+Without these two Access secrets the Desk refuses everyone, so it is safe to deploy
+before they exist.
+
+On your own computer, put `DESK_LOCAL_EMAIL=you@example.com` in a `.env` file to
+use the Desk at `http://localhost:4321/desk` as an admin. Never commit `.env`.
+
+### YouTube
+
+The Worker checks the JIIC channel every 30 minutes, and every 5 minutes on
+Fridays (UTC) so the Jumu'ah live stream shows on time. Each run reads the newest
+uploads and any live stream, then carries on a full pass through the channel's
+videos and playlists, a few pages at a time; a full pass repeats once a day.
+Videos that disappear from YouTube are hidden from the site and come back if they
+reappear.
+
+To switch it on:
+
+1. In Google Cloud Console, create a project, enable **YouTube Data API v3**,
+   and create an **API key**. Restrict the key to that API.
+2. Add it to the Worker as the **Secret** `YOUTUBE_API_KEY`.
+
+The daily quota of 10,000 units is far more than the sync uses (about 1,000 units on a Friday, a few hundred on other days).
+On the Desk's Videos page, editors choose a featured video, turn the Shorts row
+on or off, hide videos, set filters, and build shelves from playlists or from
+hand-picked videos. "Check YouTube now" runs a sync at once.
+
+### Admission form settings
+
+On the Desk's Settings page, admins open or close the admission form, choose which
+programmes take applications, set a last day, and set the address applications go
+to. A new address only works after it is added and verified in Email Routing.
+
+### Pages editor (Sveltia CMS)
+
+`/admin` edits the About page and the programme pages. Each save is a commit to
+`main` on GitHub, and Cloudflare deploys it in a few minutes. Editors need a GitHub
+account with write access to this repository.
+
+- Quickest start: on the sign-in screen choose **Sign in with Token** and paste a
+  GitHub fine-grained personal access token limited to this repository, with
+  read and write access to **Contents**.
+- For a sign-in button instead: deploy the
+  [Sveltia CMS Authenticator](https://github.com/sveltia/sveltia-cms-auth) Worker
+  with a GitHub OAuth app, then set `base_url` in `public/admin/config.yml` to its
+  address.
+
+`/admin` sits behind the same Cloudflare Access application as the Desk.

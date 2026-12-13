@@ -32,7 +32,7 @@ const ld = {
   ...(n.source_url ? { isBasedOn: n.source_url } : {}),
 };
 ---
-<Base title={n.title} description={n.excerpt ?? undefined} image={img ?? undefined} jsonLd={ld} lang="en" demo={isDemo()}>
+<Base title={n.title} description={n.excerpt ?? undefined} image={img ?? undefined} jsonLd={ld} lang="en" demo={isDemo()} canonicalUrl={fullText && n.kind === "press" && n.source_url ? n.source_url : undefined}>
   <PageHead eyebrow={kinds[n.kind] ?? "News"} crumbs={[{ label: "News", href: "/news/" }, { label: String(n.year), href: `/news/?year=${n.year}` }]} />
   <article class="section wrap-narrow art" aria-labelledby="art-title">
     <header class="art-head">
