@@ -17,7 +17,7 @@ export const site = {
     { label: "Office", display: "012 650 4212", tel: "+966126504212" },
   ],
   mobiles: [
-    { label: "Mobile", display: "055 627 8966", tel: "+966556278966", whatsapp: true },
+    { label: "Mobile", display: "055 627 4590", tel: "+966556274590", whatsapp: true },
     { label: "Mobile", display: "055 180 2962", tel: "+966551802962", whatsapp: true },
   ],
   email: "jeddahislahicentre@gmail.com",
