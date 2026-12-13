@@ -60,7 +60,7 @@ html:lang(ml) {
 }
 html:lang(ml) body {
   font-family: var(--font-ml);
-  line-height: 1.78;
+  line-height: 1.72;
   word-spacing: 0.02em;
 }
 html:lang(ml) * { letter-spacing: 0; }
