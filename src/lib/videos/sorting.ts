@@ -1,9 +1,9 @@
 // Sorts each video into a programme, up to two topics and a season, from its title, its stream time and its length.
 // Pure functions only, so the tests can run them without a database.
-import { prayerTimes, JEDDAH } from "../prayer.ts";
+import { prayerTimes, isRamadan, JEDDAH } from "../prayer.ts";
 
 /** Bump this whenever the rules change, so every video is sorted again on the next check. */
-export const SORT_VERSION = 1;
+export const SORT_VERSION = 2;
 
 export const PROGRAMMES = [
   "friday_class", "madrasa", "al_fitrah", "campaign", "inauguration", "seasonal",
@@ -30,7 +30,7 @@ export type SortInput = {
 };
 
 /** How the programme was decided: by the title, the Friday rule, a shelf, being a clip, or nothing (needs an editor). */
-export type SortHow = "title" | "friday" | "shelf" | "clip" | "fallback";
+export type SortHow = "title" | "friday" | "ramadan" | "shelf" | "clip" | "fallback";
 /** `year` is the calendar year in Jeddah; `season` is the academic year (2024-25), for Madrasa videos only. */
 export type SortResult = { programme: Programme; how: SortHow; topics: Topic[]; year: number | null; season: string | null };
 
@@ -40,7 +40,7 @@ const rx = (...parts: string[]) => new RegExp(parts.join("|"), "iu");
 const TITLE_RULES: [Programme, RegExp][] = [
   ["friday_class", rx("friday\\s*(program|class|prog|public)")],
   ["al_fitrah", rx("al[\\s-]*t?fit?h?ra", "ഫിത്റ", "ഫിത്വ്റ", "ഫിത്ര")],
-  ["madrasa", rx("arts\\s*day", "sports\\s*(day|meet|jiic)", "madras+a", "മദ്റസ", "മദ്രസ", "ആർട്സ്", "സ്പോർട്സ്")],
+  ["madrasa", rx("arts\\s*day", "sports\\s*(day|meet|jiic)", "madras+a", "പ്രവേശനോത്സവ", "മദ്റസ", "മദ്രസ", "ആർട്സ്", "സ്പോർട്സ്")],
   ["campaign", rx("campaign", "കാമ്പയി", "കാംപയി", "conference", "സമ്മേളന", "നേരാണ്", "nerānu", "neraanu", "neranu")],
   ["learn_quran", rx("learn\\s*the\\s*qur", "lt\\s*q\\b", "ലേൺ ദ", "ahlul\\s*qur", "അഹ്ലുൽ ഖുർ")],
   ["inauguration", rx("inaugurat", "ഉദ്ഘാടന", "launch", "ലോഞ്ച്", "പ്രകാശന")],
@@ -62,9 +62,21 @@ const TOPIC_RULES: [Topic, RegExp][] = [
   ["seerah", rx("seerah", "sira\\b", "സീറ", "history", "ചരിത്ര", "abu\\s*bakr", "അബൂബക്ക", "\\bka'?b\\b", "കഅ്ബ്", "\\bbadr\\b", "ബദ്ർ", "ബദ്റ", "zamzam", "സംസം", "prophet", "പ്രവാചക", "sahab", "സ്വഹാബ", "സഹാബ")],
   ["character", rx("character", "സ്വഭാവ", "ikhlas", "sincer", "ഇഖ്ലാസ", "tongue", "നാവ്", "akhlaq", "അഖ്ലാഖ", "\\bdress", "വസ്ത്ര", "heart", "ഹൃദയ", "ഖൽബ", "patience", "ക്ഷമ", "സബ്ർ", "manners", "മര്യാദ")],
   ["family", rx("marriage", "nikah", "വിവാഹ", "നികാഹ", "family", "കുടുംബ", "children", "\\bkids\\b", "മക്കൾ", "കുട്ടിക", "women", "സ്ത്രീ", "parent", "മാതാപിതാ", "usrat", "ഉസ്റത്")],
-  ["hereafter", rx("death", "മരണ", "hereafter", "akhira", "ആഖിറ", "പരലോക", "qabr", "grave", "ഖബ്", "jannah", "paradise", "സ്വർഗ", "\\bhell\\b", "നരക", "repent", "tawba", "തൗബ", "qiyamah", "ഖിയാമത്")],
-  ["current", rx("interest", "riba", "പലിശ", "debt", "കടം", "disaster", "ദുരന്ത", "polaris", "communal", "വർഗീയ", "drug", "ലഹരി", "social media", "സോഷ്യൽ മീഡിയ")],
+  ["hereafter", rx("death", "മരണ", "hereafter", "akhira", "ആഖിറ", "പരലോക", "qabr", "grave", "ഖബ", "ബർസഖ", "barzakh", "jannah", "paradise", "സ്വർഗ", "\\bhell\\b", "നരക", "repent", "tawba", "തൗബ", "പശ്ചാത്താപ", "qiyamah", "ഖിയാമത്")],
+  ["current", rx("interest", "riba", "പലിശ", "debt", "കടം", "സാമ്പത്തിക", "disaster", "ദുരന്ത", "polaris", "communal", "വർഗീയ", "drug", "ലഹരി", "social media", "സോഷ്യൽ മീഡിയ")],
 ];
+
+/**
+ * Malayalam is typed several ways: old-style chillu letters (consonant, virama, zero-width joiner) and zero-width
+ * non-joiners inside words (അഹ്‌ലുൽ). Fold them so one spelling in the rules matches them all.
+ */
+const OLD_CHILLU: Record<string, string> = { "ണ്\u200d": "ൺ", "ന്\u200d": "ൻ", "ര്\u200d": "ർ", "ല്\u200d": "ൽ", "ള്\u200d": "ൾ", "ക്\u200d": "ൿ" };
+export function foldTitle(title: string): string {
+  return (title ?? "")
+    .normalize("NFC")
+    .replace(/[ണനരലളക]്\u200d/g, (m) => OLD_CHILLU[m] ?? m)
+    .replace(/[\u200b-\u200d\u2060\ufeff]/g, "");
+}
 
 /** Minutes after midnight in Jeddah, and the Jeddah date, for an ISO time. */
 export function jeddahClock(iso: string): { date: string; weekday: number; minutes: number } | null {
@@ -86,6 +98,12 @@ export function isFridayClass(v: SortInput): boolean {
   const c = jeddahClock(start);
   if (!c || c.weekday !== 5) return false;
   return c.minutes >= prayerTimes(c.date).maghrib - 10;
+}
+
+function inRamadan(v: SortInput): boolean {
+  const start = v.actual_start ?? v.published_at;
+  const c = start ? jeddahClock(start) : null;
+  return Boolean(c && isRamadan(c.date));
 }
 
 /** A short clip: a YouTube Short, or anything under three minutes that isn't still to come. */
@@ -110,7 +128,8 @@ export function academicYear(title: string, date: string | null): string | null 
   return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
 }
 
-export function topicsOf(title: string): Topic[] {
+export function topicsOf(raw: string): Topic[] {
+  const title = foldTitle(raw);
   const hits: { topic: Topic; at: number }[] = [];
   for (const [topic, re] of TOPIC_RULES) {
     const m = re.exec(title);
@@ -125,7 +144,7 @@ export function topicsOf(title: string): Topic[] {
  * but not over the editor's choice for the video itself, which is kept apart and never touched here.
  */
 export function sortVideo(v: SortInput, shelfProgramme?: Programme | null): SortResult {
-  const title = v.title ?? "";
+  const title = foldTitle(v.title ?? "");
   let programme: Programme = "talks";
   let how: SortHow = "fallback";
   const byTitle = TITLE_RULES.find(([, re]) => re.test(title))?.[0];
@@ -134,6 +153,8 @@ export function sortVideo(v: SortInput, shelfProgramme?: Programme | null): Sort
   else if (isFridayClass(v)) [programme, how] = ["friday_class", "friday"];
   else if (SEASONAL_TOPICAL.test(title)) [programme, how] = ["seasonal", "title"];
   else if (isClip(v)) [programme, how] = ["clips", "clip"];
+  // The nightly talks of Ramadan belong with the season, by the date they were given in Jeddah.
+  else if (inRamadan(v)) [programme, how] = ["seasonal", "ramadan"];
   const topics = TALKISH.has(programme) ? topicsOf(title) : [];
   const date = v.actual_start ?? v.published_at;
   const c = date ? jeddahClock(date) : null;

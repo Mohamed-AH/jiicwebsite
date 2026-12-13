@@ -120,7 +120,7 @@ const [state, counts, settingsRows, shelfList, playlists, found, byProg, needN] 
   db.prepare(`SELECT count(*) AS n FROM videos WHERE ${NEED}`).first<{ n: number }>(),
 ]);
 const progCounts = new Map(byProg.results.map((r) => [r.k ?? "", r]));
-const HOW: Record<string, string> = { title: "from its title", friday: "Friday after Maghrib", shelf: "from its shelf", clip: "short clip", fallback: "no rule matched" };
+const HOW: Record<string, string> = { title: "from its title", friday: "Friday after Maghrib", shelf: "from its shelf", clip: "short clip", ramadan: "given in Ramadan", fallback: "no rule matched" };
 const s = new Map(settingsRows.results.map((r) => [r.key, r.value]));
 const featured = s.get("videos_featured") || "";
 const showShorts = s.get("videos_shorts") !== "0";

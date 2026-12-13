@@ -78,3 +78,19 @@ test("topics pack into a form that LIKE can search", () => {
   assert.equal(packTopics([]), "");
   assert.deepEqual(unpackTopics(",fiqh,bogus,"), ["fiqh"]);
 });
+
+test("Malayalam typed with zero-width characters or old-style letters still matches", () => {
+  assert.equal(sortVideo(v("അഹ്\u200cലുൽ ഖുർആൻ: ഇസ്സുദ്ദീൻ സ്വലാഹി", "2026-12-18T15:05:00Z")).programme, "learn_quran");
+  assert.equal(sortVideo(v("ഉദ്\u200cഘാടനം", "2025-09-02T16:00:00Z")).programme, "inauguration");
+  assert.equal(sortVideo(v("അഹ്ലുല്\u200d ഖുര്\u200dആന്\u200d", "2025-09-02T16:00:00Z")).programme, "learn_quran");
+});
+
+test("talks given in Ramadan go with the season, Friday classes stay Friday classes", () => {
+  // Ramadan 1447 runs from about 18 February to 19 March 2026.
+  const r = sortVideo(v("സ്വർഗ്ഗകവാടങ്ങൾ തുറക്കപ്പെടുന്നു", "2026-03-11T17:00:00Z"));
+  assert.equal(r.programme, "seasonal");
+  assert.equal(r.how, "ramadan");
+  assert.deepEqual(r.topics, ["hereafter"]);
+  assert.equal(sortVideo(v("A Friday talk", "2026-03-06T16:00:00Z")).programme, "friday_class");
+  assert.equal(sortVideo(v("A talk in April", "2026-04-11T17:00:00Z")).programme, "talks");
+});
