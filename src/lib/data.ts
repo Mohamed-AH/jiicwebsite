@@ -112,7 +112,8 @@ export async function liveOrNext(): Promise<Video | null> {
   const db = await getDB();
   return db
     .prepare(
-      `SELECT * FROM videos WHERE hidden = 0 AND live_state IN ('live','upcoming')
+      // An "upcoming" stream whose time passed long ago was never started or never closed on YouTube; it isn't next.
+      `SELECT * FROM videos WHERE hidden = 0 AND (live_state = 'live' OR (live_state = 'upcoming' AND scheduled_start >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-6 hours')))
        ORDER BY CASE live_state WHEN 'live' THEN 0 ELSE 1 END, scheduled_start ASC LIMIT 1`,
     )
     .first<Video>();
