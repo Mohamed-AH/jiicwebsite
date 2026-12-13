@@ -1,5 +1,6 @@
 /**
- * The Worker: Astro serves every request, and the cron trigger keeps the YouTube mirror fresh.
+ * The Worker: Astro serves every request. The YouTube sync runs when an editor presses
+ * Check YouTube now on the Desk; scheduled() is kept so a cron trigger can be added later.
  */
 import { env } from "cloudflare:workers";
 import { handle } from "@astrojs/cloudflare/handler";
