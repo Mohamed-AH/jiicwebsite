@@ -37,6 +37,15 @@ async function init(db: D1Database) {
     if (!row?.n) await seedDemo(db);
     const exams = await db.prepare("SELECT count(*) AS n FROM exams").first<{ n: number }>();
     if (!exams?.n) await seedDemoExam(db);
+  } else {
+    // With sample content off, clear any sample rows a preview seeded. This runs on start-up,
+    // not as a one-time migration, because previews share the database and can seed them again.
+    await db.batch([
+      db.prepare("DELETE FROM notices WHERE image_key LIKE '/demo/%'"),
+      db.prepare("DELETE FROM news WHERE slug IN ('sample-quran-course-launch', 'sample-arts-day', 'sample-press')"),
+      db.prepare("DELETE FROM results WHERE exam_id IN (SELECT id FROM exams WHERE slug = 'sample-annual-exam')"),
+      db.prepare("DELETE FROM exams WHERE slug = 'sample-annual-exam'"),
+    ]);
   }
 }
 
