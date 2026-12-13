@@ -1,5 +1,10 @@
 import { bindings, defineConfig, triggers } from "cf/config";
 
+// Cloudflare's preview builds (branches other than main) can't carry cron triggers,
+// so the YouTube schedule is added only for main and for builds on your own computer.
+const branch = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.WORKERS_CI_BRANCH;
+const withSchedule = !branch || branch === "main";
+
 /**
  * Cloudflare Worker for islahicenter.org.
  * D1 and R2 are created automatically on the first deploy when no id is given.
@@ -11,11 +16,10 @@ export default defineConfig(() => ({
     compatibilityFlags: ["nodejs_compat"],
     // Astro's handler for requests, plus the scheduled YouTube sync.
     entrypoint: "./src/worker.ts",
-    triggers: [
-      // Every 30 minutes, and every 5 minutes on Fridays (UTC) for the live Jumuah khutbah.
-      triggers.scheduled({ schedule: "*/30 * * * 0-4,6" }),
-      triggers.scheduled({ schedule: "*/5 * * * 5" }),
-    ],
+    // Every 30 minutes, and every 5 minutes on Fridays (UTC) for the live Jumuah khutbah.
+    triggers: withSchedule
+      ? [triggers.scheduled({ schedule: "*/30 * * * 0-4,6" }), triggers.scheduled({ schedule: "*/5 * * * 5" })]
+      : [],
     env: {
       DB: bindings.d1({ name: "jiic-db" }),
       MEDIA: bindings.r2({ name: "jiic-media" }),
