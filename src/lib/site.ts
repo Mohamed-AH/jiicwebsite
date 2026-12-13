@@ -33,7 +33,7 @@ export type NavItem = { label: string; href: string; ml: string; children?: NavI
 /** Six real destinations, replacing eleven menu items where four were dead "#" links. `ml` is the Malayalam label. */
 export const mainNav: NavItem[] = [
   {
-    label: "Classes & Activities",
+    label: "Classes",
     ml: "ക്ലാസുകൾ",
     href: "/classes/",
     children: [

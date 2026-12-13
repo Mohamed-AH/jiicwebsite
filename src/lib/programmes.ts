@@ -12,8 +12,8 @@ export const programmes = [
     slug: "al-fitrah",
     name: "Al-Fitrah Preschool",
     nameMl: "അൽ ഫിത്റ പ്രീസ്കൂൾ",
-    summary: "An Islamic preschool for young children in Jeddah.",
-    summaryMl: "ജിദ്ദയിലെ കൊച്ചുകുട്ടികൾക്കായി ഒരു ഇസ്‌ലാമിക പ്രീസ്കൂൾ.",
+    summary: "An Islamic preschool for children aged 3 to 4, joining Quran learning with a kindergarten curriculum.",
+    summaryMl: "3 മുതൽ 4 വയസ്സ് വരെയുള്ള കുട്ടികൾക്കായി ഖുർആൻ പഠനവും കിന്റർഗാർട്ടൻ പഠനവും ചേർന്ന ഇസ്‌ലാമിക പ്രീസ്കൂൾ.",
     icon: "home",
   },
   {
