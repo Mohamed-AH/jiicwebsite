@@ -1,18 +1,23 @@
 ---
 import { getCollection } from "astro:content";
-import Base from "../layouts/Base.astro";
-import PageHead from "../components/PageHead.astro";
-import NoticeCard from "../components/NoticeCard.astro";
-import Icon from "../components/Icon.astro";
-import { activeNotices } from "../lib/data";
-import { getDB, isDemo } from "../lib/db";
-import { nowInJeddah } from "../lib/dates";
-import { admissionSettings, admissionsOpen, type AdmissionSettings } from "../lib/settings";
-import { sendMail } from "../lib/mail";
-import { turnstileOk, turnstileSiteKey } from "../lib/turnstile";
-import { site } from "../lib/site";
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import NoticeCard from "../../components/NoticeCard.astro";
+import Icon from "../../components/Icon.astro";
+import { activeNotices } from "../../lib/data";
+import { getDB, isDemo } from "../../lib/db";
+import { nowInJeddah } from "../../lib/dates";
+import { admissionSettings, admissionsOpen, type AdmissionSettings } from "../../lib/settings";
+import { sendMail } from "../../lib/mail";
+import { turnstileOk, turnstileSiteKey } from "../../lib/turnstile";
+import { site } from "../../lib/site";
+import { ui, lp, pick, langFromParam } from "../../lib/i18n";
 
 export const prerender = false;
+
+const lang = langFromParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const t = ui(lang);
 
 const progs = (await getCollection("programmes")).sort((a, b) => a.data.order - b.data.order);
 let adm: AdmissionSettings = { open: true, closed: [], until: null, closedMessage: null, to: null };
@@ -36,16 +41,16 @@ if (Astro.request.method === "POST" && formOpen) {
   if (String(form.get("website") ?? "")) {
     state = "sent"; // a bot filled the hidden field; say thanks and send nothing
   } else {
-    if (!v.child) errors.child = "Enter your child's name.";
-    if (!choices.some((c) => c.label === v.applying_for)) errors.applying_for = "Choose what you're applying for.";
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.dob)) errors.dob = "Enter your child's date of birth.";
-    if (!["Boy", "Girl"].includes(v.gender)) errors.gender = "Choose boy or girl.";
-    if (!v.father) errors.father = "Enter the father's name.";
-    if (v.mobile.replace(/\D/g, "").length < 9) errors.mobile = "Enter a mobile number we can call.";
-    if (!v.local_address) errors.local_address = "Enter your address in Jeddah.";
+    if (!v.child) errors.child = t.errChild;
+    if (!choices.some((c) => c.label === v.applying_for)) errors.applying_for = t.errApplying;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.dob)) errors.dob = t.errDob;
+    if (!["Boy", "Girl"].includes(v.gender)) errors.gender = t.errGender;
+    if (!v.father) errors.father = t.errFather;
+    if (v.mobile.replace(/\D/g, "").length < 9) errors.mobile = t.errMobile;
+    if (!v.local_address) errors.local_address = t.errLocal;
     if (Object.keys(errors).length === 0) {
       if (!(await turnstileOk(form, Astro.request.headers.get("CF-Connecting-IP")))) {
-        errors.form = "We couldn't confirm the form was sent by a person. Please try again.";
+        errors.form = t.errPerson;
       } else {
         const text = [
           `New admission enquiry from the JIIC website`,
@@ -61,6 +66,7 @@ if (Astro.request.method === "POST" && formOpen) {
           `Address in Jeddah: ${v.local_address}`,
           `Home country address: ${v.home_address || "-"}`,
           `Notes: ${v.notes || "-"}`,
+          ...(lang === "ml" ? [`Form language: Malayalam`] : []),
           ``,
           `Sent ${new Date().toISOString()}. This enquiry is not stored on the website.`,
         ].join("\n");
@@ -78,55 +84,56 @@ const wa = site.mobiles.find((m) => m.whatsapp)!;
 const preselect = v.applying_for || choices.find((c) => c.prog === wantFor)?.label || "";
 const err = (k: string) => (errors[k] ? `${k}-err` : undefined);
 ---
-<Base title="Admissions" description="Apply for madrasa, Al-Fitrah preschool and Tahfeez ul Quran classes at JIIC Jeddah." demo={isDemo()}>
+<Base title={t.admissions} description={t.admDesc} demo={isDemo()} lang={lang}>
   {tsKey && <script slot="head" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
   <PageHead
-    eyebrow="Admissions"
-    title="Apply for a place"
+    eyebrow={t.admissions}
+    title={t.admHeading}
     titleMl="അഡ്മിഷൻ"
-    lede="Send us your child's details and the office will call you back. You don't need to upload anything; bring documents when you visit."
-    crumbs={[{ label: "Admissions", href: "/admissions/" }]}
+    lede={t.admLede}
+    crumbs={[{ label: t.admissions, href: "/admissions/" }]}
+    lang={lang}
   />
 
   {notices.length > 0 && (
     <section class="section wrap" aria-labelledby="open-h">
-      <h2 id="open-h" class="sub-h">Admissions open now</h2>
-      <ul class="notices" role="list">{notices.map((n, i) => <li><NoticeCard notice={n} index={i} /></li>)}</ul>
+      <h2 id="open-h" class="sub-h">{t.admOpenNow}</h2>
+      <ul class="notices" role="list">{notices.map((n, i) => <li><NoticeCard notice={n} index={i} lang={lang} /></li>)}</ul>
     </section>
   )}
 
   <section class="section wrap-narrow" aria-labelledby="form-h">
     {state === "sent" && (
       <div class="done" role="status">
-        <h2 id="form-h">Thank you, we've received it</h2>
-        <p>The office will call you on the number you gave. If you don't hear from us within a few days, message us on WhatsApp at <a href={`https://wa.me/${wa.tel.replace(/\D/g, "")}`}>{wa.display}</a>.</p>
-        <a class="btn" href="/">Back to the home page</a>
+        <h2 id="form-h">{t.admSentH}</h2>
+        <p>{t.admSent[0]}<a href={`https://wa.me/${wa.tel.replace(/\D/g, "")}`}>{wa.display}</a>{t.admSent[1]}</p>
+        <a class="btn" href={lp(lang, "/")}>{t.backHome}</a>
       </div>
     )}
     {state === "fallback" && (
       <div class="done" role="alert">
-        <h2 id="form-h">Online applications aren't switched on yet</h2>
-        <p>Your details were not sent. Please call the office on <a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a> or message <a href={`https://wa.me/${wa.tel.replace(/\D/g, "")}`}>{wa.display}</a> on WhatsApp to apply.</p>
+        <h2 id="form-h">{t.admFallbackH}</h2>
+        <p>{t.admFallback[0]}<a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a>{t.admFallback[1]}<a href={`https://wa.me/${wa.tel.replace(/\D/g, "")}`}>{wa.display}</a>{t.admFallback[2]}</p>
       </div>
     )}
     {state === "closed" && (
       <div class="done" role="status">
-        <h2 id="form-h">Applications are closed for now</h2>
-        <p>{adm.closedMessage ?? "Online applications open again before the next term."} For questions, call the office on <a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a> or message <a href={`https://wa.me/${wa.tel.replace(/\D/g, "")}`}>{wa.display}</a> on WhatsApp.</p>
+        <h2 id="form-h">{t.admClosedH}</h2>
+        <p>{adm.closedMessage ?? t.admClosedDefault}{t.admClosed[0]}<a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a>{t.admClosed[1]}<a href={`https://wa.me/${wa.tel.replace(/\D/g, "")}`}>{wa.display}</a>{t.admClosed[2]}</p>
       </div>
     )}
     {state === "form" && (
       <form method="post" class="adm-form" novalidate>
-        <h2 id="form-h">Application details</h2>
+        <h2 id="form-h">{t.admDetails}</h2>
         {errors.form && <p class="form-err" role="alert">{errors.form}</p>}
-        {Object.keys(errors).length > 0 && !errors.form && <p class="form-err" role="alert">Please check the highlighted fields.</p>}
+        {Object.keys(errors).length > 0 && !errors.form && <p class="form-err" role="alert">{t.checkFields}</p>}
 
         <div class="field">
-          <label for="applying_for">Applying for</label>
+          <label for="applying_for">{t.applyingFor}</label>
           <select id="applying_for" name="applying_for" required aria-describedby={err("applying_for")}>
-            <option value="">Choose a programme</option>
+            <option value="">{t.chooseProg}</option>
             {progs.filter((p) => choices.some((c) => c.prog === p.id)).map((p) => (
-              <optgroup label={p.data.title}>
+              <optgroup label={pick(lang, p.data.title, p.data.title_ml)}>
                 {choices.filter((c) => c.prog === p.id).map((c) => c.label).map((l) => <option value={l} selected={l === preselect}>{l.replace(/ ADMISSION$/, "").replace(/THAHFEEL/, "TAHFEEZ")}</option>)}
               </optgroup>
             ))}
@@ -135,23 +142,23 @@ const err = (k: string) => (errors[k] ? `${k}-err` : undefined);
         </div>
 
         <fieldset>
-          <legend>Child</legend>
+          <legend>{t.child}</legend>
           <div class="field">
-            <label for="child">Child's full name</label>
+            <label for="child">{t.childName}</label>
             <input id="child" name="child" autocomplete="off" required value={v.child} aria-describedby={err("child")} />
             {errors.child && <p class="err" id="child-err">{errors.child}</p>}
           </div>
           <div class="row2">
             <div class="field">
-              <label for="dob">Date of birth</label>
+              <label for="dob">{t.dob}</label>
               <input id="dob" name="dob" type="date" required value={v.dob} aria-describedby={err("dob")} />
               {errors.dob && <p class="err" id="dob-err">{errors.dob}</p>}
             </div>
             <div class="field">
-              <span class="label" id="gender-l">Gender</span>
+              <span class="label" id="gender-l">{t.gender}</span>
               <div class="radios" role="radiogroup" aria-labelledby="gender-l" aria-describedby={err("gender")}>
-                <label><input type="radio" name="gender" value="Boy" checked={v.gender === "Boy"} /> Boy</label>
-                <label><input type="radio" name="gender" value="Girl" checked={v.gender === "Girl"} /> Girl</label>
+                <label><input type="radio" name="gender" value="Boy" checked={v.gender === "Boy"} /> {t.boy}</label>
+                <label><input type="radio" name="gender" value="Girl" checked={v.gender === "Girl"} /> {t.girl}</label>
               </div>
               {errors.gender && <p class="err" id="gender-err">{errors.gender}</p>}
             </div>
@@ -159,52 +166,52 @@ const err = (k: string) => (errors[k] ? `${k}-err` : undefined);
         </fieldset>
 
         <fieldset>
-          <legend>Parents</legend>
+          <legend>{t.parents}</legend>
           <div class="row2">
             <div class="field">
-              <label for="father">Father's name</label>
+              <label for="father">{t.father}</label>
               <input id="father" name="father" autocomplete="name" required value={v.father} aria-describedby={err("father")} />
               {errors.father && <p class="err" id="father-err">{errors.father}</p>}
             </div>
             <div class="field">
-              <label for="mother">Mother's name <span class="opt">optional</span></label>
+              <label for="mother">{t.mother} <span class="opt">{t.optional}</span></label>
               <input id="mother" name="mother" autocomplete="off" value={v.mother} />
             </div>
           </div>
           <div class="row2">
             <div class="field">
-              <label for="mobile">Mobile</label>
+              <label for="mobile">{t.mobile}</label>
               <input id="mobile" name="mobile" type="tel" inputmode="tel" autocomplete="tel" required value={v.mobile} placeholder="05x xxx xxxx" aria-describedby={err("mobile")} />
               {errors.mobile && <p class="err" id="mobile-err">{errors.mobile}</p>}
             </div>
             <div class="field">
-              <label for="whatsapp">WhatsApp <span class="opt">if different</span></label>
+              <label for="whatsapp">{t.whatsapp} <span class="opt">{t.ifDifferent}</span></label>
               <input id="whatsapp" name="whatsapp" type="tel" inputmode="tel" value={v.whatsapp} />
             </div>
           </div>
         </fieldset>
 
         <fieldset>
-          <legend>Address</legend>
+          <legend>{t.addressH}</legend>
           <div class="field">
-            <label for="local_address">Address in Jeddah</label>
+            <label for="local_address">{t.localAddress}</label>
             <textarea id="local_address" name="local_address" rows="2" required aria-describedby={err("local_address")}>{v.local_address}</textarea>
             {errors.local_address && <p class="err" id="local_address-err">{errors.local_address}</p>}
           </div>
           <div class="field">
-            <label for="home_address">Home country address <span class="opt">optional</span></label>
+            <label for="home_address">{t.homeAddress} <span class="opt">{t.optional}</span></label>
             <textarea id="home_address" name="home_address" rows="2">{v.home_address}</textarea>
           </div>
           <div class="field">
-            <label for="notes">Anything else <span class="opt">optional</span></label>
+            <label for="notes">{t.notes} <span class="opt">{t.optional}</span></label>
             <textarea id="notes" name="notes" rows="2">{v.notes}</textarea>
           </div>
         </fieldset>
 
-        <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off" /></div>
+        <div class="hp" aria-hidden="true"><label for="website">{t.leaveEmpty}</label><input id="website" name="website" tabindex="-1" autocomplete="off" /></div>
         {tsKey && <div class="cf-turnstile" data-sitekey={tsKey}></div>}
-        <p class="privacy meta">We email these details to the JIIC office and don't keep them on this website.</p>
-        <button class="btn" type="submit"><Icon name="mail" /> Send application</button>
+        <p class="privacy meta">{t.privacy}</p>
+        <button class="btn" type="submit"><Icon name="mail" /> {t.sendApplication}</button>
       </form>
     )}
   </section>

@@ -6,6 +6,7 @@ import { FormErrors, flag, int, isTime, oneOf, text, url } from "../../../lib/de
 import { audit, purge } from "../../../lib/desk/log";
 import { DAY_NAMES, WEEK_ORDER } from "../../../lib/dates";
 import type { ClassRow } from "../../../lib/data";
+import { TIME_RELS } from "../../../lib/prayer";
 
 export const prerender = false;
 const editor = Astro.locals.editor!;
@@ -21,6 +22,9 @@ if (!isNew) {
 }
 const CATS = ["quran", "hadith", "madrasa", "tahfeez", "talk", "family", "kids"] as const;
 const CAT_LABELS: Record<string, string> = { quran: "Quran", hadith: "Hadith", madrasa: "Madrasa", tahfeez: "Tahfeez", talk: "Talk", family: "Family", kids: "Children" };
+const REL_LABELS: Record<string, string> = {
+  after_jumuah: "After Jumu'ah prayer", before_maghrib_30: "Half an hour before Maghrib", after_maghrib: "After Maghrib prayer", after_isha: "After Isha prayer",
+};
 const errors = new FormErrors();
 let values: Partial<Row> = row ?? { weekday: 6, title_lang: "en", active: 1, sort: 0 };
 
@@ -39,6 +43,7 @@ if (Astro.request.method === "POST") {
     category: oneOf(form, "category", ["", ...CATS] as const, "") || null,
     weekday,
     start_time: text(form, "start_time", 5),
+    time_rel: oneOf(form, "time_rel", ["", ...TIME_RELS] as const, "") || null,
     end_time: text(form, "end_time", 5),
     teacher: text(form, "teacher", 120),
     place: text(form, "place", 120),
@@ -114,12 +119,20 @@ const invalid = (f: string) => (errors.for(f) ? "true" : undefined);
         {errors.for("end_time") && <p class="err">{errors.for("end_time")}</p>}
       </div>
     </div>
+    <div class="field">
+      <label for="f-time_rel">Starts by a prayer <span class="meta">(optional)</span></label>
+      <select id="f-time_rel" name="time_rel" aria-describedby="h-time_rel">
+        <option value="">No, at the clock time above</option>
+        {TIME_RELS.map((r) => <option value={r} selected={values.time_rel === r}>{REL_LABELS[r]}</option>)}
+      </select>
+      <p class="meta" id="h-time_rel">The timetable then shows these words in Malayalam or English, with the rough time for each week worked out from Jeddah's prayer times. The clock time above is used only for calendar reminders.</p>
+    </div>
     <div class="row2">
       <div class="field"><label for="f-teacher">Teacher</label><input id="f-teacher" name="teacher" value={values.teacher} maxlength="120" /></div>
       <div class="field"><label for="f-place">Place</label><input id="f-place" name="place" value={values.place} maxlength="120" placeholder="Main hall" /></div>
     </div>
     <div class="row2 row3">
-      <div class="field"><label for="f-audience">For</label><input id="f-audience" name="audience" value={values.audience} list="audiences" maxlength="60" placeholder="Men, Women, Families, Children" /></div>
+      <div class="field"><label for="f-audience">For</label><input id="f-audience" name="audience" value={values.audience} list="audiences" maxlength="60" placeholder="Men, Women, WomenWelcome, Families" /></div>
       <div class="field"><label for="f-language">Taught in</label><input id="f-language" name="language" value={values.language} list="languages" maxlength="60" /></div>
       <div class="field">
         <label for="f-category">Kind</label>
@@ -129,7 +142,7 @@ const invalid = (f: string) => (errors.for(f) ? "true" : undefined);
         </select>
       </div>
     </div>
-    <datalist id="audiences"><option value="Men" /><option value="Women" /><option value="Families" /><option value="Children" /><option value="Everyone" /></datalist>
+    <datalist id="audiences"><option value="Men" /><option value="Women" label="Women only" /><option value="WomenWelcome" label="Everyone, with a separate space for women" /><option value="Families" /><option value="Children" /><option value="Everyone" /></datalist>
     <datalist id="languages"><option value="Malayalam" /><option value="Arabic" /><option value="English" /></datalist>
     <div class="field">
       <label for="f-online_url">Online link <span class="meta">(optional, such as the YouTube live page)</span></label>

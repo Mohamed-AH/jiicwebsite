@@ -1,6 +1,6 @@
 /**
- * SAMPLE content for previews only. Loaded when the DEMO_CONTENT setting is "1"
- * and the database is empty. Every page then shows a "Preview with sample content"
+ * SAMPLE notices and news for previews only. Loaded when the DEMO_CONTENT setting is "1"
+ * and there are no notices yet. Every page then shows a "Preview with sample content"
  * banner. Turn DEMO_CONTENT off before launch; editors add the real content in the Desk.
  */
 function isoDate(offsetDays: number): string {
@@ -10,24 +10,8 @@ function isoDate(offsetDays: number): string {
 
 export async function seedDemo(db: D1Database) {
   const s = (sql: string, ...args: unknown[]) => db.prepare(sql).bind(...args);
-  const classes: [string, string, string, number, string, string | null, string, string, string, string][] = [
-    // title, lang, category, weekday(0=Sun), start, end, teacher, place, audience, language
-    ["അഹ്‌ലുൽ ഖുർആൻ", "ml", "quran", 6, "20:30", "21:30", "Teacher name", "Online (YouTube live)", "Everyone", "Malayalam"],
-    ["ലേൺ ദ ഖുർആൻ", "ml", "quran", 0, "20:00", "21:00", "Teacher name", "Main hall", "Men", "Malayalam"],
-    ["Hadith class", "en", "hadith", 1, "20:15", "21:15", "Teacher name", "Main hall", "Men", "Malayalam"],
-    ["Ladies' Quran study", "en", "quran", 2, "10:00", "11:30", "Teacher name", "Ladies' hall", "Women", "Malayalam"],
-    ["Tahfeez ul Quran", "en", "tahfeez", 3, "16:30", "18:30", "Teacher name", "Classrooms", "Children", "Arabic"],
-    ["Family evening", "en", "family", 4, "20:30", "22:00", "Guest speaker", "Main hall", "Families", "Malayalam"],
-    ["വെള്ളിയാഴ്ച പ്രഭാഷണം", "ml", "talk", 5, "10:30", "11:45", "Guest speaker", "Main hall", "Everyone", "Malayalam"],
-    ["Madrasa (weekend)", "en", "madrasa", 5, "08:00", "10:00", "Madrasa staff", "Classrooms", "Children", "Malayalam"],
-    ["Madrasa (weekend)", "en", "madrasa", 6, "08:00", "10:00", "Madrasa staff", "Classrooms", "Children", "Malayalam"],
-  ];
-  const stmts: D1PreparedStatement[] = classes.map((c, i) =>
-    s(
-      `INSERT INTO classes (title,title_lang,category,weekday,start_time,end_time,teacher,place,audience,language,sort) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-      c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], i,
-    ),
-  );
+  // Classes are not sampled: migration 0008 adds the real weekly timetable.
+  const stmts: D1PreparedStatement[] = [];
   stmts.push(
     s(
       `INSERT INTO notices (type,title,title_ml,caption,poster_text,image_key,image_alt,image_w,image_h,programme,show_from,show_until,pinned,link_url,link_label) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,

@@ -32,6 +32,7 @@ collections:
       - { name: title, label: Name, widget: string }
       - { name: title_ml, label: Name in Malayalam, widget: string }
       - { name: summary, label: One-line summary, widget: text }
+      - { name: summary_ml, label: One-line summary in Malayalam, widget: text, required: false }
       - { name: order, label: Order on the Learn page, widget: number, value_type: int }
       - name: icon
         label: Icon
@@ -55,6 +56,12 @@ collections:
             widget: list
             required: false
             field: { name: point, label: Point, widget: text }
+          - { name: intro, label: Introduction in English (English pages), widget: text, required: false }
+          - name: points
+            label: Points in English (English pages)
+            widget: list
+            required: false
+            field: { name: point, label: Point, widget: text }
           - name: facts
             label: Facts (for example fees, timings, ages)
             widget: list
@@ -62,6 +69,8 @@ collections:
             fields:
               - { name: label, label: Label, widget: string }
               - { name: value, label: Value, widget: string }
+              - { name: label_ml, label: Label in Malayalam, widget: string, required: false }
+              - { name: value_ml, label: Value in Malayalam, widget: string, required: false }
 
   - name: pages
     label: Pages
@@ -77,6 +86,7 @@ collections:
       - { name: title, label: Title, widget: string }
       - { name: title_ml, label: Title in Malayalam, widget: string, required: false }
       - { name: lede, label: Opening line, widget: text, required: false }
+      - { name: lede_ml, label: Opening line in Malayalam, widget: text, required: false }
       - name: sections
         label: Sections
         widget: list
@@ -87,4 +97,9 @@ collections:
           - name: paragraphs_ml
             label: Paragraphs in Malayalam
             widget: list
+            field: { name: paragraph, label: Paragraph, widget: text }
+          - name: paragraphs
+            label: Paragraphs in English (English pages)
+            widget: list
+            required: false
             field: { name: paragraph, label: Paragraph, widget: text }

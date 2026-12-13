@@ -1,20 +1,25 @@
 ---
-import Base from "../../layouts/Base.astro";
-import PageHead from "../../components/PageHead.astro";
-import Icon from "../../components/Icon.astro";
-import { examBySlug, type Result } from "../../lib/data";
-import { getDB, isDemo, mediaUrl } from "../../lib/db";
-import { lookupAllowed, recordFailedLookup } from "../../lib/limits";
-import { turnstileOk, turnstileSiteKey } from "../../lib/turnstile";
-import { site } from "../../lib/site";
-import { normaliseCheck, normaliseRoll } from "../../lib/results";
+import Base from "../../../layouts/Base.astro";
+import PageHead from "../../../components/PageHead.astro";
+import Icon from "../../../components/Icon.astro";
+import { examBySlug, type Result } from "../../../lib/data";
+import { getDB, isDemo, mediaUrl } from "../../../lib/db";
+import { lookupAllowed, recordFailedLookup } from "../../../lib/limits";
+import { turnstileOk, turnstileSiteKey } from "../../../lib/turnstile";
+import { site } from "../../../lib/site";
+import { normaliseCheck, normaliseRoll } from "../../../lib/results";
+import { ui, lp, pick, langFromParam } from "../../../lib/i18n";
 
 export const prerender = false;
 Astro.response.headers.set("Cache-Control", "no-store");
 Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
 
+const lang = langFromParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const t = ui(lang);
 const exam = await examBySlug(Astro.params.slug ?? "");
 if (!exam) return new Response(null, { status: 404 });
+const title = pick(lang, exam.title, exam.title_ml);
 if (exam.mode === "pdf" && exam.pdf_key) return Astro.redirect(mediaUrl(exam.pdf_key)!, 302);
 if (exam.mode === "link" && exam.link_url) return Astro.redirect(exam.link_url, 302);
 
@@ -38,11 +43,11 @@ if (Astro.request.method === "POST" && exam.mode === "lookup") {
   v.roll = String(form.get("roll") ?? "").trim().slice(0, 20);
   v.check = String(form.get("check") ?? "").trim().slice(0, 30);
   if (!(await lookupAllowed(ip, exam.slug))) {
-    message = "Too many attempts. Please wait ten minutes and try again, or call the office.";
+    message = t.tooMany;
   } else if (!(await turnstileOk(form, ip))) {
-    message = "We couldn't confirm the request came from a person. Please try again.";
+    message = t.notPerson;
   } else if (!v.roll || (second && !v.check)) {
-    message = "Enter all the details to see the result.";
+    message = t.enterAll;
   } else {
     const row = await db
       .prepare(`SELECT roll, name, check_value, class_name, marks, total, grade, rank FROM results WHERE exam_id = ?1 AND roll = ?2`)
@@ -52,7 +57,7 @@ if (Astro.request.method === "POST" && exam.mode === "lookup") {
       found = row;
     } else {
       await recordFailedLookup(ip, exam.slug);
-      message = "No result matches those details. Check the roll number" + (second ? ` and ${second === "dob" ? "date of birth" : "mobile number"}` : "") + ".";
+      message = t.noMatch(second ?? null);
     }
   }
 }
@@ -60,69 +65,70 @@ const marks: Record<string, string | number> = (() => { try { return found?.mark
 const markRows = subjects.length ? subjects.filter((s) => s in marks) : Object.keys(marks);
 const tsKey = turnstileSiteKey();
 ---
-<Base title={exam.title} description={`Results for ${exam.title}.`} noindex demo={isDemo()}>
+<Base title={title} description={t.resultsFor(title)} noindex demo={isDemo()} lang={lang}>
   {tsKey && <script slot="head" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
   <PageHead
-    eyebrow={exam.academic_year ? `Results · ${exam.academic_year}` : "Results"}
-    title={exam.title}
+    eyebrow={exam.academic_year ? `${t.resultsEyebrow} · ${exam.academic_year}` : t.resultsEyebrow}
+    title={title}
     titleMl={exam.title_ml ?? undefined}
-    crumbs={[{ label: "Results", href: "/results/" }, { label: exam.title, href: `/results/${exam.slug}/` }]}
+    crumbs={[{ label: t.resultsEyebrow, href: "/results/" }, { label: title, href: `/results/${exam.slug}/` }]}
+    lang={lang}
   />
-  <section class="section wrap-narrow" aria-label="Result">
+  <section class="section wrap-narrow" aria-label={t.resultWord}>
     {exam.mode === "roll_only" && (
       <div class="rolls-box">
-        <h2>Roll numbers that passed</h2>
-        <p class="meta">Find your roll number in the list. Press Ctrl+F (or Find in page) to search.</p>
+        <h2>{t.rollsPassed}</h2>
+        <p class="meta">{t.rollsHelp}</p>
         <ul class="rolls" role="list">{rolls.map((r) => <li>{r}</li>)}</ul>
       </div>
     )}
 
     {exam.mode === "lookup" && !found && (
       <form method="post" class="lookup">
-        <h2>Check a result</h2>
+        <h2>{t.checkResult}</h2>
         {message && <p class="msg" role="alert">{message}</p>}
         <div class="field">
-          <label for="roll">Roll number</label>
+          <label for="roll">{t.rollNumber}</label>
           <input id="roll" name="roll" inputmode="numeric" autocomplete="off" required value={v.roll} />
         </div>
         {second && (
           <div class="field">
-            <label for="check">{second === "dob" ? "Date of birth" : "Parent's mobile number"}</label>
+            <label for="check">{second === "dob" ? t.dob : t.parentMobile}</label>
             {second === "dob"
               ? <input id="check" name="check" type="date" required value={v.check} />
               : <input id="check" name="check" type="tel" inputmode="tel" required value={v.check} placeholder="05x xxx xxxx" />}
           </div>
         )}
         {tsKey && <div class="cf-turnstile" data-sitekey={tsKey}></div>}
-        <button class="btn" type="submit"><Icon name="search" /> Show result</button>
+        <button class="btn" type="submit"><Icon name="search" /> {t.showResult}</button>
       </form>
     )}
 
     {found && (
       <article class="result" aria-labelledby="res-name">
-        <p class="eyebrow">Result</p>
+        <p class="eyebrow">{t.resultWord}</p>
         <h2 id="res-name">{found.name}</h2>
         <dl class="facts">
-          <div><dt>Roll</dt><dd>{found.roll}</dd></div>
-          {found.class_name && <div><dt>Class</dt><dd>{found.class_name}</dd></div>}
-          {found.total && <div><dt>Total</dt><dd>{found.total}</dd></div>}
-          {found.grade && <div><dt>Grade</dt><dd>{found.grade}</dd></div>}
-          {found.rank && <div><dt>Rank</dt><dd>{found.rank}</dd></div>}
+          <div><dt>{t.roll}</dt><dd>{found.roll}</dd></div>
+          {found.class_name && <div><dt>{t.className}</dt><dd>{found.class_name}</dd></div>}
+          {found.total && <div><dt>{t.total}</dt><dd>{found.total}</dd></div>}
+          {found.grade && <div><dt>{t.grade}</dt><dd>{found.grade}</dd></div>}
+          {found.rank && <div><dt>{t.rank}</dt><dd>{found.rank}</dd></div>}
         </dl>
         {markRows.length > 0 && (
           <table class="marks">
-            <caption class="sr-only">Marks by subject</caption>
-            <thead><tr><th scope="col">Subject</th><th scope="col">Marks</th></tr></thead>
+            <caption class="sr-only">{t.marksBySubject}</caption>
+            <thead><tr><th scope="col">{t.subject}</th><th scope="col">{t.marks}</th></tr></thead>
             <tbody>{markRows.map((s) => <tr><th scope="row">{s}</th><td>{marks[s]}</td></tr>)}</tbody>
           </table>
         )}
         <div class="cluster no-print">
-          <button class="btn btn-ghost" type="button" onclick="print()"><Icon name="print" /> Print</button>
-          <a class="btn btn-ghost" href={`/results/${exam.slug}/`}>Check another</a>
+          <button class="btn btn-ghost" type="button" onclick="print()"><Icon name="print" /> {t.print}</button>
+          <a class="btn btn-ghost" href={lp(lang, `/results/${exam.slug}/`)}>{t.checkAnother}</a>
         </div>
       </article>
     )}
-    <p class="help meta">Questions about a result? Call the office on <a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a>.</p>
+    <p class="help meta">{t.resultHelp[0]}<a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a>{t.resultHelp[1]}</p>
   </section>
 </Base>
 <style>

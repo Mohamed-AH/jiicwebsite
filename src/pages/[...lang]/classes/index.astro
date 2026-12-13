@@ -1,0 +1,53 @@
+---
+import Base from "../../../layouts/Base.astro";
+import PageHead from "../../../components/PageHead.astro";
+import DayClasses from "../../../components/DayClasses.astro";
+import Icon from "../../../components/Icon.astro";
+import { weekPlan } from "../../../lib/data";
+import { isDemo } from "../../../lib/db";
+import { formatShort } from "../../../lib/dates";
+import { site } from "../../../lib/site";
+import { ui, lp, langFromParam } from "../../../lib/i18n";
+
+export const prerender = false;
+
+const lang = langFromParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const t = ui(lang);
+const nextWeek = Astro.url.searchParams.get("week") === "next";
+const week = await weekPlan(nextWeek ? 1 : 0);
+const range = t.range(formatShort(week[0].date + "T12:00:00Z", lang), formatShort(week[6].date + "T12:00:00Z", lang));
+const total = week.reduce((n, d) => n + d.items.length, 0);
+---
+<Base title={nextWeek ? t.classesNext : t.classesThis} description={t.classesDesc} demo={isDemo()} lang={lang}>
+  <PageHead
+    eyebrow={t.classesEyebrow}
+    title={nextWeek ? t.classesNextH : t.classesThisH}
+    titleMl="ക്ലാസുകൾ"
+    lede={t.classesLede(range)}
+    crumbs={[{ label: t.classesCrumb, href: "/classes/" }]}
+    lang={lang}
+  >
+    <nav class="week-switch cluster" aria-label={t.chooseWeek}>
+      <a class:list={["btn", { "btn-ghost": nextWeek }]} href={lp(lang, "/classes/")} aria-current={!nextWeek ? "page" : undefined}>{t.thisWeek}</a>
+      <a class:list={["btn", { "btn-ghost": !nextWeek }]} href={lp(lang, "/classes/?week=next")} aria-current={nextWeek ? "page" : undefined}>{t.nextWeek}</a>
+    </nav>
+  </PageHead>
+
+  <section class="section wrap" aria-label={t.timetable}>
+    {total === 0 ? (
+      <p class="empty-note">{t.timetableEmpty[0]}<a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a>{t.timetableEmpty[1]}</p>
+    ) : (
+      <div class="week-grid">
+        {week.map((d) => <DayClasses day={d} headingLevel={2} lang={lang} />)}
+      </div>
+    )}
+    <p class="note meta"><Icon name="youtube" size={18} /> {t.streamed} <a href={lp(lang, "/videos/")}>{t.seeLive}</a>.</p>
+  </section>
+</Base>
+<style>
+  .week-switch { margin-block-start: var(--space-s); }
+  .week-grid { display: grid; gap: var(--space-s); grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
+  .note { margin-block-start: var(--space-m); display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .empty-note { color: var(--fg-muted); }
+</style>

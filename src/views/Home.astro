@@ -1,0 +1,136 @@
+---
+/** The home page, shared by / (Malayalam) and /en/. */
+import Base from "../layouts/Base.astro";
+import Hero from "../components/Hero.astro";
+import SectionHead from "../components/SectionHead.astro";
+import NoticeCard from "../components/NoticeCard.astro";
+import DayClasses from "../components/DayClasses.astro";
+import VideoFacade from "../components/VideoFacade.astro";
+import NewsCard from "../components/NewsCard.astro";
+import ProgrammeCard from "../components/ProgrammeCard.astro";
+import Icon from "../components/Icon.astro";
+import { activeNotices, weekPlan, latestNews, latestVideos, liveOrNext } from "../lib/data";
+import { isDemo } from "../lib/db";
+import { programmes } from "../lib/programmes";
+import { site } from "../lib/site";
+import { formatLong } from "../lib/dates";
+import { ui, lp, type Lang } from "../lib/i18n";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = ui(lang);
+
+const [notices, week, news, videos, live] = await Promise.all([
+  activeNotices(3), weekPlan(), latestNews(3), latestVideos(4), liveOrNext(),
+]);
+const todayIdx = week.findIndex((d) => d.isToday);
+const next = week.slice(Math.max(0, todayIdx), Math.max(0, todayIdx) + 2);
+const upcoming = next.length === 2 ? next : week.slice(0, 2);
+const admissionsFor = new Set(notices.filter((n) => n.type === "admission").map((n) => n.programme));
+---
+<Base title={t.homeTitle} demo={isDemo()} lang={lang}>
+  <Hero lang={lang} />
+
+  <section class="section wrap" aria-labelledby="now-title">
+    <SectionHead n={1} eyebrow={t.nowEyebrow} title={t.nowTitle} id="now-title" href={lp(lang, "/activities/")} linkLabel={t.nowLink} />
+    {notices.length ? (
+      <ul class="notices" role="list">
+        {notices.map((n, i) => <li><NoticeCard notice={n} index={i} lang={lang} /></li>)}
+      </ul>
+    ) : (
+      <p class="empty-note">{t.nowEmpty}</p>
+    )}
+  </section>
+
+  <section class="section week-band" aria-labelledby="week-title">
+    <div class="wrap">
+      <SectionHead n={2} eyebrow={t.weekEyebrow} title={t.weekTitle} id="week-title" href={lp(lang, "/classes/")} linkLabel={t.weekLink} />
+      <div class="two-days">
+        {upcoming.map((d, i) => <DayClasses day={d} lang={lang} label={d.isToday ? t.today : i === 1 && next.length === 2 ? t.tomorrow : undefined} />)}
+      </div>
+    </div>
+  </section>
+
+  <section class="section wrap" aria-labelledby="videos-title">
+    <SectionHead n={3} eyebrow={t.ytEyebrow} title={t.ytTitle} id="videos-title" href={lp(lang, "/videos/")} linkLabel={t.ytLink} />
+    {live && (
+      <article class="live-card on-green" aria-labelledby="live-title">
+        <div class="live-media"><VideoFacade id={live.id} title={live.title} thumb={live.thumb_url} live={live.live_state} eager lang={lang} /></div>
+        <div class="live-text">
+          <p class="eyebrow">{live.live_state === "live" ? t.liveNow : t.nextLive}</p>
+          <h3 id="live-title">{live.title}</h3>
+          {live.scheduled_start && live.live_state !== "live" && <p class="meta">{formatLong(live.scheduled_start, lang)}</p>}
+        </div>
+      </article>
+    )}
+    {videos.length ? (
+      <ul class="video-grid" role="list">
+        {videos.map((v) => (
+          <li>
+            <VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} duration={v.duration_s} lang={lang} />
+            <p class="v-title">{v.title}</p>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <div class="yt-cta">
+        <p>{t.ytCta}</p>
+        <a class="btn" href={site.social.youtube}><Icon name="youtube" /> {t.openChannel}</a>
+      </div>
+    )}
+  </section>
+
+  <section class="section wrap" aria-labelledby="news-title">
+    <SectionHead n={4} eyebrow={t.newsEyebrow} title={t.newsTitle} id="news-title" href={lp(lang, "/news/")} linkLabel={t.newsLink} />
+    {news.length ? (
+      <div class="news-grid">
+        {news.map((n, i) => <NewsCard item={n} feature={i === 0} lang={lang} />)}
+      </div>
+    ) : (
+      <p class="empty-note">{t.newsEmpty}</p>
+    )}
+  </section>
+
+  <section class="section learn-band lattice-ink" aria-labelledby="learn-title">
+    <div class="wrap">
+      <SectionHead n={5} eyebrow={t.learnEyebrow} title={t.learnTitle} id="learn-title" href={lp(lang, "/learn/")} linkLabel={t.learnLink} />
+      <div class="prog-grid">
+        {programmes.map((p, i) => <ProgrammeCard {...p} index={i} lang={lang} status={admissionsFor.has(p.slug) ? "open" : null} />)}
+      </div>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .notices { display: grid; gap: var(--space-m); padding: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+  .notices > li { container-type: inline-size; }
+  .notices > li:first-child:last-child { grid-column: 1 / -1; max-inline-size: 40rem; }
+  .empty-note { color: var(--fg-muted); padding: var(--space-m); border: 1px dashed var(--rule-strong); border-radius: var(--radius); }
+
+  .week-band {
+    padding-block: var(--space-xl);
+    background:
+      linear-gradient(180deg, transparent, color-mix(in oklab, var(--bg-sunk) 60%, transparent) 30%, color-mix(in oklab, var(--bg-sunk) 60%, transparent) 70%, transparent);
+  }
+  .section + .week-band { padding-block-start: var(--space-xl); }
+  .two-days { display: grid; gap: var(--space-m); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+
+  .live-card {
+    display: grid; gap: var(--space-m); padding: var(--space-s); border-radius: var(--radius-l); margin-block-end: var(--space-l);
+    background:
+      radial-gradient(60% 100% at 100% 0%, color-mix(in oklab, var(--brass) 25%, transparent), transparent 70%),
+      var(--green-900);
+  }
+  @media (min-width: 760px) { .live-card { grid-template-columns: 1.4fr 1fr; align-items: center; padding: var(--space-m); } }
+  .live-text h3 { font-size: var(--step-2); margin-block: 0.4rem; }
+  .video-grid { display: grid; gap: var(--space-m) var(--space-s); padding: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+  .v-title { font-weight: 700; font-size: var(--step--1); margin-block-start: 0.5rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .yt-cta { display: flex; flex-wrap: wrap; gap: var(--space-s); align-items: center; justify-content: space-between; padding: var(--space-m); background: var(--bg-raised); border-radius: var(--radius); }
+  .yt-cta p { max-inline-size: 46ch; }
+
+  .news-grid { display: grid; gap: var(--space-l) var(--space-m); }
+  @media (min-width: 760px) { .news-grid { grid-template-columns: 1.5fr 1fr 1fr; } }
+
+  .learn-band { padding-block: var(--space-xl); background: url("/patterns/roshan-tile-ink.svg") 0 0 / 88px 88px, var(--bg-sunk); margin-block-end: calc(-1 * var(--space-2xl)); padding-block-end: var(--space-2xl); }
+  .prog-grid { display: grid; gap: var(--space-s); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+</style>

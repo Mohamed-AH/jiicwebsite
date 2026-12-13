@@ -1,4 +1,5 @@
 import { site } from "./site";
+import type { Lang } from "./i18n";
 
 const tz = site.timeZone;
 
@@ -6,22 +7,25 @@ export function toDate(d: string | number | Date): Date {
   return d instanceof Date ? d : new Date(d);
 }
 
-/** "Saturday 12 December 2026" */
-export function formatLong(d: string | number | Date): string {
-  return new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: tz }).format(toDate(d));
+const locale = (lang: Lang) => (lang === "ml" ? "ml-IN" : "en-GB");
+
+/** "Saturday 12 December 2026", or "2026 ഡിസംബർ 12, ശനിയാഴ്‌ച" in Malayalam */
+export function formatLong(d: string | number | Date, lang: Lang = "en"): string {
+  return new Intl.DateTimeFormat(locale(lang), { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: tz }).format(toDate(d));
 }
 
 /** "12 Dec 2026" */
-export function formatShort(d: string | number | Date): string {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: tz }).format(toDate(d));
+export function formatShort(d: string | number | Date, lang: Lang = "en"): string {
+  return new Intl.DateTimeFormat(locale(lang), { day: "numeric", month: "short", year: "numeric", timeZone: tz }).format(toDate(d));
 }
 
 /** Hijri date using the Umm al-Qura calendar, e.g. "21 Jumada II 1448 AH" */
-export function formatHijri(d: string | number | Date): string {
+export function formatHijri(d: string | number | Date, lang: Lang = "en"): string {
   try {
-    const parts = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric", timeZone: tz }).formatToParts(toDate(d));
+    const parts = new Intl.DateTimeFormat(lang === "ml" ? "ml-u-ca-islamic-umalqura" : "en-u-ca-islamic-umalqura", { day: "numeric", month: "long", year: "numeric", timeZone: tz }).formatToParts(toDate(d));
     const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-    return `${get("day")} ${get("month")} ${get("year").replace(/\s*AH$/, "")} AH`;
+    const year = get("year").replace(/\s*AH$/, "");
+    return lang === "ml" ? `${get("day")} ${get("month")} ${year} ഹിജ്റ` : `${get("day")} ${get("month")} ${year} AH`;
   } catch {
     return "";
   }
@@ -61,4 +65,6 @@ export function nowInJeddah(now = new Date()) {
 /** The JIIC week runs Saturday to Friday. */
 export const WEEK_ORDER = [6, 0, 1, 2, 3, 4, 5];
 export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+export const DAY_NAMES_ML = ["ഞായർ", "തിങ്കൾ", "ചൊവ്വ", "ബുധൻ", "വ്യാഴം", "വെള്ളി", "ശനി"];
+export const dayName = (weekday: number, lang: Lang = "en") => (lang === "ml" ? DAY_NAMES_ML : DAY_NAMES)[weekday];
 export const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

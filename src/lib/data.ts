@@ -1,5 +1,6 @@
 import { getDB } from "./db";
 import { nowInJeddah, WEEK_ORDER } from "./dates";
+import { approxStart, isTimeRel } from "./prayer";
 
 export type Notice = {
   id: number; type: "admission" | "event" | "exam" | "general"; title: string; title_ml: string | null;
@@ -11,9 +12,12 @@ export type ClassRow = {
   id: number; title: string; title_lang: string; category: string | null; weekday: number;
   start_time: string; end_time: string | null; teacher: string | null; place: string | null; online_url: string | null;
   audience: string | null; language: string | null; notes: string | null;
+  /** Set when the class starts by a prayer, such as "after_isha". */
+  time_rel?: string | null;
 };
 export type ClassChange = { class_id: number; on_date: string; status: "cancelled" | "changed"; start_time: string | null; place: string | null; teacher: string | null; note: string | null };
-export type DayPlan = { date: string; weekday: number; isToday: boolean; isPast: boolean; items: (ClassRow & { change?: ClassChange })[] };
+export type DayItem = ClassRow & { change?: ClassChange; /** When it starts that day, "HH:MM"; rough for prayer-based classes */ at: string; /** The prayer it follows, unless a change set a clock time */ rel?: string };
+export type DayPlan = { date: string; weekday: number; isToday: boolean; isPast: boolean; items: DayItem[] };
 export type NewsItem = {
   id: number; slug: string; year: number; kind: string; title: string; title_lang: string; excerpt: string | null;
   lead_image_key: string | null; lead_image_alt: string | null; publisher: string | null; published_at: string | null;
@@ -73,8 +77,12 @@ export async function weekPlan(offsetWeeks = 0): Promise<DayPlan[]> {
     isPast: date < now.date,
     items: classes
       .filter((c) => c.weekday === wd)
-      .map((c) => ({ ...c, change: changes.find((ch) => ch.class_id === c.id && ch.on_date === date) }))
-      .sort((a, b) => (a.change?.start_time ?? a.start_time).localeCompare(b.change?.start_time ?? b.start_time)),
+      .map((c): DayItem => {
+        const change = changes.find((ch) => ch.class_id === c.id && ch.on_date === date);
+        const rel = !change?.start_time && isTimeRel(c.time_rel) ? c.time_rel : undefined;
+        return { ...c, change, rel, at: change?.start_time ?? (rel ? approxStart(rel, date) : c.start_time) };
+      })
+      .sort((a, b) => a.at.localeCompare(b.at)),
   }));
 }
 

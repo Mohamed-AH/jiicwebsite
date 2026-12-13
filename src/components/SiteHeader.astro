@@ -2,29 +2,36 @@
 import Emblem from "./Emblem.astro";
 import Icon from "./Icon.astro";
 import { mainNav, site } from "../lib/site";
-interface Props { path: string }
-const { path } = Astro.props;
-const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+import { ui, lp, otherLangHref, type Lang } from "../lib/i18n";
+interface Props { path: string; lang: Lang }
+const { path, lang } = Astro.props;
+const t = ui(lang);
+const other: Lang = lang === "ml" ? "en" : "ml";
+const label = (item: { label: string; ml: string }) => (lang === "ml" ? item.ml : item.label);
+const isCurrent = (href: string) => {
+  const h = lp(lang, href);
+  return h === lp(lang, "/") ? path === h || path === h.replace(/\/$/, "") : path.startsWith(h);
+};
 ---
 <header class="site-header on-green">
   <div class="wrap header-row">
-    <a class="lockup" href="/" aria-label={`${site.name}, home`}>
+    <a class="lockup" href={lp(lang, "/")} aria-label={t.homeLink(lang === "ml" ? site.nameMl : site.name)}>
       <Emblem variant="mark" size={52} title="" class="lockup-emblem" />
       <span class="lockup-text" aria-hidden="true">
-        <span class="lockup-en">Jeddah Indian <span class="nobr">Islahi Center</span></span>
-        <span class="lockup-ml" lang="ml">{site.nameMl}</span>
+        <span class="lockup-en" lang="en">Jeddah Indian <span class="nobr">Islahi Center</span></span>
+        <span class="lockup-ml" lang="ml">ജിദ്ദ ഇന്ത്യൻ <span class="nobr">ഇസ്‌ലാഹി സെന്റർ</span></span>
       </span>
     </a>
 
-    <nav class="primary-nav" aria-label="Main">
+    <nav class="primary-nav" aria-label={t.mainNav}>
       <ul role="list">
         {mainNav.map((item) => (
           <li class:list={["nav-item", { "has-children": item.children }]}>
-            <a href={item.href} aria-current={isCurrent(item.href) ? "page" : undefined}>{item.label}</a>
+            <a href={lp(lang, item.href)} aria-current={isCurrent(item.href) ? "page" : undefined}>{label(item)}</a>
             {item.children && (
               <ul class="submenu" role="list">
                 {item.children.map((c) => (
-                  <li><a href={c.href} aria-current={path === c.href ? "page" : undefined}>{c.label}</a></li>
+                  <li><a href={lp(lang, c.href)} aria-current={path === lp(lang, c.href) ? "page" : undefined}>{label(c)}</a></li>
                 ))}
               </ul>
             )}
@@ -35,7 +42,10 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
 
     <div class="header-actions">
       <slot name="actions" />
-      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between day and night colours">
+      <a class="lang-switch" href={otherLangHref(Astro.url, other)} hreflang={other} lang={other} aria-label={t.langSwitchLabel} data-lang-switch>
+        {other === "ml" ? <span class="ls-ml">മലയാളം</span> : <span class="ls-en">English</span>}
+      </a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label={t.themeToggle}>
         <Icon name="moon" class="i-moon" />
         <Icon name="sun" class="i-sun" />
       </button>
@@ -72,7 +82,7 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
   .primary-nav > ul { display: flex; gap: 0.15rem; padding: 0; }
   .nav-item { position: relative; }
   .nav-item > a {
-    display: flex; align-items: center; min-block-size: 44px; padding-inline: 0.8rem;
+    display: flex; align-items: center; min-block-size: 44px; padding-inline: 0.8rem; white-space: nowrap;
     color: var(--on-green); text-decoration: none; font-weight: 600; font-size: var(--step--1);
     border-radius: var(--radius); position: relative;
   }
@@ -123,6 +133,23 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
     :global(:root:not([data-theme="day"])) .theme-toggle :global(.i-moon) { display: none; }
   }
 
+  .lang-switch {
+    display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding-inline: 0.85rem;
+    border-radius: 999px; border: 1px solid color-mix(in oklab, var(--brass) 45%, transparent);
+    color: var(--brass-200); text-decoration: none; font-weight: 600; font-size: var(--step--1); white-space: nowrap;
+    transition: background-color 160ms, color 160ms;
+  }
+  .lang-switch:hover { background: color-mix(in oklab, var(--brass) 15%, transparent); color: #fff; }
+  .ls-ml { font-family: var(--font-ml-display); font-weight: 600; font-size: 1.02rem; line-height: 1; padding-block-start: 0.12em; }
+  .ls-en { font-family: var(--font-body); }
+
+  /* Malayalam site: the Malayalam name leads, the English name sits under it */
+  :global(html:lang(ml)) .lockup-text { display: flex; flex-direction: column-reverse; line-height: 1.25; }
+  :global(html:lang(ml)) .lockup-ml { font-size: clamp(1.02rem, 0.92rem + 0.45vw, 1.22rem); color: var(--on-green); font-weight: 600; line-height: 1.35; }
+  :global(html:lang(ml)) .lockup-en { font-size: 0.78rem; color: var(--brass); font-family: var(--font-body); font-weight: 600; letter-spacing: 0.02em; }
+  :global(html:lang(ml)) .nav-item > a { font-size: 1rem; font-weight: 600; padding-block-start: 0.1em; }
+  :global(html:lang(ml)) .submenu a { font-size: 1rem; }
+
   .header-edge {
     block-size: 10px;
     background:
@@ -142,5 +169,27 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
     .lockup-en { font-size: 1rem; }
     .nav-item > a { padding-inline: 0.55rem; }
     .has-children > a { padding-inline-end: 1.3rem; }
+  }
+  @media (max-width: 959px) {
+    :global(html:lang(ml)) .lockup-text { max-inline-size: 9.5rem; }
+    :global(html:lang(ml)) .lockup-ml { font-size: 1rem; line-height: 1.3; }
+    :global(html:lang(ml)) .header-row { gap: var(--space-s); }
+  }
+  @media (max-width: 560px) {
+    :global(html:lang(ml)) .lockup-en { display: none; }
+  }
+  /* Malayalam words are wider: the full menu needs more room, so below 1280px the Malayalam site keeps the mobile menu */
+  @media (min-width: 960px) and (max-width: 1279px) {
+    :global(html:lang(ml)) .primary-nav { display: none; }
+    :global(html:lang(ml)) .header-actions { margin-inline-start: auto; }
+  }
+  @media (min-width: 1280px) and (max-width: 1499px) {
+    :global(html:lang(ml)) .lockup-text { max-inline-size: 10.5rem; }
+    :global(html:lang(ml)) .lockup-en { display: none; }
+    :global(html:lang(ml)) .lockup-ml { font-size: 1.08rem; line-height: 1.3; }
+    :global(html:lang(ml)) .nav-item > a { padding-inline: 0.55rem; font-size: 0.97rem; }
+    :global(html:lang(ml)) .nav-item > a::after { inset-inline: 0.55rem; }
+    :global(html:lang(ml)) .has-children > a { padding-inline-end: 1.3rem; }
+    :global(html:lang(ml)) .header-row { gap: var(--space-s); }
   }
 </style>

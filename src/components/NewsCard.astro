@@ -2,21 +2,22 @@
 import type { NewsItem } from "../lib/data";
 import { mediaUrl } from "../lib/db";
 import { formatShort } from "../lib/dates";
-interface Props { item: NewsItem; feature?: boolean }
-const { item: n, feature = false } = Astro.props;
-const href = `/news/${n.year}/${n.slug}/`;
+import { ui, lp, type Lang } from "../lib/i18n";
+interface Props { item: NewsItem; feature?: boolean; lang?: Lang }
+const { item: n, feature = false, lang = "ml" } = Astro.props;
+const href = lp(lang, `/news/${n.year}/${n.slug}/`);
 const img = mediaUrl(n.lead_image_key);
-const kinds: Record<string, string> = { press: "In the press", announcement: "Announcement", report: "Report", activity: "Activity" };
+const kinds = ui(lang).newsKinds;
 ---
 <article class:list={["news-card", { feature, "no-img": !img }]}>
   {img && <img src={img} alt={n.lead_image_alt ?? ""} loading="lazy" decoding="async" width="640" height="400" />}
   <div class="nc-body">
     <p class="nc-meta">
       <span class="kind">{kinds[n.kind] ?? n.kind}</span>
-      {n.published_at && <time datetime={n.published_at}>{formatShort(n.published_at + (n.published_at.length === 10 ? "T12:00:00Z" : ""))}</time>}
+      {n.published_at && <time datetime={n.published_at}>{formatShort(n.published_at + (n.published_at.length === 10 ? "T12:00:00Z" : ""), lang)}</time>}
       {n.publisher && <span>{n.publisher}</span>}
     </p>
-    <h3 lang={n.title_lang !== "en" ? n.title_lang : undefined}><a href={href}>{n.title}</a></h3>
+    <h3 lang={n.title_lang !== lang ? n.title_lang : undefined}><a href={href}>{n.title}</a></h3>
     {n.excerpt && <p class="nc-ex">{n.excerpt}</p>}
   </div>
 </article>

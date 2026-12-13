@@ -2,6 +2,12 @@ import type { APIRoute } from "astro";
 import { classById } from "../../lib/data";
 import { nowInJeddah } from "../../lib/dates";
 import { site } from "../../lib/site";
+import { isTimeRel, approxStart } from "../../lib/prayer";
+
+const REL_EN: Record<string, string> = {
+  after_jumuah: "Starts after Jumu'ah prayer", before_maghrib_30: "Starts half an hour before Maghrib",
+  after_maghrib: "Starts after Maghrib prayer", after_isha: "Starts after Isha prayer",
+};
 
 export const prerender = false;
 
@@ -41,11 +47,15 @@ export const GET: APIRoute = async ({ params }) => {
   const ahead = (c.weekday - now.weekday + 7) % 7;
   const d = new Date(`${now.date}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + ahead);
-  const day = d.toISOString().slice(0, 10).replace(/-/g, "");
+  const iso = d.toISOString().slice(0, 10);
+  const day = iso.replace(/-/g, "");
   const t = (hhmm: string) => hhmm.replace(":", "") + "00";
-  const end = c.end_time ?? addMinutes(c.start_time, 60);
+  // A prayer-based class gets the time worked out for its next date; the words go in the description.
+  const rel = isTimeRel(c.time_rel) ? c.time_rel : null;
+  const start = rel ? approxStart(rel, iso) : c.start_time;
+  const end = rel ? addMinutes(start, 60) : c.end_time ?? addMinutes(c.start_time, 60);
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
-  const desc = [c.teacher && `Teacher: ${c.teacher}`, c.audience && `For: ${c.audience}`, c.language && `Language: ${c.language}`, c.online_url && `Online: ${c.online_url}`, `${site.url}/classes/`]
+  const desc = [rel && `${REL_EN[rel]} (the time here is for ${iso} and moves with the seasons)`, c.teacher && `Teacher: ${c.teacher}`, c.audience && `For: ${c.audience}`, c.language && `Language: ${c.language}`, c.online_url && `Online: ${c.online_url}`, `${site.url}/classes/`]
     .filter(Boolean).join("\n");
 
   const lines = [
@@ -54,7 +64,7 @@ export const GET: APIRoute = async ({ params }) => {
     "BEGIN:VEVENT",
     `UID:class-${c.id}@islahicenter.org`,
     `DTSTAMP:${stamp}`,
-    `DTSTART;TZID=Asia/Riyadh:${day}T${t(c.start_time)}`,
+    `DTSTART;TZID=Asia/Riyadh:${day}T${t(start)}`,
     `DTEND;TZID=Asia/Riyadh:${day}T${t(end)}`,
     `RRULE:FREQ=WEEKLY;BYDAY=${BYDAY[c.weekday]}`,
     `SUMMARY:${esc(c.title)}`,

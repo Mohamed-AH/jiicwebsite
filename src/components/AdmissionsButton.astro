@@ -2,25 +2,29 @@
 /** Rendered as a server island: shows the laterite Admissions button only while an admission notice is live. */
 import { admissionNotice } from "../lib/data";
 import Icon from "./Icon.astro";
-interface Props { variant?: "header" | "sheet" }
-const { variant = "header" } = Astro.props;
+import { ui, lp, type Lang } from "../lib/i18n";
+interface Props { variant?: "header" | "sheet"; lang?: Lang }
+const { variant = "header", lang = "ml" } = Astro.props;
+const t = ui(lang);
+const href = lp(lang, "/admissions/");
 let open = false;
 try { open = Boolean(await admissionNotice()); } catch { open = false; }
 Astro.response.headers.set("Cache-Control", "public, max-age=0, s-maxage=60");
 ---
 {open && (
-  <a class:list={["btn", "admissions-btn", variant]} href="/admissions/">
+  <a class:list={["btn", "admissions-btn", variant]} href={href}>
     <span class="lamp" aria-hidden="true"></span>
-    Admissions open
+    {variant === "header" && lang === "ml" ? t.admissions : t.admissionsOpen}
   </a>
 )}
 {!open && variant === "sheet" && (
-  <a class="btn btn-ghost" href="/admissions/"><Icon name="book" /> Admissions</a>
+  <a class="btn btn-ghost" href={href}><Icon name="book" /> {t.admissions}</a>
 )}
 <style>
   .admissions-btn { position: relative; gap: 0.6em; white-space: nowrap; }
   .admissions-btn.header { display: none; }
   @media (min-width: 960px) { .admissions-btn.header { display: inline-flex; } }
+  @media (min-width: 960px) and (max-width: 1279px) { :global(html:lang(ml)) .admissions-btn.header { display: none; } }
   .lamp {
     inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--brass-200);
     animation: lamp 2.6s var(--ease-lamp) infinite;

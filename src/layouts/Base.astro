@@ -7,13 +7,15 @@ import SiteFooter from "../components/SiteFooter.astro";
 import MobileDock from "../components/MobileDock.astro";
 import AdmissionsButton from "../components/AdmissionsButton.astro";
 import { site } from "../lib/site";
+import { ui, lp, stripLang, type Lang } from "../lib/i18n";
 
 interface Props {
   title: string;
   description?: string;
   image?: string;
   noindex?: boolean;
-  lang?: string;
+  /** The page's language: Malayalam, or English on /en/ pages. */
+  lang?: Lang;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   demo?: boolean;
   bodyClass?: string;
@@ -22,18 +24,24 @@ interface Props {
 }
 const {
   title,
-  description = site.tagline,
+  description,
   image = "/og/default.png",
   noindex = false,
-  lang = "en",
+  lang = "ml",
   jsonLd,
   demo = false,
   bodyClass,
   canonicalUrl,
 } = Astro.props;
+const t = ui(lang);
 const path = Astro.url.pathname;
-const fullTitle = path === "/" ? `${site.name} (JIIC)` : `${title} | JIIC Jeddah`;
+const bare = stripLang(path);
+const isHome = bare === "/";
+const desc = description ?? t.tagline;
+const fullTitle = isHome ? `${lang === "ml" ? site.nameMl : site.name} (JIIC)` : `${title} | ${t.siteSuffix}`;
 const pageUrl = new URL(path, site.url).href;
+// The same page in each language, for search engines
+const alternates = { en: new URL(lp("en", bare), site.url).href, ml: new URL(lp("ml", bare), site.url).href };
 const canonical = canonicalUrl && /^https?:\/\//.test(canonicalUrl) ? canonicalUrl : pageUrl;
 const ogImage = new URL(image, site.url).href;
 const org = {
@@ -56,8 +64,15 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
-    <meta name="description" content={description} />
+    <meta name="description" content={desc} />
     <link rel="canonical" href={canonical} />
+    {!noindex && !canonicalUrl && (
+      <>
+        <link rel="alternate" hreflang="en" href={alternates.en} />
+        <link rel="alternate" hreflang="ml" href={alternates.ml} />
+        <link rel="alternate" hreflang="x-default" href={alternates.ml} />
+      </>
+    )}
     {noindex && <meta name="robots" content="noindex, nofollow" />}
     <meta name="theme-color" content="#0B3D2E" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -65,41 +80,51 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content={site.name} />
+    <meta property="og:site_name" content={lang === "ml" ? site.nameMl : site.name} />
+    <meta property="og:locale" content={lang === "ml" ? "ml_IN" : "en_GB"} />
     <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:description" content={desc} />
     <meta property="og:url" content={pageUrl} />
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="alternate" type="application/rss+xml" title="JIIC news" href="/news/rss.xml" />
     <script is:inline>
-      // Apply a saved day or night choice before first paint
-      try { const t = localStorage.getItem("jiic-theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+      // Before first paint: apply the saved day or night choice, and open the reader's saved language.
+      // Malayalam lives at the plain addresses and English under /en; the switch links save the choice (below).
+      try {
+        const t = localStorage.getItem("jiic-theme");
+        if (t === "day" || t === "isha") document.documentElement.dataset.theme = t;
+        const want = localStorage.getItem("jiic-lang");
+        if ((want === "en" || want === "ml") && want !== document.documentElement.lang) {
+          const bare = location.pathname.replace(/^\/en(?=\/|$)/, "") || "/";
+          const to = want === "en" ? (bare === "/" ? "/en/" : "/en" + bare) : bare;
+          if (to !== location.pathname) location.replace(to + location.search + location.hash);
+        }
+      } catch {}
     </script>
     <script type="application/ld+json" set:html={JSON.stringify(ld)} />
     <slot name="head" />
   </head>
   <body class={bodyClass}>
-    <a class="skip-link" href="#main">Skip to content</a>
-    {demo && (
-      <p class="demo-banner" role="note">
-        Preview with sample content. Class times, teachers, notices and news shown here are examples until editors add the real ones.
-      </p>
-    )}
-    <SiteHeader path={path}>
-      <AdmissionsButton slot="actions" server:defer variant="header" />
+    <a class="skip-link" href="#main">{t.skip}</a>
+    {demo && <p class="demo-banner" role="note">{t.demo}</p>}
+    <SiteHeader path={path} lang={lang}>
+      <AdmissionsButton slot="actions" server:defer variant="header" lang={lang} />
     </SiteHeader>
     <main id="main" tabindex="-1">
       <slot />
     </main>
-    <SiteFooter />
-    <MobileDock path={path}>
-      <AdmissionsButton slot="pinned" server:defer variant="sheet">
-        <a slot="fallback" class="btn btn-ghost" href="/admissions/">Admissions</a>
+    <SiteFooter lang={lang} />
+    <MobileDock path={path} lang={lang}>
+      <AdmissionsButton slot="pinned" server:defer variant="sheet" lang={lang}>
+        <a slot="fallback" class="btn btn-ghost" href={lp(lang, "/admissions/")}>{t.admissions}</a>
       </AdmissionsButton>
     </MobileDock>
     <script is:inline>
       document.addEventListener("click", (e) => {
+        // Remember the language the reader picks, so the site opens in it next time
+        const l = e.target instanceof Element && e.target.closest("[data-lang-switch]");
+        if (l) { try { localStorage.setItem("jiic-lang", l.getAttribute("hreflang")); } catch {} return; }
         const b = e.target instanceof Element && e.target.closest("[data-theme-toggle]");
         if (!b) return;
         const root = document.documentElement;

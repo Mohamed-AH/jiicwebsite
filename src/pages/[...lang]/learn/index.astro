@@ -1,0 +1,35 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../../../layouts/Base.astro";
+import PageHead from "../../../components/PageHead.astro";
+import ProgrammeCard from "../../../components/ProgrammeCard.astro";
+import { ui, lp, langFromParam, langPaths, type Lang } from "../../../lib/i18n";
+
+export const getStaticPaths = langPaths;
+const lang = langFromParam(Astro.params.lang) as Lang;
+const t = ui(lang);
+
+const progs = (await getCollection("programmes")).sort((a, b) => a.data.order - b.data.order);
+---
+<Base title={t.learnEyebrow} description={t.learnDesc} lang={lang}>
+  <PageHead
+    eyebrow={t.learnEyebrow}
+    title={t.learnTitle}
+    titleMl="പഠന പദ്ധതികൾ"
+    lede={t.learnLede}
+    crumbs={[{ label: t.learnCrumb, href: "/learn/" }]}
+    lang={lang}
+  />
+  <section class="section wrap" aria-label={t.programmes}>
+    <div class="prog-grid">
+      {progs.map((p, i) => (
+        <ProgrammeCard slug={p.id} name={p.data.title} nameMl={p.data.title_ml} summary={p.data.summary} summaryMl={p.data.summary_ml} icon={p.data.icon} index={i} lang={lang} />
+      ))}
+    </div>
+    <p class="apply-line">{t.applyLine} <a class="link-arrow" href={lp(lang, "/admissions/")}>{t.howToApply}</a></p>
+  </section>
+</Base>
+<style>
+  .prog-grid { display: grid; gap: var(--space-s); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+  .apply-line { margin-block-start: var(--space-m); color: var(--fg-muted); }
+</style>

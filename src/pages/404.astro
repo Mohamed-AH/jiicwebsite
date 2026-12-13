@@ -1,19 +1,22 @@
 ---
 import Base from "../layouts/Base.astro";
 import PageHead from "../components/PageHead.astro";
+import { ui, lp, langOfPath } from "../lib/i18n";
 
 export const prerender = false;
+const lang = langOfPath(Astro.url.pathname);
+const t = ui(lang);
 ---
-<Base title="Page not found" noindex>
-  <PageHead eyebrow="404" title="We couldn't find that page" lede="It may have moved when the website was renewed. These pages are a good place to start." />
+<Base title={t.notFoundTitle} noindex lang={lang}>
+  <PageHead eyebrow="404" title={t.notFoundH} lede={t.notFoundLede} lang={lang} />
   <section class="section wrap-narrow">
     <ul class="links" role="list">
-      <li><a href="/classes/">This week's classes</a></li>
-      <li><a href="/learn/">Programmes and admissions</a></li>
-      <li><a href="/news/">News and reports</a></li>
-      <li><a href="/videos/">Videos</a></li>
-      <li><a href="/results/">Exam results</a></li>
-      <li><a href="/contact/">Contact the office</a></li>
+      <li><a href={lp(lang, "/classes/")}>{t.nfClasses}</a></li>
+      <li><a href={lp(lang, "/learn/")}>{t.nfLearn}</a></li>
+      <li><a href={lp(lang, "/news/")}>{t.nfNews}</a></li>
+      <li><a href={lp(lang, "/videos/")}>{t.nfVideos}</a></li>
+      <li><a href={lp(lang, "/results/")}>{t.nfResults}</a></li>
+      <li><a href={lp(lang, "/contact/")}>{t.nfContact}</a></li>
     </ul>
   </section>
 </Base>

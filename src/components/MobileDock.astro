@@ -5,21 +5,28 @@
  */
 import Icon from "./Icon.astro";
 import { mainNav, site } from "../lib/site";
-interface Props { path: string }
-const { path } = Astro.props;
+import { ui, lp, otherLangHref, type Lang } from "../lib/i18n";
+interface Props { path: string; lang?: Lang }
+const { path, lang = "ml" } = Astro.props;
+const t = ui(lang);
+const other: Lang = lang === "ml" ? "en" : "ml";
+const label = (item: { label: string; ml: string }) => (lang === "ml" ? item.ml : item.label);
 const dock = [
-  { label: "Home", href: "/", icon: "home" },
-  { label: "Classes", href: "/classes/", icon: "calendar" },
-  { label: "Videos", href: "/videos/", icon: "video" },
-  { label: "Results", href: "/results/", icon: "award" },
+  { label: t.home, href: "/", icon: "home" },
+  { label: t.dockClasses, href: "/classes/", icon: "calendar" },
+  { label: t.dockVideos, href: "/videos/", icon: "video" },
+  { label: t.dockResults, href: "/results/", icon: "award" },
 ];
-const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+const isCurrent = (href: string) => {
+  const h = lp(lang, href);
+  return href === "/" ? path === h || path === h.replace(/\/$/, "") : path.startsWith(h);
+};
 ---
-<nav class="dock" aria-label="Quick links">
+<nav class="dock" aria-label={t.quickLinks}>
   <ul role="list">
     {dock.map((d) => (
       <li>
-        <a href={d.href} aria-current={isCurrent(d.href) ? "page" : undefined}>
+        <a href={lp(lang, d.href)} aria-current={isCurrent(d.href) ? "page" : undefined}>
           <Icon name={d.icon} size={22} />
           <span>{d.label}</span>
         </a>
@@ -28,40 +35,41 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
     <li>
       <button type="button" popovertarget="menu-sheet" aria-haspopup="dialog">
         <Icon name="menu" size={22} />
-        <span>Menu</span>
+        <span>{t.menu}</span>
       </button>
     </li>
   </ul>
 </nav>
 
-<div id="menu-sheet" class="sheet on-green" popover aria-label="Site menu">
+<div id="menu-sheet" class="sheet on-green" popover aria-label={t.siteMenu}>
   <div class="sheet-grip" aria-hidden="true"></div>
   <div class="sheet-head">
-    <p class="eyebrow">Menu</p>
-    <button type="button" class="sheet-close" popovertarget="menu-sheet" popovertargetaction="hide" aria-label="Close menu">
+    <p class="eyebrow">{t.menu}</p>
+    <a class="sheet-lang" href={otherLangHref(Astro.url, other)} hreflang={other} lang={other} data-lang-switch>{other === "ml" ? "മലയാളം" : "English"}</a>
+    <button type="button" class="sheet-close" popovertarget="menu-sheet" popovertargetaction="hide" aria-label={t.closeMenu}>
       <Icon name="close" size={22} />
     </button>
   </div>
   <div class="sheet-pinned">
     <slot name="pinned" />
-    <a class="btn btn-ghost" href="/videos/#live"><Icon name="live" /> Watch live</a>
+    <a class="btn btn-ghost" href={lp(lang, "/videos/#live")}><Icon name="live" /> {t.watchLive}</a>
   </div>
   <ul class="sheet-list" role="list">
     {mainNav.map((item) => (
       <li>
-        <a href={item.href} aria-current={isCurrent(item.href) ? "page" : undefined}>{item.label}</a>
+        <a href={lp(lang, item.href)} aria-current={isCurrent(item.href) ? "page" : undefined}>{label(item)}</a>
         {item.children && (
           <ul role="list">
-            {item.children.map((c) => <li><a href={c.href}>{c.label}</a></li>)}
+            {item.children.map((c) => <li><a href={lp(lang, c.href)}>{label(c)}</a></li>)}
           </ul>
         )}
       </li>
     ))}
   </ul>
   <div class="sheet-contact">
-    <a href={`tel:${site.mobiles[0].tel}`}><Icon name="phone" /> Call</a>
-    <a href={`https://wa.me/${site.mobiles[0].tel.replace("+", "")}`}><Icon name="whatsapp" /> WhatsApp</a>
-    <a href={site.address.mapUrl}><Icon name="pin" /> Directions</a>
+    <a href={`tel:${site.mobiles[0].tel}`}><Icon name="phone" /> {t.call}</a>
+    <a href={`https://wa.me/${site.mobiles[0].tel.replace("+", "")}`}><Icon name="whatsapp" /> {t.whatsapp}</a>
+    <a href={site.address.mapUrl}><Icon name="pin" /> {t.directions}</a>
   </div>
 </div>
 
@@ -102,6 +110,13 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
   .sheet::backdrop { background: rgb(4 20 15 / 0.55); backdrop-filter: blur(2px); }
   .sheet-grip { inline-size: 44px; block-size: 4px; border-radius: 2px; background: color-mix(in oklab, var(--brass) 60%, transparent); margin: 0.25rem auto 0.5rem; }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; }
+  .sheet-lang {
+    margin-inline-start: auto; margin-inline-end: 0.5rem; display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: 1rem;
+    border: 1px solid color-mix(in oklab, var(--brass) 50%, transparent); border-radius: 999px; color: var(--brass-200); text-decoration: none; font-weight: 600;
+  }
+  .sheet-lang:lang(ml) { font-family: var(--font-ml-display); }
+  :global(html:lang(ml)) .dock a, :global(html:lang(ml)) .dock button { font-size: 0.8rem; line-height: 1.35; }
+  :global(html:lang(ml)) .sheet-list > li > a { font-size: 1.25rem; }
   .sheet-close { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%; border: 1px solid var(--rule); background: none; color: var(--on-green); }
   .sheet-pinned { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-block: 0.75rem 1rem; }
   .sheet-pinned :global(.btn) { inline-size: 100%; }
@@ -125,5 +140,9 @@ const isCurrent = (href: string) => (href === "/" ? path === "/" : path.startsWi
   @media (min-width: 960px) {
     .dock { display: none; }
     :global(:root) { --dock-h: 0px; }
+  }
+  @media (min-width: 960px) and (max-width: 1279px) {
+    :global(html:lang(ml)) .dock { display: block; }
+    :global(html:lang(ml)) { --dock-h: calc(58px + env(safe-area-inset-bottom)); }
   }
 </style>

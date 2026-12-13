@@ -1,42 +1,50 @@
 ---
 /** One day's classes as an almanac table: real text, never an image. */
 import type { DayPlan } from "../lib/data";
-import { DAY_NAMES, formatTime, formatShort } from "../lib/dates";
+import { dayName, formatTime, formatShort } from "../lib/dates";
+import { ui, type Lang } from "../lib/i18n";
 import Icon from "./Icon.astro";
-interface Props { day: DayPlan; label?: string; headingLevel?: 2 | 3; compact?: boolean }
-const { day, label, headingLevel = 3, compact = false } = Astro.props;
+interface Props { day: DayPlan; label?: string; headingLevel?: 2 | 3; compact?: boolean; lang?: Lang }
+const { day, label, headingLevel = 3, compact = false, lang = "ml" } = Astro.props;
+const t = ui(lang);
 const H = `h${headingLevel}` as "h2" | "h3";
-const name = label ?? DAY_NAMES[day.weekday];
+const name = label ?? dayName(day.weekday, lang);
+const date = formatShort(day.date + "T12:00:00Z", lang);
 const ics = (id: number) => `/classes/${id}.ics`;
 ---
-<section class:list={["day", { today: day.isToday, past: day.isPast, compact }]} aria-label={`${name}, ${formatShort(day.date + "T12:00:00Z")}`}>
+<section class:list={["day", { today: day.isToday, past: day.isPast, compact }]} aria-label={`${name}, ${date}`}>
   <header class="day-head">
     <H class="day-name">{name}</H>
-    <span class="day-date">{formatShort(day.date + "T12:00:00Z")}</span>
-    {day.isToday && <span class="today-badge">Today</span>}
+    <span class="day-date">{date}</span>
+    {day.isToday && <span class="today-badge">{t.today}</span>}
   </header>
   {day.items.length === 0 ? (
-    <p class="empty">No regular classes.</p>
+    <p class="empty">{t.noClasses}</p>
   ) : (
     <ol class="rows" role="list">
       {day.items.map((c: DayPlan["items"][number]) => {
-        const time = c.change?.start_time ?? c.start_time;
         const cancelled = c.change?.status === "cancelled";
+        const rel = c.rel && t.timeRels[c.rel];
         return (
           <li class:list={["row", { cancelled }]}>
-            <time class="time" datetime={`${day.date}T${time}`}>{formatTime(time)}</time>
+            {rel ? (
+              <span class="time"><span class="about">{t.about}</span><time datetime={`${day.date}T${c.at}`}>{formatTime(c.at)}</time></span>
+            ) : (
+              <time class="time" datetime={`${day.date}T${c.at}`}>{formatTime(c.at)}</time>
+            )}
             <div class="what">
-              <p class="title" lang={c.title_lang !== "en" ? c.title_lang : undefined}>{c.title}</p>
+              <p class="title" lang={c.title_lang !== lang ? c.title_lang : undefined}>{c.title}</p>
+              {rel && <p class="rel">{rel}</p>}
               <p class="detail">
-                {[c.change?.teacher ?? c.teacher, c.change?.place ?? c.place, c.audience].filter(Boolean).join(" · ")}
+                {[c.change?.teacher ?? c.teacher, c.change?.place ?? c.place, c.audience && (t.audiences[c.audience] ?? c.audience)].filter(Boolean).join(" · ")}
               </p>
-              {cancelled && <p class="change">Cancelled this week{c.change?.note ? `: ${c.change.note}` : ""}</p>}
-              {c.change?.status === "changed" && <p class="change">Changed this week{c.change?.note ? `: ${c.change.note}` : ""}</p>}
+              {cancelled && <p class="change">{t.cancelledWeek}{c.change?.note ? `: ${c.change.note}` : ""}</p>}
+              {c.change?.status === "changed" && <p class="change">{t.changedWeek}{c.change?.note ? `: ${c.change.note}` : ""}</p>}
             </div>
             {!compact && !cancelled && (
               <div class="actions">
-                {c.online_url && <a class="mini" href={c.online_url} aria-label={`Join ${c.title} online`}><Icon name="live" size={18} /></a>}
-                <a class="mini" href={ics(c.id)} aria-label={`Add ${c.title} to your calendar`}><Icon name="plus" size={18} /></a>
+                {c.online_url && <a class="mini" href={c.online_url} aria-label={t.joinOnline(c.title)}><Icon name="live" size={18} /></a>}
+                <a class="mini" href={ics(c.id)} aria-label={t.addCalendar(c.title)}><Icon name="plus" size={18} /></a>
               </div>
             )}
           </li>
@@ -69,7 +77,9 @@ const ics = (id: number) => `/classes/${id}.ics`;
   }
   .row:last-child { border-block-end: 0; }
   .time { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); font-size: var(--step--1); padding-block-start: 0.15rem; white-space: nowrap; }
+  .about { display: block; font-weight: 400; font-size: var(--step--2); color: var(--fg-muted); }
   .title { font-weight: 700; line-height: 1.35; }
+  .rel { font-size: var(--step--1); font-weight: 700; color: var(--accent); }
   .title:lang(ml) { font-family: var(--font-ml-display); font-weight: 650; font-size: 1.05em; }
   .detail { font-size: var(--step--1); color: var(--fg-muted); }
   .change { font-size: var(--step--1); font-weight: 700; color: var(--accent); }
