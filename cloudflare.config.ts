@@ -2,6 +2,7 @@ import { bindings, defineConfig, triggers } from "cf/config";
 
 // Cloudflare's preview builds (branches other than main) can't carry cron triggers,
 // so the YouTube schedule is added only for main and for builds on your own computer.
+// Cloudflare numbers weekdays from 1 = Sunday, so the days are written as names.
 const branch = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.WORKERS_CI_BRANCH;
 const withSchedule = !branch || branch === "main";
 
@@ -19,7 +20,7 @@ export default defineConfig(() => ({
     entrypoint: "./src/worker.ts",
     // Every 30 minutes, and every 5 minutes on Fridays (UTC) for the live Jumuah khutbah.
     triggers: withSchedule
-      ? [triggers.scheduled({ schedule: "*/30 * * * 0-4,6" }), triggers.scheduled({ schedule: "*/5 * * * 5" })]
+      ? [triggers.scheduled({ schedule: "*/30 * * * SUN-THU,SAT" }), triggers.scheduled({ schedule: "*/5 * * * FRI" })]
       : [],
     env: {
       DB: bindings.d1({ name: "jiic-db", id: "bce92553-8fd6-4a4c-bfc5-07f3e6e543e8" }),
