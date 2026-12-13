@@ -18,6 +18,10 @@ const nextWeek = Astro.url.searchParams.get("week") === "next";
 const week = await weekPlan(nextWeek ? 1 : 0);
 const range = t.range(formatShort(week[0].date + "T12:00:00Z", lang), formatShort(week[6].date + "T12:00:00Z", lang));
 const total = week.reduce((n, d) => n + d.items.length, 0);
+// Women-only classes have their own section, as on the centre's brochure; the main timetable keeps everything else.
+const isLadies = (c: { audience: string | null }) => c.audience === "Women";
+const general = week.map((d) => ({ ...d, items: d.items.filter((c) => !isLadies(c)) }));
+const ladies = week.map((d) => ({ ...d, items: d.items.filter(isLadies) })).filter((d) => d.items.length > 0);
 ---
 <Base title={nextWeek ? t.classesNext : t.classesThis} description={t.classesDesc} demo={isDemo()} lang={lang}>
   <PageHead
@@ -39,9 +43,22 @@ const total = week.reduce((n, d) => n + d.items.length, 0);
       <p class="empty-note">{t.timetableEmpty[0]}<a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a>{t.timetableEmpty[1]}</p>
     ) : (
       <div class="week-grid">
-        {week.map((d) => <DayClasses day={d} headingLevel={2} lang={lang} />)}
+        {general.map((d) => <DayClasses day={d} headingLevel={3} lang={lang} />)}
       </div>
     )}
+  </section>
+
+  {ladies.length > 0 && (
+    <section class="section wrap ladies" aria-labelledby="ladies-h">
+      <h2 id="ladies-h" class="sec-h">{t.ladiesTitle}</h2>
+      <p class="meta">{t.ladiesLede}</p>
+      <div class="week-grid">
+        {ladies.map((d) => <DayClasses day={d} headingLevel={3} lang={lang} hideAudience="Women" />)}
+      </div>
+    </section>
+  )}
+
+  <section class="wrap">
     <p class="note meta"><Icon name="youtube" size={18} /> {t.streamed} <a href={lp(lang, "/videos/")}>{t.seeLive}</a>.</p>
   </section>
 </Base>
@@ -49,5 +66,7 @@ const total = week.reduce((n, d) => n + d.items.length, 0);
   .week-switch { margin-block-start: var(--space-s); }
   .week-grid { display: grid; gap: var(--space-s); grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
   .note { margin-block-start: var(--space-m); display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+  .sec-h { font-size: var(--step-2); }
+  .ladies > .meta { margin-block-end: var(--space-s); }
   .empty-note { color: var(--fg-muted); }
 </style>
