@@ -5,7 +5,9 @@ import { getDB } from "../../../lib/db";
 import { can } from "../../../lib/desk/auth";
 import { FormErrors, oneOf, slugify, text } from "../../../lib/desk/form";
 import { audit, purge } from "../../../lib/desk/log";
-import { VIDEO_FILTERS } from "../../../lib/data";
+import { PROGRAMMES, TOPICS, isProgramme, isTopic, packTopics, unpackTopics } from "../../../lib/videos/sorting";
+import { ensureSorted, resortAll } from "../../../lib/videos/store";
+import { ui } from "../../../lib/i18n";
 import { site } from "../../../lib/site";
 import { readState, runSync, videoIdOf } from "../../../lib/youtube/sync";
 import { formatShort } from "../../../lib/dates";
@@ -14,6 +16,9 @@ export const prerender = false;
 const editor = Astro.locals.editor!;
 if (!can(editor, "videos")) return Astro.redirect("/desk/");
 const db = await getDB();
+const en = ui("en");
+const PL = (x: string | null | undefined) => (x ? (en.vProgrammes[x] ?? x) : "Not sorted yet");
+const TL = (x: string) => en.vTopics[x] ?? x;
 const errors = new FormErrors();
 let notice: string | null = null;
 const setSetting = (key: string, value: string) =>
@@ -64,27 +69,58 @@ if (Astro.request.method === "POST") {
   } else if (action === "video") {
     const id = text(form, "id", 20) ?? "";
     const hidden = form.get("hidden") ? 1 : 0;
-    const filter = oneOf(form, "filter", ["", ...VIDEO_FILTERS], "");
-    await db.prepare(`UPDATE videos SET hidden = CASE WHEN hidden = 2 THEN 2 ELSE ?2 END, filter = ?3 WHERE id = ?1`).bind(id, hidden, filter || null).run();
-    await audit(db, editor, "changed", "video", id, `${hidden ? "hidden" : "shown"} ${filter}`);
+    const programme = oneOf(form, "programme", ["", ...PROGRAMMES], "");
+    // Topic 1 empty means "go by the rules"; "none" means the editor wants no topic.
+    const t1 = oneOf(form, "topic1", ["", "none", ...TOPICS], "");
+    const t2 = oneOf(form, "topic2", ["", ...TOPICS], "");
+    const topicsSet = t1 === "" ? null : t1 === "none" ? "" : packTopics([...new Set([t1, t2].filter(isTopic))]);
+    await db.prepare(`UPDATE videos SET hidden = CASE WHEN hidden = 2 THEN 2 ELSE ?2 END, programme_set = ?3, topics_set = ?4 WHERE id = ?1`)
+      .bind(id, hidden, programme || null, topicsSet).run();
+    await audit(db, editor, "changed", "video", id, `${hidden ? "hidden" : "shown"} ${programme || "auto"} ${topicsSet ?? "auto"}`);
     await purge(Astro, ["videos", "home"]);
-    return Astro.redirect(`/desk/videos/?q=${encodeURIComponent(String(form.get("q") ?? ""))}&saved=1#find`, 303);
+    const back = new URLSearchParams();
+    for (const k of ["q", "p", "need"]) if (form.get(k)) back.set(k, String(form.get(k)));
+    back.set("saved", "1");
+    return Astro.redirect(`/desk/videos/?${back}#find`, 303);
+  } else if (action === "resort") {
+    const n = await resortAll(db);
+    await audit(db, editor, "changed", "videos", null, `sorted again (${n})`);
+    await purge(Astro, ["videos", "home"]);
+    notice = `Sorted ${n} videos again with the current rules. Your own choices for single videos are kept.`;
   }
 }
 
+await ensureSorted(db);
 const q = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, 100);
-const [state, counts, settingsRows, shelfList, playlists, found] = await Promise.all([
+const pFilter = Astro.url.searchParams.get("p");
+const progFilter = isProgramme(pFilter) ? pFilter : null;
+const need = Astro.url.searchParams.get("need") === "1";
+// "Needs sorting": talks that no rule placed and that have no topic, and that no editor has looked at.
+const NEED = `programme_set IS NULL AND topics_set IS NULL AND sort_how = 'fallback' AND COALESCE(topics, '') = '' AND hidden != 2`;
+const COLS = `id, title, published_at, actual_start, hidden, is_short, programme, programme_set, topics, topics_set, sort_how, season`;
+type Row = { id: string; title: string; published_at: string | null; actual_start: string | null; hidden: number; is_short: number; programme: string | null; programme_set: string | null; topics: string | null; topics_set: string | null; sort_how: string | null; season: string | null };
+const findSql = q
+  ? `SELECT ${COLS} FROM videos WHERE (title LIKE ?1 ESCAPE '\\' OR id = ?2) ORDER BY published_at DESC LIMIT 30`
+  : need
+    ? `SELECT ${COLS} FROM videos WHERE ${NEED} ORDER BY published_at DESC LIMIT 30`
+    : progFilter
+      ? `SELECT ${COLS} FROM videos WHERE COALESCE(programme_set, programme) = ?1 ORDER BY published_at DESC LIMIT 30`
+      : `SELECT ${COLS} FROM videos ORDER BY hidden DESC, published_at DESC LIMIT 12`;
+const findArgs = q ? [`%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`, videoIdOf(q) ?? ""] : progFilter && !need ? [progFilter] : [];
+const [state, counts, settingsRows, shelfList, playlists, found, byProg, needN] = await Promise.all([
   readState(db),
   db.prepare(`SELECT count(*) AS total, sum(hidden = 1) AS hidden, sum(hidden = 2) AS gone, sum(is_short = 1 AND hidden = 0) AS shorts FROM videos`).first<{ total: number; hidden: number; gone: number; shorts: number }>(),
   db.prepare(`SELECT key, value FROM settings WHERE key IN ('videos_featured','videos_shorts')`).all<{ key: string; value: string }>(),
   db.prepare(`SELECT s.*, p.title AS playlist_title, CASE s.kind WHEN 'collection' THEN (SELECT count(*) FROM collection_items c WHERE c.shelf_id = s.id) ELSE (SELECT count(*) FROM playlist_items i WHERE i.playlist_id = s.playlist_id) END AS n
     FROM shelves s LEFT JOIN playlists p ON p.id = s.playlist_id ORDER BY s.sort, s.id`).all<{ id: number; kind: string; title: string; title_ml: string | null; filter: string | null; visible: number; playlist_title: string | null; n: number }>(),
   db.prepare(`SELECT id, title, item_count FROM playlists WHERE id NOT IN (SELECT playlist_id FROM shelves WHERE playlist_id IS NOT NULL) ORDER BY title`).all<{ id: string; title: string; item_count: number | null }>(),
-  db.prepare(q
-    ? `SELECT id, title, published_at, hidden, filter, is_short FROM videos WHERE title LIKE ?1 ESCAPE '\\' OR id = ?2 ORDER BY published_at DESC LIMIT 30`
-    : `SELECT id, title, published_at, hidden, filter, is_short FROM videos ORDER BY hidden DESC, published_at DESC LIMIT 12`)
-    .bind(...(q ? [`%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`, videoIdOf(q) ?? ""] : [])).all<{ id: string; title: string; published_at: string | null; hidden: number; filter: string | null; is_short: number }>(),
+  db.prepare(findSql).bind(...findArgs).all<Row>(),
+  db.prepare(`SELECT COALESCE(programme_set, programme) AS k, count(*) AS n, sum(programme_set IS NOT NULL) AS chosen, sum(sort_how = 'friday' AND programme_set IS NULL) AS friday
+    FROM videos WHERE hidden != 2 GROUP BY k`).all<{ k: string | null; n: number; chosen: number; friday: number }>(),
+  db.prepare(`SELECT count(*) AS n FROM videos WHERE ${NEED}`).first<{ n: number }>(),
 ]);
+const progCounts = new Map(byProg.results.map((r) => [r.k ?? "", r]));
+const HOW: Record<string, string> = { title: "from its title", friday: "Friday after Maghrib", shelf: "from its shelf", clip: "short clip", ramadan: "given in Ramadan", fallback: "no rule matched" };
 const s = new Map(settingsRows.results.map((r) => [r.key, r.value]));
 const featured = s.get("videos_featured") || "";
 const showShorts = s.get("videos_shorts") !== "0";
@@ -130,7 +166,7 @@ const when = (t?: string | null) => (t ? formatShort(t.replace(" ", "T") + "Z") 
           <li>
             <span class="main"><a href={`/desk/videos/shelf/${sh.id}`}>{sh.title}</a> {sh.title_ml && <span lang="ml">{sh.title_ml}</span>}
               {sh.visible ? <span class="tag live">Showing</span> : <span class="tag draft">Hidden</span>}
-              {sh.filter && <span class="tag">{sh.filter}</span>}
+              {(sh as any).programme && <span class="tag">{PL((sh as any).programme)}</span>}
             </span>
             <span class="meta">{sh.kind === "collection" ? "Hand-picked" : `Playlist${sh.playlist_title && sh.playlist_title !== sh.title ? `: ${sh.playlist_title}` : ""}`} · {sh.n} videos</span>
           </li>
@@ -156,34 +192,72 @@ const when = (t?: string | null) => (t ? formatShort(t.replace(" ", "T") + "Z") 
     </form>
   </section>
 
+  <section id="sorting">
+    <h2>Programmes</h2>
+    <p class="meta">Every video is sorted into one programme, up to two topics and a year. The rules read the title, and a recording that started on a Friday after Maghrib in Jeddah and ran 40 minutes or more counts as a Friday class. Your choice for a single video always wins, and so does a programme you give a shelf. Videos stay as they are on YouTube.</p>
+    <ul class="list">
+      {[...PROGRAMMES, ""].filter((k) => progCounts.has(k)).map((k) => {
+        const r = progCounts.get(k)!;
+        return (
+          <li>
+            <span class="main">{k ? <a href={`/desk/videos/?p=${k}#find`}>{PL(k)}</a> : PL(null)}: {r.n}</span>
+            <span class="meta">{r.chosen ? `${r.chosen} chosen by an editor` : ""}{r.chosen && r.friday ? ", " : ""}{r.friday ? `${r.friday} by the Friday rule` : ""}</span>
+          </li>
+        );
+      })}
+      <li><span class="main"><a href="/desk/videos/?need=1#find">Needs sorting: {needN?.n ?? 0}</a></span><span class="meta">Talks no rule could place and that have no topic yet.</span></li>
+    </ul>
+    <form method="post" class="actions"><button class="btn btn-ghost" name="action" value="resort">Sort all videos again</button></form>
+  </section>
+
   <section id="find">
     <h2>Find a video</h2>
-    <p class="meta">Hide a video from the site, or say which filter it belongs under. It stays on YouTube either way.</p>
+    <p class="meta">Change a video's programme or topics, or hide it from the site. "By the rules" keeps what the site worked out, shown in brackets.</p>
     <form method="get" class="actions" action="/desk/videos/#find">
       <label class="sr-only" for="q">Title or YouTube link</label>
       <input id="q" name="q" value={q} placeholder="Title or YouTube link" />
       <button class="btn btn-ghost">Search</button>
     </form>
-    {!q && found.results.length > 0 && <p class="meta">Hidden videos first, then the newest.</p>}
+    {!q && <p class="meta">{need ? "Videos that need sorting, newest first." : progFilter ? `${PL(progFilter)}, newest first.` : "Hidden videos first, then the newest."}</p>}
     <ul class="list">
-      {found.results.map((v) => (
-        <li>
-          <span class="main"><a href={`https://www.youtube.com/watch?v=${v.id}`} rel="noopener" target="_blank">{v.title}</a>
-            {v.is_short ? <span class="tag">Short</span> : null}
-            {v.hidden === 1 && <span class="tag draft">Hidden</span>}
-            {v.hidden === 2 && <span class="tag warn">Gone from YouTube</span>}
-            <span class="meta"> {v.published_at ? v.published_at.slice(0, 10) : ""}</span>
-          </span>
-          <form method="post" class="actions">
-            <input type="hidden" name="id" value={v.id} /><input type="hidden" name="q" value={q} />
-            <label class="sr-only" for={`f-${v.id}`}>Filter</label>
-            <select id={`f-${v.id}`} name="filter"><option value="">Filter from its shelf</option>{VIDEO_FILTERS.map((f) => <option selected={v.filter === f}>{f}</option>)}</select>
-            {v.hidden !== 2 && <label class="check"><input type="checkbox" name="hidden" checked={v.hidden === 1} /> Hide</label>}
-            <button class="btn btn-ghost" name="action" value="video">Save</button>
-          </form>
-        </li>
-      ))}
+      {found.results.map((v) => {
+        const auto = unpackTopics(v.topics);
+        const set = v.topics_set == null ? null : unpackTopics(v.topics_set);
+        return (
+          <li>
+            <span class="main"><a href={`https://www.youtube.com/watch?v=${v.id}`} rel="noopener" target="_blank">{v.title}</a>
+              {v.is_short ? <span class="tag">Short</span> : null}
+              {v.hidden === 1 && <span class="tag draft">Hidden</span>}
+              {v.hidden === 2 && <span class="tag warn">Gone from YouTube</span>}
+              <span class="meta"> {(v.actual_start ?? v.published_at ?? "").slice(0, 10)}{v.season ? ` · ${v.season}` : ""} · {PL(v.programme_set ?? v.programme)}{v.programme_set ? " (your choice)" : v.sort_how ? ` (${HOW[v.sort_how] ?? v.sort_how})` : ""}{(set ?? auto).length ? ` · ${(set ?? auto).map(TL).join(", ")}` : ""}</span>
+            </span>
+            <form method="post" class="actions">
+              <input type="hidden" name="id" value={v.id} /><input type="hidden" name="q" value={q} />
+              {progFilter && <input type="hidden" name="p" value={progFilter} />}{need && <input type="hidden" name="need" value="1" />}
+              <label class="sr-only" for={`p-${v.id}`}>Programme</label>
+              <select id={`p-${v.id}`} name="programme">
+                <option value="">By the rules ({PL(v.programme)})</option>
+                {PROGRAMMES.map((x) => <option value={x} selected={v.programme_set === x}>{PL(x)}</option>)}
+              </select>
+              <label class="sr-only" for={`t1-${v.id}`}>Topic</label>
+              <select id={`t1-${v.id}`} name="topic1">
+                <option value="">By the rules ({auto.length ? auto.map(TL).join(", ") : "none"})</option>
+                <option value="none" selected={set !== null && set.length === 0}>No topic</option>
+                {TOPICS.map((x) => <option value={x} selected={set?.[0] === x}>{TL(x)}</option>)}
+              </select>
+              <label class="sr-only" for={`t2-${v.id}`}>Second topic</label>
+              <select id={`t2-${v.id}`} name="topic2">
+                <option value="">No second topic</option>
+                {TOPICS.map((x) => <option value={x} selected={set?.[1] === x}>{TL(x)}</option>)}
+              </select>
+              {v.hidden !== 2 && <label class="check"><input type="checkbox" name="hidden" checked={v.hidden === 1} /> Hide</label>}
+              <button class="btn btn-ghost" name="action" value="video">Save</button>
+            </form>
+          </li>
+        );
+      })}
     </ul>
     {q && found.results.length === 0 && <p class="empty">No video matches that.</p>}
+    {!q && found.results.length === 0 && (need || progFilter) && <p class="empty">Nothing here.</p>}
   </section>
 </Desk>

@@ -3,30 +3,65 @@ import Base from "../../../layouts/Base.astro";
 import PageHead from "../../../components/PageHead.astro";
 import VideoFacade from "../../../components/VideoFacade.astro";
 import Icon from "../../../components/Icon.astro";
-import { latestVideos, latestShorts, liveOrNext, shelves, videoById, videoSettings, videosByFilter, VIDEO_FILTERS } from "../../../lib/data";
-import { isDemo } from "../../../lib/db";
+import { browseVideos, latestVideos, latestShorts, liveOrNext, shelves, videoById, videoFacets, videoSettings, type ListedVideo, type Video } from "../../../lib/data";
+import { getDB, isDemo } from "../../../lib/db";
 import { formatLong, formatShort } from "../../../lib/dates";
 import { site } from "../../../lib/site";
 import { ui, lp, pick, langFromParam } from "../../../lib/i18n";
+import { PROGRAMMES, TOPICS, isProgramme, isTopic } from "../../../lib/videos/sorting";
+import { ensureSorted } from "../../../lib/videos/store";
 
 export const prerender = false;
 
 const lang = langFromParam(Astro.params.lang);
 if (!lang) return new Response(null, { status: 404 });
 const t = ui(lang);
-const fl = (x: string) => t.videoFilters[x] ?? x;
+const pl = (x: string) => t.vProgrammes[x] ?? x;
+const tl = (x: string) => t.vTopics[x] ?? x;
 
-const f = Astro.url.searchParams.get("f");
-const filter = (VIDEO_FILTERS as readonly string[]).includes(f ?? "") ? f! : null;
+const sp = Astro.url.searchParams;
+// Links from before the sorting used ?f= with the old five filters.
+const OLD: Record<string, string> = { "Q&A": "qa", Speeches: "talks", Kids: "madrasa", Classes: "friday_class", Events: "inauguration" };
+const pRaw = sp.get("p") ?? OLD[sp.get("f") ?? ""] ?? null;
+const programme = isProgramme(pRaw) ? pRaw : null;
+const tRaw = sp.get("t");
+const topic = isTopic(tRaw) ? tRaw : null;
+const yRaw = (sp.get("y") ?? "").trim();
+const year = programme === "madrasa" ? (/^20\d\d-\d\d$/.test(yRaw) ? yRaw : null) : /^20\d\d$/.test(yRaw) ? yRaw : null;
+const page = Math.min(200, Math.max(1, Number.parseInt(sp.get("page") ?? "1", 10) || 1));
+const filtered = Boolean(programme || topic || year);
+const PER_PAGE = 24;
+
+await ensureSorted(await getDB());
 const settings = await videoSettings();
-const [videos, live, shorts, shelfList, featured] = await Promise.all([
-  filter ? videosByFilter(filter, 24) : latestVideos(8),
+const [facets, browse, latest, live, shorts, shelfList, featured, fridays, madrasa] = await Promise.all([
+  videoFacets({ programme, topic }),
+  filtered ? browseVideos({ programme, topic, year }, page, PER_PAGE) : Promise.resolve(null),
+  filtered ? Promise.resolve([] as Video[]) : latestVideos(8),
   liveOrNext(),
-  filter || !settings.showShorts ? Promise.resolve([]) : latestShorts(10),
-  filter ? Promise.resolve([]) : shelves(8),
+  filtered || !settings.showShorts ? Promise.resolve([] as Video[]) : latestShorts(10),
+  filtered ? Promise.resolve([]) : shelves(8),
   settings.featured ? videoById(settings.featured) : Promise.resolve(null),
+  filtered ? Promise.resolve(null) : browseVideos({ programme: "friday_class" }, 1, 8),
+  filtered ? Promise.resolve(null) : browseVideos({ programme: "madrasa" }, 1, 8),
 ]);
-const top = live ?? (filter ? null : featured);
+const top = live ?? (filtered ? null : featured);
+const progList = PROGRAMMES.filter((x) => (facets.programmes.get(x) ?? 0) > 0);
+const pages = browse ? Math.max(1, Math.ceil(browse.total / PER_PAGE)) : 1;
+const href = (q: { p?: string | null; t?: string | null; y?: string | null; page?: number }) => {
+  const u = new URLSearchParams();
+  if (q.p) u.set("p", q.p);
+  if (q.t) u.set("t", q.t);
+  if (q.y) u.set("y", q.y);
+  if (q.page && q.page > 1) u.set("page", String(q.page));
+  const s = u.toString();
+  return lp(lang, "/videos/") + (s ? `?${s}` : "");
+};
+const heading = [programme ? pl(programme) : null, topic ? tl(topic) : null, year].filter(Boolean).join(" · ") || t.latestVideos;
+const rows = [
+  { key: "friday_class", list: fridays },
+  { key: "madrasa", list: madrasa },
+].filter((r) => r.list && r.list.videos.length > 0);
 const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeURIComponent(id)}`;
 ---
 <Base title={t.videosTitle} description={t.videosDesc} demo={isDemo()} lang={lang}>
@@ -59,32 +94,95 @@ const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeUR
 
   <nav class="wrap filters" aria-label={t.showOnly}>
     <ul class="cluster" role="list">
-      <li><a class="chip" href={lp(lang, "/videos/")} aria-current={filter ? undefined : "page"}>{t.all}</a></li>
-      {VIDEO_FILTERS.map((x) => <li><a class="chip" href={lp(lang, `/videos/?f=${encodeURIComponent(x)}`)} aria-current={filter === x ? "page" : undefined}>{fl(x)}</a></li>)}
+      <li><a class="chip" href={href({ t: topic })} aria-current={programme ? undefined : "page"}>{t.all}</a></li>
+      {progList.map((x) => <li><a class="chip" href={href({ p: x, t: topic })} aria-current={programme === x ? "page" : undefined}>{pl(x)} <span class="n">{facets.programmes.get(x)}</span></a></li>)}
     </ul>
+    {(facets.topics.size > 0 || facets.years.length > 0) && (
+      <form method="get" action={lp(lang, "/videos/")} class="facet-form" data-autosubmit>
+        {programme && <input type="hidden" name="p" value={programme} />}
+        <label>
+          <span>{t.vTopic}</span>
+          <select name="t">
+            <option value="">{t.anyTopic}</option>
+            {TOPICS.filter((x) => facets.topics.has(x) || x === topic).map((x) => <option value={x} selected={topic === x}>{tl(x)} ({facets.topics.get(x) ?? 0})</option>)}
+          </select>
+        </label>
+        <label>
+          <span>{t.year}</span>
+          <select name="y">
+            <option value="">{t.anyYear}</option>
+            {facets.years.map((y) => <option value={y.key} selected={year === y.key}>{y.key} ({y.n})</option>)}
+          </select>
+        </label>
+        <button class="btn btn-ghost">{t.showVideos}</button>
+        {filtered && <a href={lp(lang, "/videos/")}>{t.clearFilters}</a>}
+      </form>
+    )}
   </nav>
 
-  <section class="section wrap" aria-labelledby="latest-h">
-    <h2 id="latest-h" class="sub-h">{filter ? fl(filter) : t.latestVideos}</h2>
-    {videos.length ? (
+  {browse ? (
+    <section class="section wrap" aria-labelledby="latest-h">
+      <h2 id="latest-h" class="sub-h">{heading} <span class="count meta">{t.videoCount(browse.total)}</span></h2>
+      {browse.videos.length ? (
+        <ul class="video-grid" role="list">
+          {browse.videos.map((v) => (
+            <li>
+              <VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} duration={v.duration_s} short={Boolean(v.is_short)} lang={lang} />
+              <p class="v-title">{v.title}</p>
+              <p class="v-date meta">{(v.actual_start ?? v.published_at) && formatShort((v.actual_start ?? v.published_at)!, lang)}{!programme && v.prog && <> · {pl(v.prog)}</>}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>{t.noFilterVideos(heading)} <a href={lp(lang, "/videos/")}>{t.seeAllVideos}</a>{t.orBrowse}</p>
+      )}
+      {pages > 1 && (
+        <nav class="pager cluster" aria-label={t.pageOf(page, pages)}>
+          {page > 1 && <a class="btn btn-ghost" rel="prev" href={href({ p: programme, t: topic, y: year, page: page - 1 })}>{t.newer}</a>}
+          <span class="meta">{t.pageOf(page, pages)}</span>
+          {page < pages && <a class="btn btn-ghost" rel="next" href={href({ p: programme, t: topic, y: year, page: page + 1 })}>{t.older}</a>}
+        </nav>
+      )}
+    </section>
+  ) : (
+    <section class="section wrap" aria-labelledby="latest-h">
+      <h2 id="latest-h" class="sub-h">{t.latestVideos}</h2>
+      {latest.length ? (
+        <ul class="video-grid" role="list">
+          {latest.map((v) => (
+            <li>
+              <VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} duration={v.duration_s} lang={lang} />
+              <p class="v-title">{v.title}</p>
+              {v.published_at && <p class="v-date meta">{formatShort(v.published_at, lang)}</p>}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div class="yt-cta">
+          <p>{t.videosEmpty}</p>
+          <a class="btn" href={site.social.youtube}><Icon name="youtube" /> {t.watchOnYoutube}</a>
+        </div>
+      )}
+    </section>
+  )}
+
+  {rows.map((r) => (
+    <section class="section wrap" aria-labelledby={`row-${r.key}`}>
+      <div class="shelf-head">
+        <h2 id={`row-${r.key}`} class="sub-h">{pl(r.key)}</h2>
+        <a href={href({ p: r.key })}>{t.seeAll} ({r.list!.total})</a>
+      </div>
       <ul class="video-grid" role="list">
-        {videos.map((v) => (
+        {r.list!.videos.map((v: ListedVideo) => (
           <li>
-            <VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} duration={v.duration_s} lang={lang} />
+            <VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} duration={v.duration_s} short={Boolean(v.is_short)} lang={lang} />
             <p class="v-title">{v.title}</p>
-            {v.published_at && <p class="v-date meta">{formatShort(v.published_at, lang)}</p>}
+            {(v.actual_start ?? v.published_at) && <p class="v-date meta">{formatShort((v.actual_start ?? v.published_at)!, lang)}{v.season && ` · ${v.season}`}</p>}
           </li>
         ))}
       </ul>
-    ) : filter ? (
-      <p>{t.noFilterVideos(fl(filter))} <a href={lp(lang, "/videos/")}>{t.seeAllVideos}</a>{t.orBrowse}</p>
-    ) : (
-      <div class="yt-cta">
-        <p>{t.videosEmpty}</p>
-        <a class="btn" href={site.social.youtube}><Icon name="youtube" /> {t.watchOnYoutube}</a>
-      </div>
-    )}
-  </section>
+    </section>
+  ))}
 
   {shorts.length > 0 && (
     <section class="section wrap" aria-labelledby="shorts-h">
@@ -126,9 +224,22 @@ const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeUR
   .filters ul { padding: 0; margin: 0; gap: 0.5rem; }
   .chip { display: inline-block; padding: 0.35rem 0.9rem; border: 1px solid currentColor; border-radius: 999px; text-decoration: none; font-weight: 600; }
   .chip[aria-current="page"] { background: var(--green-900); border-color: var(--green-900); color: #fff; }
+  .chip .n { font-weight: 400; opacity: 0.75; font-size: var(--step--1); }
+  .facet-form { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-s); align-items: end; margin-block-start: var(--space-s); }
+  .facet-form label { display: grid; gap: 0.2rem; font-weight: 600; font-size: var(--step--1); }
+  .facet-form select { font: inherit; font-size: var(--step-0); padding: 0.4rem 0.6rem; border: 1px solid currentColor; border-radius: var(--radius); background: transparent; color: inherit; max-inline-size: 100%; }
+  .facet-form select option { color: initial; }
+  .count { font-size: var(--step-0); font-weight: 400; }
+  .pager { margin-block-start: var(--space-m); gap: var(--space-s); align-items: center; }
   .shelf-head { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-m); align-items: baseline; justify-content: space-between; }
   .shelf-head .ml { display: block; font-size: var(--step-0); font-weight: 400; }
   .shorts-row { padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: min(42%, 11rem); gap: var(--space-s); overflow-x: auto; scroll-snap-type: x mandatory; padding-block-end: var(--space-xs); }
   .shorts-row > li { scroll-snap-align: start; }
   .yt-cta { display: grid; gap: var(--space-s); justify-items: start; max-inline-size: 40rem; }
 </style>
+<script>
+  // Picking a topic or year shows the videos straight away; the Show button stays for keyboards and old browsers.
+  for (const f of document.querySelectorAll<HTMLFormElement>("form[data-autosubmit]")) {
+    for (const sel of f.querySelectorAll("select")) sel.addEventListener("change", () => f.requestSubmit());
+  }
+</script>

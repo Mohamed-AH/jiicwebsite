@@ -1,3 +1,4 @@
+import { TOPICS, type Programme, type Topic } from "./videos/sorting.ts";
 import { getDB } from "./db";
 import { nowInJeddah, WEEK_ORDER } from "./dates";
 import { approxStart, isTimeRel } from "./prayer";
@@ -26,6 +27,8 @@ export type NewsItem = {
 export type Video = {
   id: string; title: string; published_at: string | null; duration_s: number | null; is_short: number;
   live_state: string | null; scheduled_start: string | null; thumb_url: string | null; view_count: number | null; filter: string | null;
+  actual_start?: string | null; programme?: string | null; programme_set?: string | null; topics?: string | null; topics_set?: string | null;
+  year?: number | null; season?: string | null;
 };
 
 export async function activeNotices(limit = 6): Promise<Notice[]> {
@@ -109,7 +112,8 @@ export async function liveOrNext(): Promise<Video | null> {
   const db = await getDB();
   return db
     .prepare(
-      `SELECT * FROM videos WHERE hidden = 0 AND live_state IN ('live','upcoming')
+      // An "upcoming" stream whose time passed long ago was never started or never closed on YouTube; it isn't next.
+      `SELECT * FROM videos WHERE hidden = 0 AND (live_state = 'live' OR (live_state = 'upcoming' AND scheduled_start >= strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-6 hours')))
        ORDER BY CASE live_state WHEN 'live' THEN 0 ELSE 1 END, scheduled_start ASC LIMIT 1`,
     )
     .first<Video>();
@@ -187,8 +191,6 @@ export async function affiliations(where: "about" | "footer" | "menu" = "about")
   return results;
 }
 
-export const VIDEO_FILTERS = ["Classes", "Speeches", "Q&A", "Events", "Kids"] as const;
-
 /** Editor settings for the Videos page, kept in the settings table. */
 export type VideoSettings = { featured: string | null; showShorts: boolean };
 export async function videoSettings(): Promise<VideoSettings> {
@@ -198,19 +200,68 @@ export async function videoSettings(): Promise<VideoSettings> {
   return { featured: m.get("videos_featured") || null, showShorts: m.get("videos_shorts") !== "0" };
 }
 
-/** A video's filter: the editor's choice for that video, otherwise its shelf's. */
-const FILTER_SQL = `COALESCE(v.filter, (SELECT s.filter FROM shelves s JOIN playlist_items pi ON pi.playlist_id = s.playlist_id
-  WHERE pi.video_id = v.id AND s.filter IS NOT NULL ORDER BY s.sort LIMIT 1), (SELECT s.filter FROM shelves s JOIN collection_items ci ON ci.shelf_id = s.id
-  WHERE ci.video_id = v.id AND s.filter IS NOT NULL ORDER BY s.sort LIMIT 1))`;
+const PROG = `COALESCE(v.programme_set, v.programme)`;
+const TOPICS_SQL = `COALESCE(v.topics_set, v.topics)`;
+const LISTED = `v.hidden = 0 AND (v.live_state IS NULL OR v.live_state IN ('none','completed'))`;
 
-export async function videosByFilter(filter: string, limit = 24): Promise<Video[]> {
+export type VideoQuery = { programme?: Programme | null; topic?: Topic | null; year?: string | null };
+
+/** The WHERE clause and its values for a programme, topic and year. Short clips stay out unless asked for by programme. */
+function videoWhere(q: VideoQuery): { sql: string; args: (string | number)[] } {
+  const parts = [LISTED];
+  const args: (string | number)[] = [];
+  if (q.programme) {
+    args.push(q.programme);
+    parts.push(`${PROG} = ?${args.length}`);
+  } else parts.push(`v.is_short = 0 AND COALESCE(${PROG}, '') != 'clips'`);
+  if (q.topic) {
+    args.push(`%,${q.topic},%`);
+    parts.push(`${TOPICS_SQL} LIKE ?${args.length}`);
+  }
+  if (q.year) {
+    args.push(q.programme === "madrasa" ? q.year : Number(q.year));
+    parts.push(`${q.programme === "madrasa" ? "v.season" : "v.year"} = ?${args.length}`);
+  }
+  return { sql: parts.join(" AND "), args };
+}
+
+export type ListedVideo = Video & { prog: string | null };
+
+/** One page of videos for a programme, topic and year, newest first, with the total that match. */
+export async function browseVideos(q: VideoQuery, page = 1, perPage = 24): Promise<{ videos: ListedVideo[]; total: number }> {
   const db = await getDB();
-  const { results } = await db
-    .prepare(`SELECT v.* FROM videos v WHERE v.hidden = 0 AND v.is_short = 0 AND (v.live_state IS NULL OR v.live_state IN ('none','completed'))
-      AND ${FILTER_SQL} = ?1 ORDER BY v.published_at DESC LIMIT ?2`)
-    .bind(filter, limit)
-    .all<Video>();
-  return results;
+  const w = videoWhere(q);
+  const n = w.args.length;
+  const [list, count] = await db.batch([
+    db.prepare(`SELECT v.*, ${PROG} AS prog FROM videos v WHERE ${w.sql} ORDER BY COALESCE(v.actual_start, v.published_at) DESC LIMIT ?${n + 1} OFFSET ?${n + 2}`)
+      .bind(...w.args, perPage, (Math.max(1, page) - 1) * perPage),
+    db.prepare(`SELECT count(*) AS n FROM videos v WHERE ${w.sql}`).bind(...w.args),
+  ]);
+  return { videos: (list.results ?? []) as ListedVideo[], total: ((count.results?.[0] as { n: number } | undefined)?.n) ?? 0 };
+}
+
+export type VideoFacets = { programmes: Map<string, number>; topics: Map<Topic, number>; years: { key: string; n: number }[] };
+
+/**
+ * Counts for the filters: every programme, the topics within the chosen programme (or all but clips),
+ * and the years (academic years for the Madrasa) within the chosen programme and topic.
+ */
+export async function videoFacets(q: VideoQuery): Promise<VideoFacets> {
+  const db = await getDB();
+  const inProg = videoWhere({ programme: q.programme });
+  const inProgTopic = videoWhere({ programme: q.programme, topic: q.topic });
+  const yearCol = q.programme === "madrasa" ? "v.season" : "v.year";
+  const [progs, tops, years] = await db.batch([
+    db.prepare(`SELECT ${PROG} AS k, count(*) AS n FROM videos v WHERE ${LISTED} AND ${PROG} IS NOT NULL GROUP BY k`),
+    db.prepare(`SELECT ${TOPICS.map((t) => `sum(${TOPICS_SQL} LIKE '%,${t},%') AS ${t}`).join(", ")} FROM videos v WHERE ${inProg.sql}`).bind(...inProg.args),
+    db.prepare(`SELECT ${yearCol} AS k, count(*) AS n FROM videos v WHERE ${inProgTopic.sql} AND ${yearCol} IS NOT NULL GROUP BY k ORDER BY k DESC`).bind(...inProgTopic.args),
+  ]);
+  const t = (tops.results?.[0] ?? {}) as Record<string, number | null>;
+  return {
+    programmes: new Map(((progs.results ?? []) as { k: string; n: number }[]).map((r) => [r.k, r.n])),
+    topics: new Map(TOPICS.map((x) => [x, t[x] ?? 0] as [Topic, number]).filter(([, n]) => n > 0)),
+    years: ((years.results ?? []) as { k: string | number; n: number }[]).map((r) => ({ key: String(r.k), n: r.n })),
+  };
 }
 
 export async function latestShorts(limit = 10): Promise<Video[]> {

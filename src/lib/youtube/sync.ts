@@ -6,6 +6,7 @@
  * so a full pass over about 1,000 videos is spread over a few runs and picks up where it stopped.
  * Every run also checks the newest uploads and any live or upcoming stream.
  */
+import { ensureSorted } from "../videos/store.ts";
 
 const DEFAULT_API = "https://www.googleapis.com/youtube/v3/";
 const STATE_KEY = "youtube_sync";
@@ -123,7 +124,7 @@ export async function syncYouTube(cfg: SyncConfig): Promise<SyncReport> {
            ON CONFLICT(id) DO UPDATE SET title = excluded.title, description = excluded.description, published_at = excluded.published_at,
              duration_s = excluded.duration_s, live_state = excluded.live_state, scheduled_start = excluded.scheduled_start,
              actual_start = excluded.actual_start, thumb_url = excluded.thumb_url, view_count = excluded.view_count,
-             last_seen = excluded.last_seen, updated_at = excluded.updated_at,
+             last_seen = excluded.last_seen, updated_at = excluded.updated_at, sorted_v = NULL,
              hidden = CASE WHEN videos.hidden = 2 THEN 0 ELSE videos.hidden END`,
         ).bind(r.id, r.title, r.description, r.published_at, r.duration_s, short ?? 0, r.live_state, r.scheduled_start, r.actual_start, r.thumb_url, r.view_count, r.last_seen),
       );
@@ -241,7 +242,10 @@ export async function runSync(db: D1Database, envVars: Record<string, unknown>, 
   }
   const apiBase = typeof envVars.YOUTUBE_API_BASE === "string" && envVars.YOUTUBE_API_BASE ? envVars.YOUTUBE_API_BASE : undefined;
   const id = typeof envVars.YOUTUBE_CHANNEL_ID === "string" && envVars.YOUTUBE_CHANNEL_ID ? envVars.YOUTUBE_CHANNEL_ID : channelId;
-  return syncYouTube({ db, key, channelId: id, apiBase, budget, checkShorts: !apiBase });
+  const report = await syncYouTube({ db, key, channelId: id, apiBase, budget, checkShorts: !apiBase });
+  // New and changed videos are sorted into programmes, topics and years straight away.
+  await ensureSorted(db);
+  return report;
 }
 
 /** A YouTube video id from a link or a bare id, or null. */
