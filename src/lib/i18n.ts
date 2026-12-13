@@ -88,6 +88,7 @@ const en = {
   fExplore: "Explore",
   fYoutube: "JIIC on YouTube",
   fFacebook: "JIIC on Facebook",
+  fInstagram: "JIIC on Instagram",
   waTo: (n: string) => `WhatsApp ${n}`,
 
   // Hero
@@ -403,6 +404,7 @@ const ml: Dict = {
   fExplore: "കൂടുതൽ അറിയാൻ",
   fYoutube: "JIIC യൂട്യൂബിൽ",
   fFacebook: "JIIC ഫേസ്ബുക്കിൽ",
+  fInstagram: "JIIC ഇൻസ്റ്റഗ്രാമിൽ",
   waTo: (n) => `${n} എന്ന നമ്പറിൽ വാട്സ്ആപ്പ്`,
 
   heroWords: ["ജിദ്ദ", "ഇന്ത്യൻ", "ഇസ്‌ലാഹി", "സെന്റർ"],
