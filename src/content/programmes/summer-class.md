@@ -2,6 +2,7 @@
 title: Summer Class
 title_ml: അവധിക്കാല മതപഠന കോഴ്സ്
 summary: Learning and activities for children during the school summer holidays.
+summary_ml: സ്കൂൾ വേനലവധിക്കാലത്ത് കുട്ടികൾക്ക് പഠനവും വിനോദ പ്രവർത്തനങ്ങളും.
 order: 4
 icon: calendar
 sections:

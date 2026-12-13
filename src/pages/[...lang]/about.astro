@@ -1,38 +1,45 @@
 ---
 import { getEntry } from "astro:content";
-import Base from "../layouts/Base.astro";
-import PageHead from "../components/PageHead.astro";
-import Icon from "../components/Icon.astro";
-import { affiliations, type Affiliation } from "../lib/data";
-import { mediaUrl } from "../lib/db";
-import { site } from "../lib/site";
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import Icon from "../../components/Icon.astro";
+import { affiliations, type Affiliation } from "../../lib/data";
+import { mediaUrl } from "../../lib/db";
+import { site } from "../../lib/site";
+import { ui, lp, langFromParam, pick } from "../../lib/i18n";
 
 export const prerender = false;
 
+const lang = langFromParam(Astro.params.lang);
 const page = await getEntry("pages", "about");
+if (!lang) return new Response(null, { status: 404 });
 if (!page) return Astro.rewrite("/404");
+const t = ui(lang);
+const ml = lang === "ml";
 const d = page.data;
+const title = pick(lang, d.title, d.title_ml);
+const lede = pick(lang, d.lede, d.lede_ml);
 let groups: Affiliation[] = [];
 try { groups = await affiliations("about"); } catch { groups = []; }
-const rel: Record<string, string> = { parent: "Parent organisation", wing: "Wing", partner: "Partner" };
+const rel = t.relations;
 ---
-<Base title={d.title} description={d.lede}>
-  <PageHead eyebrow="About" title={d.title} titleMl={d.title_ml} lede={d.lede} crumbs={[{ label: "About", href: "/about/" }]} />
+<Base title={title} description={lede} lang={lang}>
+  <PageHead eyebrow={t.aboutEyebrow} title={title} titleMl={d.title_ml} lede={lede} crumbs={[{ label: t.aboutEyebrow, href: "/about/" }]} lang={lang} />
 
   <div class="section wrap about-grid">
-    <nav class="toc" aria-label="On this page">
-      <p class="eyebrow">On this page</p>
+    <nav class="toc" aria-label={t.onThisPage}>
+      <p class="eyebrow">{t.onThisPage}</p>
       <ol role="list">
-        {d.sections.map((s) => <li><a href={`#${s.id}`}>{s.heading}</a></li>)}
-        {groups.length > 0 && <li><a href="#affiliates">Our wings and partners</a></li>}
-        <li><a href="#visit">Visit us</a></li>
+        {d.sections.map((s) => <li><a href={`#${s.id}`}>{pick(lang, s.heading, s.heading_ml)}</a></li>)}
+        {groups.length > 0 && <li><a href="#affiliates">{t.wings}</a></li>}
+        <li><a href="#visit">{t.visitUs}</a></li>
       </ol>
     </nav>
     <div class="body stack">
       {d.sections.map((s) => (
         <section id={s.id} aria-labelledby={`${s.id}-h`} class="ab-section">
-          <h2 id={`${s.id}-h`}>{s.heading}</h2>
-          {s.heading_ml && <p class="h-ml" lang="ml">{s.heading_ml}</p>}
+          <h2 id={`${s.id}-h`}>{pick(lang, s.heading, s.heading_ml)}</h2>
+          {s.heading_ml && !ml && <p class="h-ml" lang="ml">{s.heading_ml}</p>}
           <div class="prose-ml" lang="ml">
             {s.paragraphs_ml.map((p) => <p>{p}</p>)}
           </div>
@@ -41,7 +48,7 @@ const rel: Record<string, string> = { parent: "Parent organisation", wing: "Wing
 
       {groups.length > 0 && (
         <section id="affiliates" aria-labelledby="aff-h" class="ab-section">
-          <h2 id="aff-h">Our wings and partners</h2>
+          <h2 id="aff-h">{t.wings}</h2>
           <ul class="aff" role="list">
             {groups.map((g) => {
               const logo = mediaUrl(g.logo_key);
@@ -50,8 +57,8 @@ const rel: Record<string, string> = { parent: "Parent organisation", wing: "Wing
                   {logo && <img src={logo} alt="" width="56" height="56" loading="lazy" />}
                   <div>
                     <p class="aff-rel">{rel[g.relationship] ?? g.relationship}</p>
-                    <h3>{g.url ? <a href={g.url} rel="noopener">{g.name} <Icon name="external" size={14} /></a> : g.name}</h3>
-                    {g.name_ml && <p class="aff-ml" lang="ml">{g.name_ml}</p>}
+                    <h3>{g.url ? <a href={g.url} rel="noopener">{pick(lang, g.name, g.name_ml)} <Icon name="external" size={14} /></a> : pick(lang, g.name, g.name_ml)}</h3>
+                    {g.name_ml && <p class="aff-ml" lang={ml ? "en" : "ml"}>{ml ? g.name : g.name_ml}</p>}
                     {g.description && <p class="aff-desc">{g.description}</p>}
                   </div>
                 </li>
@@ -62,13 +69,13 @@ const rel: Record<string, string> = { parent: "Parent organisation", wing: "Wing
       )}
 
       <section id="visit" aria-labelledby="visit-h" class="ab-section">
-        <h2 id="visit-h">Visit us</h2>
+        <h2 id="visit-h">{t.visitUs}</h2>
         <address class="visit">
-          {site.address.lines.map((l) => <span>{l}</span>)}
+          {t.address.map((l) => <span>{l}</span>)}
         </address>
         <div class="cluster">
-          <a class="btn" href={site.address.mapUrl}><Icon name="pin" /> Open in Maps</a>
-          <a class="btn btn-ghost" href="/contact/"><Icon name="phone" /> Contact the office</a>
+          <a class="btn" href={site.address.mapUrl}><Icon name="pin" /> {t.openMaps}</a>
+          <a class="btn btn-ghost" href={lp(lang, "/contact/")}><Icon name="phone" /> {t.contactOffice}</a>
         </div>
       </section>
     </div>

@@ -32,6 +32,7 @@ collections:
       - { name: title, label: Name, widget: string }
       - { name: title_ml, label: Name in Malayalam, widget: string }
       - { name: summary, label: One-line summary, widget: text }
+      - { name: summary_ml, label: One-line summary in Malayalam, widget: text, required: false }
       - { name: order, label: Order on the Learn page, widget: number, value_type: int }
       - name: icon
         label: Icon
@@ -62,6 +63,8 @@ collections:
             fields:
               - { name: label, label: Label, widget: string }
               - { name: value, label: Value, widget: string }
+              - { name: label_ml, label: Label in Malayalam, widget: string, required: false }
+              - { name: value_ml, label: Value in Malayalam, widget: string, required: false }
 
   - name: pages
     label: Pages
@@ -77,6 +80,7 @@ collections:
       - { name: title, label: Title, widget: string }
       - { name: title_ml, label: Title in Malayalam, widget: string, required: false }
       - { name: lede, label: Opening line, widget: text, required: false }
+      - { name: lede_ml, label: Opening line in Malayalam, widget: text, required: false }
       - name: sections
         label: Sections
         widget: list

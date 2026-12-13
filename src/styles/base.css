@@ -37,7 +37,8 @@ table { border-collapse: collapse; }
 :where(ul, ol)[role="list"], .bare { list-style: none; padding: 0; }
 
 /* ---------- Scripts and languages ---------- */
-:lang(ml) {
+/* Malayalam words inside an English page */
+:not(:lang(ml)) > :lang(ml) {
   font-family: var(--font-ml);
   font-size: 1.04em;
   line-height: 1.75;
@@ -45,11 +46,26 @@ table { border-collapse: collapse; }
 }
 :is(h1, h2, h3, .display):lang(ml), :lang(ml) :is(h1, h2, h3, .display) {
   font-family: var(--font-ml-display);
-  font-weight: 650;
-  font-stretch: 88%;
-  line-height: 1.3;
+  font-weight: 600;
+  line-height: 1.32;
   letter-spacing: 0;
 }
+
+/* The Malayalam site (/ml/): Manjari for reading, Anek Malayalam for headings.
+   Malayalam letters join up, so no tracking; small sizes step up a little, and lines open up for the tall vowel signs. */
+html:lang(ml) {
+  --step--2: clamp(0.86rem, 0.84rem + 0.1vw, 0.92rem);
+  --step--1: clamp(0.96rem, 0.93rem + 0.15vw, 1.04rem);
+  --font-display: var(--font-ml-display);
+}
+html:lang(ml) body {
+  font-family: var(--font-ml);
+  line-height: 1.78;
+  word-spacing: 0.02em;
+}
+html:lang(ml) * { letter-spacing: 0; }
+html:lang(ml) :is(p, li, dd, label, legend, summary, figcaption) { line-height: inherit; }
+html:lang(ml) b, html:lang(ml) strong { font-weight: 700; }
 :lang(ar) {
   font-family: var(--font-ar);
   font-size: 1.12em;

@@ -1,14 +1,20 @@
 ---
-import Base from "../../layouts/Base.astro";
-import PageHead from "../../components/PageHead.astro";
-import VideoFacade from "../../components/VideoFacade.astro";
-import Icon from "../../components/Icon.astro";
-import { latestVideos, latestShorts, liveOrNext, shelves, videoById, videoSettings, videosByFilter, VIDEO_FILTERS } from "../../lib/data";
-import { isDemo } from "../../lib/db";
-import { formatLong, formatShort } from "../../lib/dates";
-import { site } from "../../lib/site";
+import Base from "../../../layouts/Base.astro";
+import PageHead from "../../../components/PageHead.astro";
+import VideoFacade from "../../../components/VideoFacade.astro";
+import Icon from "../../../components/Icon.astro";
+import { latestVideos, latestShorts, liveOrNext, shelves, videoById, videoSettings, videosByFilter, VIDEO_FILTERS } from "../../../lib/data";
+import { isDemo } from "../../../lib/db";
+import { formatLong, formatShort } from "../../../lib/dates";
+import { site } from "../../../lib/site";
+import { ui, lp, pick, langFromParam } from "../../../lib/i18n";
 
 export const prerender = false;
+
+const lang = langFromParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const t = ui(lang);
+const fl = (x: string) => t.videoFilters[x] ?? x;
 
 const f = Astro.url.searchParams.get("f");
 const filter = (VIDEO_FILTERS as readonly string[]).includes(f ?? "") ? f! : null;
@@ -23,68 +29,69 @@ const [videos, live, shorts, shelfList, featured] = await Promise.all([
 const top = live ?? (filter ? null : featured);
 const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeURIComponent(id)}`;
 ---
-<Base title="Videos" description="Quran classes, talks and live lessons from JIIC Jeddah on YouTube." demo={isDemo()}>
+<Base title={t.videosTitle} description={t.videosDesc} demo={isDemo()} lang={lang}>
   <PageHead
-    eyebrow="On YouTube"
-    title="Watch and listen"
+    eyebrow={t.ytEyebrow}
+    title={t.ytTitle}
     titleMl="വീഡിയോകൾ"
-    lede="Classes, talks and live lessons from JIIC. Videos play here without YouTube tracking until you press play."
-    crumbs={[{ label: "Videos", href: "/videos/" }]}
+    lede={t.videosLede}
+    crumbs={[{ label: t.videosTitle, href: "/videos/" }]}
+    lang={lang}
   >
     <div class="cluster ph-actions">
-      <a class="btn" href={site.social.youtube}><Icon name="youtube" /> Open the channel</a>
-      <a class="btn btn-ghost" href={`${site.social.youtube}?sub_confirmation=1`}>Subscribe</a>
+      <a class="btn" href={site.social.youtube}><Icon name="youtube" /> {t.openChannel}</a>
+      <a class="btn btn-ghost" href={`${site.social.youtube}?sub_confirmation=1`}>{t.subscribe}</a>
     </div>
   </PageHead>
 
   {top && (
     <section class="section wrap" aria-labelledby="live-h">
       <article class="live-card on-green">
-        <div class="live-media"><VideoFacade id={top.id} title={top.title} thumb={top.thumb_url} live={live ? top.live_state : null} eager /></div>
+        <div class="live-media"><VideoFacade id={top.id} title={top.title} thumb={top.thumb_url} live={live ? top.live_state : null} eager lang={lang} /></div>
         <div class="live-text">
-          <p class="eyebrow">{!live ? "Featured" : top.live_state === "live" ? "Live now" : "Next live class"}</p>
+          <p class="eyebrow">{!live ? t.featured : top.live_state === "live" ? t.liveNow : t.nextLive}</p>
           <h2 id="live-h">{top.title}</h2>
-          {live && top.scheduled_start && top.live_state !== "live" && <p class="meta">{formatLong(top.scheduled_start)}</p>}
+          {live && top.scheduled_start && top.live_state !== "live" && <p class="meta">{formatLong(top.scheduled_start, lang)}</p>}
         </div>
       </article>
     </section>
   )}
 
-  <nav class="wrap filters" aria-label="Show only">
+  <nav class="wrap filters" aria-label={t.showOnly}>
     <ul class="cluster" role="list">
-      <li><a class="chip" href="/videos/" aria-current={filter ? undefined : "page"}>All</a></li>
-      {VIDEO_FILTERS.map((x) => <li><a class="chip" href={`/videos/?f=${encodeURIComponent(x)}`} aria-current={filter === x ? "page" : undefined}>{x}</a></li>)}
+      <li><a class="chip" href={lp(lang, "/videos/")} aria-current={filter ? undefined : "page"}>{t.all}</a></li>
+      {VIDEO_FILTERS.map((x) => <li><a class="chip" href={lp(lang, `/videos/?f=${encodeURIComponent(x)}`)} aria-current={filter === x ? "page" : undefined}>{fl(x)}</a></li>)}
     </ul>
   </nav>
 
   <section class="section wrap" aria-labelledby="latest-h">
-    <h2 id="latest-h" class="sub-h">{filter ?? "Latest videos"}</h2>
+    <h2 id="latest-h" class="sub-h">{filter ? fl(filter) : t.latestVideos}</h2>
     {videos.length ? (
       <ul class="video-grid" role="list">
         {videos.map((v) => (
           <li>
-            <VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} duration={v.duration_s} />
+            <VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} duration={v.duration_s} lang={lang} />
             <p class="v-title">{v.title}</p>
-            {v.published_at && <p class="v-date meta">{formatShort(v.published_at)}</p>}
+            {v.published_at && <p class="v-date meta">{formatShort(v.published_at, lang)}</p>}
           </li>
         ))}
       </ul>
     ) : filter ? (
-      <p>No videos are listed under {filter} yet. <a href="/videos/">See all videos</a>, or browse the channel on YouTube.</p>
+      <p>{t.noFilterVideos(fl(filter))} <a href={lp(lang, "/videos/")}>{t.seeAllVideos}</a>{t.orBrowse}</p>
     ) : (
       <div class="yt-cta">
-        <p>Over a thousand classes and talks are on the JIIC YouTube channel. The newest will be listed here once the channel is connected.</p>
-        <a class="btn" href={site.social.youtube}><Icon name="youtube" /> Watch on YouTube</a>
+        <p>{t.videosEmpty}</p>
+        <a class="btn" href={site.social.youtube}><Icon name="youtube" /> {t.watchOnYoutube}</a>
       </div>
     )}
   </section>
 
   {shorts.length > 0 && (
     <section class="section wrap" aria-labelledby="shorts-h">
-      <h2 id="shorts-h" class="sub-h">Shorts</h2>
+      <h2 id="shorts-h" class="sub-h">{t.shorts}</h2>
       <ul class="shorts-row" role="list">
         {shorts.map((v) => (
-          <li><VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} short /><p class="v-title">{v.title}</p></li>
+          <li><VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} short lang={lang} /><p class="v-title">{v.title}</p></li>
         ))}
       </ul>
     </section>
@@ -93,13 +100,13 @@ const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeUR
   {shelfList.map((sh) => (
     <section class="section wrap" aria-labelledby={`shelf-${sh.slug}`}>
       <div class="shelf-head">
-        <h2 id={`shelf-${sh.slug}`} class="sub-h">{sh.title}{sh.title_ml && <span class="ml" lang="ml">{sh.title_ml}</span>}</h2>
-        {sh.kind === "playlist" && sh.playlist_id && sh.total > sh.videos.length && <a href={ytList(sh.playlist_id)}>All {sh.total} on YouTube</a>}
+        <h2 id={`shelf-${sh.slug}`} class="sub-h">{pick(lang, sh.title, sh.title_ml)}{sh.title_ml && lang !== "ml" && <span class="ml" lang="ml">{sh.title_ml}</span>}</h2>
+        {sh.kind === "playlist" && sh.playlist_id && sh.total > sh.videos.length && <a href={ytList(sh.playlist_id)}>{t.allOnYoutube(sh.total)}</a>}
       </div>
       <ul class="video-grid" role="list">
         {sh.videos.map((v) => (
           <li>
-            <VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} duration={v.duration_s} short={Boolean(v.is_short)} />
+            <VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} duration={v.duration_s} short={Boolean(v.is_short)} lang={lang} />
             <p class="v-title">{v.title}</p>
           </li>
         ))}

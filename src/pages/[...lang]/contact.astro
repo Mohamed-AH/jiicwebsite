@@ -1,8 +1,13 @@
 ---
-import Base from "../layouts/Base.astro";
-import PageHead from "../components/PageHead.astro";
-import Icon from "../components/Icon.astro";
-import { site } from "../lib/site";
+import Base from "../../layouts/Base.astro";
+import PageHead from "../../components/PageHead.astro";
+import Icon from "../../components/Icon.astro";
+import { site } from "../../lib/site";
+import { ui, langFromParam, langPaths, type Lang } from "../../lib/i18n";
+
+export const getStaticPaths = langPaths;
+const lang = langFromParam(Astro.params.lang) as Lang;
+const t = ui(lang);
 
 const ld = {
   "@context": "https://schema.org",
@@ -14,41 +19,42 @@ const ld = {
   address: { "@type": "PostalAddress", streetAddress: "Behind Masjid Malik Saud, Madeena Road", addressLocality: "Jeddah", addressCountry: "SA" },
 };
 ---
-<Base title="Contact" description="Phone, WhatsApp, email and directions for the Jeddah Indian Islahi Center." jsonLd={ld}>
+<Base title={t.contactTitle} description={t.contactDesc} jsonLd={ld} lang={lang}>
   <PageHead
-    eyebrow="Contact"
-    title="Talk to the office"
+    eyebrow={t.contactTitle}
+    title={t.contactHeading}
     titleMl="ബന്ധപ്പെടുക"
-    lede="Call, message on WhatsApp or visit us behind Masjid Malik Saud on Madeena Road."
-    crumbs={[{ label: "Contact", href: "/contact/" }]}
+    lede={t.contactLede}
+    crumbs={[{ label: t.contactTitle, href: "/contact/" }]}
+    lang={lang}
   />
   <div class="section wrap contact-grid">
     <section class="c-card" aria-labelledby="c-phone">
-      <h2 id="c-phone"><Icon name="phone" /> Phone</h2>
+      <h2 id="c-phone"><Icon name="phone" /> {t.phone}</h2>
       <ul role="list">
-        {site.phones.map((p) => <li><span class="lab">{p.label}</span> <a href={`tel:${p.tel}`}>{p.display}</a></li>)}
-        {site.mobiles.map((p) => <li><span class="lab">{p.label}</span> <a href={`tel:${p.tel}`}>{p.display}</a></li>)}
+        {site.phones.map((p) => <li><span class="lab">{t.phoneOffice}</span> <a href={`tel:${p.tel}`}>{p.display}</a></li>)}
+        {site.mobiles.map((p) => <li><span class="lab">{t.phoneMobile}</span> <a href={`tel:${p.tel}`}>{p.display}</a></li>)}
       </ul>
     </section>
     <section class="c-card" aria-labelledby="c-wa">
-      <h2 id="c-wa"><Icon name="whatsapp" /> WhatsApp</h2>
+      <h2 id="c-wa"><Icon name="whatsapp" /> {t.whatsapp}</h2>
       <ul role="list">
         {site.mobiles.filter((m) => m.whatsapp).map((p) => (
-          <li><a href={`https://wa.me/${p.tel.replace(/\D/g, "")}`}>Message {p.display}</a></li>
+          <li><a href={`https://wa.me/${p.tel.replace(/\D/g, "")}`}>{t.messageTo(p.display)}</a></li>
         ))}
       </ul>
     </section>
     <section class="c-card" aria-labelledby="c-mail">
-      <h2 id="c-mail"><Icon name="mail" /> Email</h2>
+      <h2 id="c-mail"><Icon name="mail" /> {t.email}</h2>
       <p><a href={`mailto:${site.email}`}>{site.email}</a></p>
     </section>
     <section class="c-card wide" aria-labelledby="c-visit">
-      <h2 id="c-visit"><Icon name="pin" /> Visit</h2>
-      <address>{site.address.lines.map((l) => <span>{l}</span>)}</address>
-      <a class="btn" href={site.address.mapUrl}>Get directions</a>
+      <h2 id="c-visit"><Icon name="pin" /> {t.fVisit}</h2>
+      <address>{t.address.map((l) => <span>{l}</span>)}</address>
+      <a class="btn" href={site.address.mapUrl}>{t.fGetDirections}</a>
     </section>
     <section class="c-card wide" aria-labelledby="c-social">
-      <h2 id="c-social">Follow JIIC</h2>
+      <h2 id="c-social">{t.followJiic}</h2>
       <div class="cluster">
         <a class="btn btn-ghost" href={site.social.youtube}><Icon name="youtube" /> YouTube</a>
         <a class="btn btn-ghost" href={site.social.facebook}><Icon name="facebook" /> Facebook</a>

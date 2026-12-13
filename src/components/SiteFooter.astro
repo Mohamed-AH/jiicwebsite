@@ -2,6 +2,11 @@
 import Emblem from "./Emblem.astro";
 import Icon from "./Icon.astro";
 import { mainNav, site } from "../lib/site";
+import { ui, lp, otherLangHref, type Lang } from "../lib/i18n";
+interface Props { lang?: Lang }
+const { lang = "en" } = Astro.props;
+const t = ui(lang);
+const other: Lang = lang === "ml" ? "en" : "ml";
 const year = new Date().getFullYear();
 ---
 <footer class="site-footer on-green">
@@ -9,21 +14,30 @@ const year = new Date().getFullYear();
   <div class="wrap footer-grid">
     <div class="footer-brand">
       <Emblem variant="full" size={120} />
-      <p class="f-name display">{site.name}</p>
-      <p class="f-ml" lang="ml">{site.nameMl}</p>
+      {lang === "ml" ? (
+        <>
+          <p class="f-name display">{site.nameMl}</p>
+          <p class="f-en" lang="en">{site.name}</p>
+        </>
+      ) : (
+        <>
+          <p class="f-name display">{site.name}</p>
+          <p class="f-ml" lang="ml">{site.nameMl}</p>
+        </>
+      )}
       <p class="f-ar" lang="ar" dir="rtl">{site.nameAr}</p>
     </div>
 
     <div class="footer-col">
-      <h2 class="f-head">Visit</h2>
+      <h2 class="f-head">{t.fVisit}</h2>
       <address>
-        {site.address.lines.map((l) => <span>{l}</span>)}
+        {t.address.map((l) => <span>{l}</span>)}
       </address>
-      <a class="f-action" href={site.address.mapUrl}><Icon name="pin" /> Get directions</a>
+      <a class="f-action" href={site.address.mapUrl}><Icon name="pin" /> {t.fGetDirections}</a>
     </div>
 
     <div class="footer-col">
-      <h2 class="f-head">Call or message</h2>
+      <h2 class="f-head">{t.fCall}</h2>
       <ul role="list" class="f-list">
         {site.phones.map((p) => (
           <li><a href={`tel:${p.tel}`}><Icon name="phone" /> {p.display}</a></li>
@@ -31,7 +45,7 @@ const year = new Date().getFullYear();
         {site.mobiles.map((p) => (
           <li class="f-mobile">
             <a href={`tel:${p.tel}`}><Icon name="phone" /> {p.display}</a>
-            <a class="f-wa" href={`https://wa.me/${p.tel.replace("+", "")}`} aria-label={`WhatsApp ${p.display}`}><Icon name="whatsapp" /></a>
+            <a class="f-wa" href={`https://wa.me/${p.tel.replace("+", "")}`} aria-label={t.waTo(p.display)}><Icon name="whatsapp" /></a>
           </li>
         ))}
         <li><a href={`mailto:${site.email}`}><Icon name="mail" /> {site.email}</a></li>
@@ -39,19 +53,20 @@ const year = new Date().getFullYear();
     </div>
 
     <div class="footer-col">
-      <h2 class="f-head">Explore</h2>
+      <h2 class="f-head">{t.fExplore}</h2>
       <ul role="list" class="f-list f-links">
-        {mainNav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
-        <li><a href="/admissions/">Admissions</a></li>
+        {mainNav.map((n) => <li><a href={lp(lang, n.href)}>{lang === "ml" ? n.ml : n.label}</a></li>)}
+        <li><a href={lp(lang, "/admissions/")}>{t.admissions}</a></li>
       </ul>
       <div class="f-social">
-        <a href={site.social.youtube} aria-label="JIIC on YouTube"><Icon name="youtube" size={22} /></a>
-        <a href={site.social.facebook} aria-label="JIIC on Facebook"><Icon name="facebook" size={22} /></a>
+        <a href={site.social.youtube} aria-label={t.fYoutube}><Icon name="youtube" size={22} /></a>
+        <a href={site.social.facebook} aria-label={t.fFacebook}><Icon name="facebook" size={22} /></a>
+        <a class="f-lang" href={otherLangHref(Astro.url, other)} hreflang={other} lang={other}>{other === "ml" ? "മലയാളം" : "English"}</a>
       </div>
     </div>
   </div>
   <div class="wrap footer-base">
-    <p>© {year} {site.name}</p>
+    <p>© {year} {lang === "ml" ? site.nameMl : site.name}</p>
     <slot name="affiliates" />
   </div>
 </footer>
@@ -78,6 +93,9 @@ const year = new Date().getFullYear();
   .footer-brand :global(.emblem) { inline-size: 112px; block-size: auto; margin-block-end: 0.75rem; }
   .f-name { font-size: var(--step-1); }
   .f-ml { color: var(--brass); font-family: var(--font-ml-display); font-weight: 600; }
+  .f-en { color: var(--brass); font-family: var(--font-body); font-weight: 600; font-size: var(--step--1); }
+  .f-social .f-lang { inline-size: auto; border-radius: 999px; padding-inline: 1rem; font-weight: 600; text-decoration: none; }
+  .f-lang:lang(ml) { font-family: var(--font-ml-display); }
   .f-ar { color: var(--on-green-muted); font-size: 1rem; line-height: 1.6; }
   .f-head { font-family: var(--font-body); font-size: var(--step--2); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); margin-block-end: 0.75rem; }
   address { font-style: normal; display: grid; color: var(--on-green); }

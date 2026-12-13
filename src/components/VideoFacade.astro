@@ -3,8 +3,10 @@
  * A YouTube player facade: a static thumbnail and a play button. YouTube's player
  * (youtube-nocookie.com) loads only when someone presses play.
  */
-interface Props { id: string; title: string; thumb?: string | null; short?: boolean; duration?: number | null; live?: string | null; eager?: boolean }
-const { id, title, thumb, short = false, duration, live, eager = false } = Astro.props;
+import { ui, type Lang } from "../lib/i18n";
+interface Props { id: string; title: string; thumb?: string | null; short?: boolean; duration?: number | null; live?: string | null; eager?: boolean; lang?: Lang }
+const { id, title, thumb, short = false, duration, live, eager = false, lang = "en" } = Astro.props;
+const t = ui(lang);
 const src = thumb ?? `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const fmt = (s: number) => {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
@@ -13,11 +15,11 @@ const fmt = (s: number) => {
 ---
 <div class:list={["facade", { short }]} data-yt={id} data-title={title}>
   <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" width={short ? 360 : 480} height={short ? 640 : 360} />
-  <a class="facade-btn" href={`https://www.youtube.com/watch?v=${id}`} aria-label={`Play: ${title}`}>
+  <a class="facade-btn" href={`https://www.youtube.com/watch?v=${id}`} aria-label={t.play(title)}>
     <svg viewBox="0 0 68 48" width="68" height="48" aria-hidden="true"><path d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.3.3 34 .3 34 .3s-21.3 0-26.5 1.4a8.5 8.5 0 0 0-6 6A88 88 0 0 0 .1 24a88 88 0 0 0 1.4 16.3 8.5 8.5 0 0 0 6 6C12.7 47.7 34 47.7 34 47.7s21.3 0 26.5-1.4a8.5 8.5 0 0 0 6-6A88 88 0 0 0 67.9 24a88 88 0 0 0-1.4-16.3Z" class="bg"/><path d="M27 34V14l18 10Z" fill="#fff"/></svg>
   </a>
-  {live === "live" && <span class="badge live">Live now</span>}
-  {live === "upcoming" && <span class="badge soon">Upcoming</span>}
+  {live === "live" && <span class="badge live">{t.liveNow}</span>}
+  {live === "upcoming" && <span class="badge soon">{t.upcoming}</span>}
   {duration && !live && <span class="badge dur">{fmt(duration)}</span>}
 </div>
 <script>

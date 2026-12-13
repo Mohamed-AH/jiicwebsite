@@ -2,6 +2,7 @@
 title: About JIIC
 title_ml: ജിദ്ദ ഇന്ത്യൻ ഇസ്‌ലാഹി സെന്റർ
 lede: For decades the Jeddah Indian Islahi Center has run Quran and Hadith classes, a madrasa, Quran memorisation, a preschool and weekly talks for the Malayali community in Jeddah.
+lede_ml: പതിറ്റാണ്ടുകളായി ജിദ്ദയിലെ മലയാളി സമൂഹത്തിനായി ഖുർആൻ, ഹദീസ് ക്ലാസുകളും മദ്രസയും ഖുർആൻ മനഃപാഠ പഠനവും പ്രീസ്കൂളും പ്രതിവാര പ്രഭാഷണങ്ങളും ജിദ്ദ ഇന്ത്യൻ ഇസ്‌ലാഹി സെന്റർ നടത്തിവരുന്നു.
 sections:
   - id: introduction
     heading: Introduction

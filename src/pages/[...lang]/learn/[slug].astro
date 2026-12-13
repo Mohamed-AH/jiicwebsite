@@ -1,44 +1,53 @@
 ---
 import { getCollection, type CollectionEntry } from "astro:content";
-import Base from "../../layouts/Base.astro";
-import PageHead from "../../components/PageHead.astro";
-import Icon from "../../components/Icon.astro";
-import { site } from "../../lib/site";
+import Base from "../../../layouts/Base.astro";
+import PageHead from "../../../components/PageHead.astro";
+import Icon from "../../../components/Icon.astro";
+import { site } from "../../../lib/site";
+import { ui, lp, pick, langFromParam, langPaths, type Lang } from "../../../lib/i18n";
 
 export async function getStaticPaths() {
   const progs = await getCollection("programmes");
-  return progs.map((p) => ({ params: { slug: p.id }, props: { prog: p, others: progs.filter((o) => o.id !== p.id).sort((a, b) => a.data.order - b.data.order) } }));
+  return langPaths().flatMap(({ params }) =>
+    progs.map((p) => ({ params: { ...params, slug: p.id }, props: { prog: p, others: progs.filter((o) => o.id !== p.id).sort((a, b) => a.data.order - b.data.order) } })),
+  );
 }
 interface Props { prog: CollectionEntry<"programmes">; others: CollectionEntry<"programmes">[] }
 const { prog, others } = Astro.props;
+const lang = langFromParam(Astro.params.lang) as Lang;
+const t = ui(lang);
+const ml = lang === "ml";
 const d = prog.data;
+const title = pick(lang, d.title, d.title_ml);
+const summary = pick(lang, d.summary, d.summary_ml);
 const wa = site.mobiles.find((m) => m.whatsapp);
 ---
-<Base title={d.title} description={d.summary}>
+<Base title={title} description={summary} lang={lang}>
   <PageHead
-    eyebrow="Learn at JIIC"
-    title={d.title}
+    eyebrow={t.learnEyebrow}
+    title={title}
     titleMl={d.title_ml}
-    lede={d.summary}
-    crumbs={[{ label: "Learn", href: "/learn/" }, { label: d.title, href: `/learn/${prog.id}/` }]}
+    lede={summary}
+    crumbs={[{ label: t.learnCrumb, href: "/learn/" }, { label: title, href: `/learn/${prog.id}/` }]}
+    lang={lang}
   >
     <div class="cluster ph-actions">
-      <a class="btn" href={`/admissions/?for=${prog.id}`}><Icon name="book" /> How to apply</a>
-      {wa && <a class="btn btn-ghost" href={`https://wa.me/${wa.tel.replace(/\D/g, "")}`}><Icon name="whatsapp" /> Ask on WhatsApp</a>}
+      <a class="btn" href={lp(lang, `/admissions/?for=${prog.id}`)}><Icon name="book" /> {t.howToApply}</a>
+      {wa && <a class="btn btn-ghost" href={`https://wa.me/${wa.tel.replace(/\D/g, "")}`}><Icon name="whatsapp" /> {t.askWhatsapp}</a>}
     </div>
   </PageHead>
 
   <div class="section wrap-narrow stack">
     {d.sections.length === 0 && (
-      <p class="placeholder">Details of this programme will be added here soon. For timings and fees, call the office on <a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a>.</p>
+      <p class="placeholder">{t.progSoon[0]}<a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a>{t.progSoon[1]}</p>
     )}
     {d.sections.map((s) => (
       <section class="prog-section" aria-labelledby={`s-${s.heading.replace(/\W+/g, "-").toLowerCase()}`}>
-        <h2 id={`s-${s.heading.replace(/\W+/g, "-").toLowerCase()}`}>{s.heading}</h2>
-        {s.heading_ml && <p class="h-ml" lang="ml">{s.heading_ml}</p>}
+        <h2 id={`s-${s.heading.replace(/\W+/g, "-").toLowerCase()}`}>{pick(lang, s.heading, s.heading_ml)}</h2>
+        {s.heading_ml && !ml && <p class="h-ml" lang="ml">{s.heading_ml}</p>}
         {s.facts.length > 0 && (
           <dl class="facts">
-            {s.facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
+            {s.facts.map((f) => <div><dt>{pick(lang, f.label, f.label_ml)}</dt><dd>{pick(lang, f.value, f.value_ml)}</dd></div>)}
           </dl>
         )}
         {s.intro_ml && <p class="intro" lang="ml">{s.intro_ml}</p>}
@@ -53,10 +62,10 @@ const wa = site.mobiles.find((m) => m.whatsapp);
 
   <section class="section others-band" aria-labelledby="others-title">
     <div class="wrap">
-      <h2 id="others-title" class="others-title">Other programmes</h2>
+      <h2 id="others-title" class="others-title">{t.otherProgs}</h2>
       <ul class="others" role="list">
         {others.map((o) => (
-          <li><a href={`/learn/${o.id}/`}><span>{o.data.title}</span><span class="o-ml" lang="ml">{o.data.title_ml}</span></a></li>
+          <li><a href={lp(lang, `/learn/${o.id}/`)}><span>{ml ? o.data.title_ml : o.data.title}</span><span class="o-ml" lang={ml ? "en" : "ml"}>{ml ? o.data.title : o.data.title_ml}</span></a></li>
         ))}
       </ul>
     </div>

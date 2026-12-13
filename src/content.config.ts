@@ -8,7 +8,7 @@ const section = z.object({
   heading_ml: z.string().optional(),
   intro_ml: z.string().optional(),
   points_ml: z.array(z.string()).default([]),
-  facts: z.array(z.object({ label: z.string(), value: z.string() })).default([]),
+  facts: z.array(z.object({ label: z.string(), value: z.string(), label_ml: z.string().optional(), value_ml: z.string().optional() })).default([]),
 });
 
 const programmes = defineCollection({
@@ -17,6 +17,7 @@ const programmes = defineCollection({
     title: z.string(),
     title_ml: z.string(),
     summary: z.string(),
+    summary_ml: z.string().optional(),
     order: z.number(),
     icon: z.string().default("book"),
     applying_for: z.array(z.string()).default([]),
@@ -30,6 +31,7 @@ const pages = defineCollection({
     title: z.string(),
     title_ml: z.string().optional(),
     lede: z.string().optional(),
+    lede_ml: z.string().optional(),
     sections: z.array(z.object({ id: z.string(), heading: z.string(), heading_ml: z.string().optional(), paragraphs_ml: z.array(z.string()) })).default([]),
   }),
 });

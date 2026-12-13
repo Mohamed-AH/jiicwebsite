@@ -28,31 +28,33 @@ export const site = {
   },
 };
 
-export type NavItem = { label: string; href: string; ml?: string; children?: NavItem[] };
+export type NavItem = { label: string; href: string; ml: string; children?: NavItem[] };
 
-/** Six real destinations, replacing eleven menu items where four were dead "#" links. */
+/** Six real destinations, replacing eleven menu items where four were dead "#" links. `ml` is the Malayalam label. */
 export const mainNav: NavItem[] = [
   {
     label: "Classes & Activities",
+    ml: "ക്ലാസുകൾ",
     href: "/classes/",
     children: [
-      { label: "This week", href: "/classes/" },
-      { label: "News & reports", href: "/news/" },
-      { label: "Activities", href: "/activities/" },
+      { label: "This week", ml: "ഈ ആഴ്ചയിലെ ക്ലാസുകൾ", href: "/classes/" },
+      { label: "News & reports", ml: "വാർത്തകളും റിപ്പോർട്ടുകളും", href: "/news/" },
+      { label: "Activities", ml: "പ്രവർത്തനങ്ങൾ", href: "/activities/" },
     ],
   },
   {
     label: "Learn",
+    ml: "പഠനം",
     href: "/learn/",
     children: [
-      { label: "Madrasa", href: "/learn/madrasa/" },
-      { label: "Al-Fitrah Preschool", href: "/learn/al-fitrah/" },
-      { label: "Tahfeez ul Quran", href: "/learn/tahfeez/" },
-      { label: "Summer Class", href: "/learn/summer-class/" },
+      { label: "Madrasa", ml: "മദ്രസ", href: "/learn/madrasa/" },
+      { label: "Al-Fitrah Preschool", ml: "അൽ ഫിത്റ പ്രീസ്കൂൾ", href: "/learn/al-fitrah/" },
+      { label: "Tahfeez ul Quran", ml: "തഹ്ഫീളുൽ ഖുർആൻ", href: "/learn/tahfeez/" },
+      { label: "Summer Class", ml: "അവധിക്കാല കോഴ്സ്", href: "/learn/summer-class/" },
     ],
   },
-  { label: "Videos", href: "/videos/" },
-  { label: "Results", href: "/results/" },
-  { label: "About", href: "/about/" },
-  { label: "Contact", href: "/contact/" },
+  { label: "Videos", ml: "വീഡിയോ", href: "/videos/" },
+  { label: "Results", ml: "പരീക്ഷാഫലം", href: "/results/" },
+  { label: "About", ml: "ഞങ്ങളെക്കുറിച്ച്", href: "/about/" },
+  { label: "Contact", ml: "ബന്ധപ്പെടുക", href: "/contact/" },
 ];

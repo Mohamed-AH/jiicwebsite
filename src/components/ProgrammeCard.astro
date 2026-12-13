@@ -1,14 +1,16 @@
 ---
 import Icon from "./Icon.astro";
-interface Props { slug: string; name: string; nameMl: string; summary: string; icon: string; status?: "open" | "closed" | null; index?: number }
-const { slug, name, nameMl, summary, icon, status, index = 0 } = Astro.props;
+import { ui, lp, type Lang } from "../lib/i18n";
+interface Props { slug: string; name: string; nameMl: string; summary: string; summaryMl?: string; icon: string; status?: "open" | "closed" | null; index?: number; lang?: Lang }
+const { slug, name, nameMl, summary, summaryMl, icon, status, index = 0, lang = "en" } = Astro.props;
+const ml = lang === "ml";
 ---
 <article class="prog reveal" style={`--d:${index}`}>
   <span class="prog-icon" aria-hidden="true"><Icon name={icon} size={26} /></span>
-  <h3><a href={`/learn/${slug}/`}>{name}</a></h3>
-  <p class="prog-ml" lang="ml">{nameMl}</p>
-  <p class="prog-sum">{summary}</p>
-  {status === "open" && <span class="state open">Admissions open</span>}
+  <h3><a href={lp(lang, `/learn/${slug}/`)}>{ml ? nameMl : name}</a></h3>
+  {ml ? <p class="prog-en" lang="en">{name}</p> : <p class="prog-ml" lang="ml">{nameMl}</p>}
+  <p class="prog-sum">{ml && summaryMl ? summaryMl : summary}</p>
+  {status === "open" && <span class="state open">{ui(lang).admissionsOpen}</span>}
 </article>
 <style>
   .prog {
@@ -26,6 +28,7 @@ const { slug, name, nameMl, summary, icon, status, index = 0 } = Astro.props;
   h3 a { color: var(--fg); text-decoration: none; }
   h3 a::after { content: ""; position: absolute; inset: 0; }
   .prog-ml { color: var(--accent); font-family: var(--font-ml-display); font-weight: 600; line-height: 1.4; }
+  .prog-en { color: var(--accent); font-family: var(--font-body); font-weight: 600; font-size: var(--step--1); }
   .prog-sum { font-size: var(--step--1); color: var(--fg-muted); }
   .state { justify-self: start; margin-block-start: 0.4rem; font-size: var(--step--2); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.25rem 0.5rem; border-radius: 2px; }
   .state.open { background: var(--laterite); color: #fff8ee; }

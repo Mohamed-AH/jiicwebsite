@@ -1,48 +1,54 @@
 ---
-import Base from "../../layouts/Base.astro";
-import PageHead from "../../components/PageHead.astro";
-import Icon from "../../components/Icon.astro";
-import { publishedExams, type Exam } from "../../lib/data";
-import { isDemo, mediaUrl } from "../../lib/db";
-import { site } from "../../lib/site";
+import Base from "../../../layouts/Base.astro";
+import PageHead from "../../../components/PageHead.astro";
+import Icon from "../../../components/Icon.astro";
+import { publishedExams, type Exam } from "../../../lib/data";
+import { isDemo, mediaUrl } from "../../../lib/db";
+import { site } from "../../../lib/site";
+import { ui, lp, pick, langFromParam } from "../../../lib/i18n";
 
 export const prerender = false;
 
+const lang = langFromParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const t = ui(lang);
+const ml = lang === "ml";
 let exams: Exam[] = [];
 try { exams = await publishedExams(); } catch { exams = []; }
 Astro.response.headers.set("Cache-Control", "public, max-age=0, s-maxage=60");
 const how: Record<Exam["mode"], string> = {
-  lookup: "Check with roll number and date of birth",
-  roll_only: "List of roll numbers that passed",
-  pdf: "Results sheet (PDF)",
-  link: "Results on another website",
+  lookup: t.howLookup("dob"),
+  roll_only: t.howRollOnly,
+  pdf: t.howPdf,
+  link: t.howLink,
 };
-const href = (e: Exam) => (e.mode === "pdf" ? mediaUrl(e.pdf_key) : e.mode === "link" ? e.link_url : `/results/${e.slug}/`) ?? "#";
+const href = (e: Exam) => (e.mode === "pdf" ? mediaUrl(e.pdf_key) : e.mode === "link" ? e.link_url : lp(lang, `/results/${e.slug}/`)) ?? "#";
 ---
-<Base title="Exam results" description="Madrasa and Quran exam results from JIIC Jeddah." noindex demo={isDemo()}>
+<Base title={t.resultsTitle} description={t.resultsDesc} noindex demo={isDemo()} lang={lang}>
   <PageHead
-    eyebrow="Results"
-    title="Exam results"
+    eyebrow={t.resultsEyebrow}
+    title={t.resultsTitle}
     titleMl="പരീക്ഷാ ഫലം"
-    lede="Choose an exam to see its results. Results are kept online for the current academic year."
-    crumbs={[{ label: "Results", href: "/results/" }]}
+    lede={t.resultsLede}
+    crumbs={[{ label: t.resultsEyebrow, href: "/results/" }]}
+    lang={lang}
   />
-  <section class="section wrap-narrow" aria-label="Published results">
+  <section class="section wrap-narrow" aria-label={t.publishedResults}>
     {exams.length === 0 ? (
       <div class="empty">
-        <p>No results are published right now. When an exam's results are out, they'll appear here and on the home page.</p>
-        <p>For older results, call the office on <a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a>.</p>
+        <p>{t.resultsEmpty}</p>
+        <p>{t.olderResults[0]}<a href={`tel:${site.phones[0].tel}`}>{site.phones[0].display}</a>{t.olderResults[1]}</p>
       </div>
     ) : (
       <ul class="exams" role="list">
         {exams.map((e) => (
           <li>
             <a class="exam" href={href(e)} rel={e.mode === "link" ? "noopener" : undefined}>
-              <span class="ex-title">{e.title}</span>
-              {e.title_ml && <span class="ex-ml" lang="ml">{e.title_ml}</span>}
+              <span class="ex-title">{pick(lang, e.title, e.title_ml)}</span>
+              {e.title_ml && !ml && <span class="ex-ml" lang="ml">{e.title_ml}</span>}
               <span class="ex-how meta">
                 {e.academic_year && <span>{e.academic_year}</span>}
-                <span>{e.mode === "lookup" ? `Check with roll number${e.second_field === "mobile" ? " and mobile number" : e.second_field === "dob" ? " and date of birth" : ""}` : how[e.mode]}</span>
+                <span>{e.mode === "lookup" ? t.howLookup(e.second_field ?? null) : how[e.mode]}</span>
               </span>
               <Icon name={e.mode === "pdf" ? "download" : e.mode === "link" ? "external" : "arrow"} class="ex-go" />
             </a>

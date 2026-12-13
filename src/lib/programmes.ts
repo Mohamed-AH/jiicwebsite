@@ -5,13 +5,15 @@ export const programmes = [
     name: "Madrasa",
     nameMl: "മദ്രസ",
     summary: "Islamic studies for children at the Shaikhul Islam Ibn Taymiyyah Madrasa, taught by experienced teachers.",
+    summaryMl: "പരിചയസമ്പന്നരായ അധ്യാപകരുടെ നേതൃത്വത്തിൽ ശൈഖുൽ ഇസ്‌ലാം ഇബ്നു തൈമിയ മദ്രസയിൽ കുട്ടികൾക്ക് ഇസ്‌ലാമിക പഠനം.",
     icon: "book",
   },
   {
     slug: "al-fitrah",
     name: "Al-Fitrah Preschool",
-    nameMl: "അൽ ഫിത്റ",
+    nameMl: "അൽ ഫിത്റ പ്രീസ്കൂൾ",
     summary: "An Islamic preschool for young children in Jeddah.",
+    summaryMl: "ജിദ്ദയിലെ കൊച്ചുകുട്ടികൾക്കായി ഒരു ഇസ്‌ലാമിക പ്രീസ്കൂൾ.",
     icon: "home",
   },
   {
@@ -19,13 +21,15 @@ export const programmes = [
     name: "Tahfeez ul Quran",
     nameMl: "തഹ്ഫീളുൽ ഖുർആൻ",
     summary: "Quran memorisation classes in modern smart classrooms, raising huffaz from among our own children.",
+    summaryMl: "ആധുനിക സ്മാർട്ട് ക്ലാസ് മുറികളിൽ ഖുർആൻ മനഃപാഠ പരിശീലനം; നമ്മുടെ കുട്ടികളിൽ നിന്നുതന്നെ ഹാഫിളുകളെ വാർത്തെടുക്കുന്നു.",
     icon: "award",
   },
   {
     slug: "summer-class",
     name: "Summer Class",
-    nameMl: "സമ്മർ ക്ലാസ്",
+    nameMl: "അവധിക്കാല മതപഠന കോഴ്സ്",
     summary: "Learning and activities for children during the school summer holidays.",
+    summaryMl: "സ്കൂൾ വേനലവധിക്കാലത്ത് കുട്ടികൾക്ക് പഠനവും വിനോദ പ്രവർത്തനങ്ങളും.",
     icon: "calendar",
   },
 ] as const;

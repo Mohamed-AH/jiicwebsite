@@ -1,0 +1,53 @@
+---
+import Base from "../../../layouts/Base.astro";
+import PageHead from "../../../components/PageHead.astro";
+import NoticeCard from "../../../components/NoticeCard.astro";
+import NewsCard from "../../../components/NewsCard.astro";
+import { activeNotices, newsList } from "../../../lib/data";
+import { isDemo } from "../../../lib/db";
+import { ui, lp, langFromParam } from "../../../lib/i18n";
+
+export const prerender = false;
+
+const lang = langFromParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const t = ui(lang);
+
+const [notices, reports] = await Promise.all([activeNotices(24), newsList({ kinds: ["activity", "report"], limit: 12 })]);
+---
+<Base title={t.activitiesTitle} description={t.activitiesDesc} demo={isDemo()} lang={lang}>
+  <PageHead
+    eyebrow={t.classesEyebrow}
+    title={t.activitiesHeading}
+    titleMl="പ്രവർത്തനങ്ങൾ"
+    lede={t.activitiesLede}
+    crumbs={[{ label: t.activitiesTitle, href: "/activities/" }]}
+    lang={lang}
+  />
+  <section class="section wrap" aria-labelledby="notices-h">
+    <h2 id="notices-h" class="sub-h">{t.currentNotices}</h2>
+    {notices.length ? (
+      <ul class="notices" role="list">{notices.map((n, i) => <li><NoticeCard notice={n} index={i} lang={lang} /></li>)}</ul>
+    ) : (
+      <p class="empty">{t.noticesEmpty}</p>
+    )}
+  </section>
+  <section class="section wrap" aria-labelledby="reports-h">
+    <div class="head-row">
+      <h2 id="reports-h" class="sub-h">{t.recentActivities}</h2>
+      <a class="link-arrow" href={lp(lang, "/news/?kind=activity")}>{t.allActivities}</a>
+    </div>
+    {reports.length ? (
+      <ul class="news-grid" role="list">{reports.map((n) => <li><NewsCard item={n} lang={lang} /></li>)}</ul>
+    ) : (
+      <p class="empty">{t.reportsEmpty}</p>
+    )}
+  </section>
+</Base>
+<style>
+  .sub-h { font-size: var(--step-2); margin-block-end: var(--space-s); }
+  .head-row { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; }
+  .notices { padding: 0; display: grid; gap: var(--space-s); grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+  .news-grid { padding: 0; display: grid; gap: var(--space-l) var(--space-m); grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+  .empty { color: var(--fg-muted); }
+</style>

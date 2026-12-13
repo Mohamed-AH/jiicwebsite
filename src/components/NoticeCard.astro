@@ -3,9 +3,14 @@ import type { Notice } from "../lib/data";
 import { mediaUrl } from "../lib/db";
 import { formatShort } from "../lib/dates";
 import Icon from "./Icon.astro";
-interface Props { notice: Notice; index?: number }
-const { notice: n, index = 0 } = Astro.props;
-const labels: Record<string, string> = { admission: "Admission", exam: "Exam", event: "Event", general: "Notice" };
+import { ui, type Lang } from "../lib/i18n";
+interface Props { notice: Notice; index?: number; lang?: Lang }
+const { notice: n, index = 0, lang = "en" } = Astro.props;
+const t = ui(lang);
+const labels = t.noticeTypes;
+// On the Malayalam site the Malayalam title leads when the editor gave one
+const mainTitle = lang === "ml" && n.title_ml ? n.title_ml : n.title;
+const subTitle = lang === "ml" ? null : n.title_ml;
 const img = mediaUrl(n.image_key);
 const pdf = mediaUrl(n.pdf_key);
 const titleId = `notice-${n.id}`;
@@ -15,21 +20,21 @@ const titleId = `notice-${n.id}`;
     {img ? (
       <img src={img} alt={n.image_alt ?? ""} width={n.image_w ?? 800} height={n.image_h ?? 1000} loading={index > 0 ? "lazy" : "eager"} decoding="async" />
     ) : (
-      <div class="poster-text" aria-hidden="true"><span class="display">{n.title}</span></div>
+      <div class="poster-text" aria-hidden="true"><span class="display">{mainTitle}</span></div>
     )}
     <span class="chip">{labels[n.type]}</span>
   </div>
   <div class="notice-body">
     <h3 id={titleId}>
-      {n.title}
-      {n.title_ml && <span class="t-ml" lang="ml">{n.title_ml}</span>}
+      {mainTitle}
+      {subTitle && <span class="t-ml" lang="ml">{subTitle}</span>}
     </h3>
     {n.caption && <p class="cap">{n.caption}</p>}
-    {n.poster_text && <details class="poster-details"><summary>Read the poster</summary><p>{n.poster_text}</p></details>}
+    {n.poster_text && <details class="poster-details"><summary>{t.readPoster}</summary><p>{n.poster_text}</p></details>}
     <div class="notice-foot">
-      {n.show_until && <p class="meta"><Icon name="clock" size={16} /> Until {formatShort(n.show_until + "T12:00:00Z")}</p>}
+      {n.show_until && <p class="meta"><Icon name="clock" size={16} /> {t.until(formatShort(n.show_until + "T12:00:00Z", lang))}</p>}
       <div class="cluster">
-        {n.link_url && <a class="btn" href={n.link_url}>{n.link_label ?? "Details"}</a>}
+        {n.link_url && <a class="btn" href={n.link_url}>{n.link_label ?? t.details}</a>}
         {pdf && <a class="btn btn-ghost" href={pdf}><Icon name="download" /> PDF</a>}
       </div>
     </div>

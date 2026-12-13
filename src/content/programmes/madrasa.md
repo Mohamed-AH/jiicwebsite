@@ -2,6 +2,7 @@
 title: Madrasa
 title_ml: മദ്രസ
 summary: Islamic studies for children at the Shaikhul Islam Ibn Taymiyyah Madrasa, taught by experienced teachers.
+summary_ml: പരിചയസമ്പന്നരായ അധ്യാപകരുടെ നേതൃത്വത്തിൽ ശൈഖുൽ ഇസ്‌ലാം ഇബ്നു തൈമിയ മദ്രസയിൽ കുട്ടികൾക്ക് ഇസ്‌ലാമിക പഠനം.
 order: 1
 icon: book
 applying_for: [MADRASA ADMISSION]
