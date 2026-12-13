@@ -14,7 +14,7 @@ interface Props {
   description?: string;
   image?: string;
   noindex?: boolean;
-  /** The page's language: English, or Malayalam on /ml/ pages. */
+  /** The page's language: Malayalam, or English on /en/ pages. */
   lang?: Lang;
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
   demo?: boolean;
@@ -27,7 +27,7 @@ const {
   description,
   image = "/og/default.png",
   noindex = false,
-  lang = "en",
+  lang = "ml",
   jsonLd,
   demo = false,
   bodyClass,
@@ -70,7 +70,7 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
       <>
         <link rel="alternate" hreflang="en" href={alternates.en} />
         <link rel="alternate" hreflang="ml" href={alternates.ml} />
-        <link rel="alternate" hreflang="x-default" href={alternates.en} />
+        <link rel="alternate" hreflang="x-default" href={alternates.ml} />
       </>
     )}
     {noindex && <meta name="robots" content="noindex, nofollow" />}
@@ -89,8 +89,18 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="alternate" type="application/rss+xml" title="JIIC news" href="/news/rss.xml" />
     <script is:inline>
-      // Apply a saved day or night choice before first paint
-      try { const t = localStorage.getItem("jiic-theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+      // Before first paint: apply the saved day or night choice, and open the reader's saved language.
+      // Malayalam lives at the plain addresses and English under /en; the switch links save the choice (below).
+      try {
+        const t = localStorage.getItem("jiic-theme");
+        if (t === "day" || t === "isha") document.documentElement.dataset.theme = t;
+        const want = localStorage.getItem("jiic-lang");
+        if ((want === "en" || want === "ml") && want !== document.documentElement.lang) {
+          const bare = location.pathname.replace(/^\/en(?=\/|$)/, "") || "/";
+          const to = want === "en" ? (bare === "/" ? "/en/" : "/en" + bare) : bare;
+          if (to !== location.pathname) location.replace(to + location.search + location.hash);
+        }
+      } catch {}
     </script>
     <script type="application/ld+json" set:html={JSON.stringify(ld)} />
     <slot name="head" />
@@ -112,6 +122,9 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
     </MobileDock>
     <script is:inline>
       document.addEventListener("click", (e) => {
+        // Remember the language the reader picks, so the site opens in it next time
+        const l = e.target instanceof Element && e.target.closest("[data-lang-switch]");
+        if (l) { try { localStorage.setItem("jiic-lang", l.getAttribute("hreflang")); } catch {} return; }
         const b = e.target instanceof Element && e.target.closest("[data-theme-toggle]");
         if (!b) return;
         const root = document.documentElement;

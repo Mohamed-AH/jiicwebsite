@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /desk/
+Disallow: /admin/
+
+Sitemap: https://islahicenter.org/sitemap.xml

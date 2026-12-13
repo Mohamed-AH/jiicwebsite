@@ -4,7 +4,7 @@ import { mediaUrl } from "../lib/db";
 import { formatShort } from "../lib/dates";
 import { ui, lp, type Lang } from "../lib/i18n";
 interface Props { item: NewsItem; feature?: boolean; lang?: Lang }
-const { item: n, feature = false, lang = "en" } = Astro.props;
+const { item: n, feature = false, lang = "ml" } = Astro.props;
 const href = lp(lang, `/news/${n.year}/${n.slug}/`);
 const img = mediaUrl(n.lead_image_key);
 const kinds = ui(lang).newsKinds;

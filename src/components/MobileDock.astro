@@ -7,7 +7,7 @@ import Icon from "./Icon.astro";
 import { mainNav, site } from "../lib/site";
 import { ui, lp, otherLangHref, type Lang } from "../lib/i18n";
 interface Props { path: string; lang?: Lang }
-const { path, lang = "en" } = Astro.props;
+const { path, lang = "ml" } = Astro.props;
 const t = ui(lang);
 const other: Lang = lang === "ml" ? "en" : "ml";
 const label = (item: { label: string; ml: string }) => (lang === "ml" ? item.ml : item.label);
@@ -45,7 +45,7 @@ const isCurrent = (href: string) => {
   <div class="sheet-grip" aria-hidden="true"></div>
   <div class="sheet-head">
     <p class="eyebrow">{t.menu}</p>
-    <a class="sheet-lang" href={otherLangHref(Astro.url, other)} hreflang={other} lang={other}>{other === "ml" ? "മലയാളം" : "English"}</a>
+    <a class="sheet-lang" href={otherLangHref(Astro.url, other)} hreflang={other} lang={other} data-lang-switch>{other === "ml" ? "മലയാളം" : "English"}</a>
     <button type="button" class="sheet-close" popovertarget="menu-sheet" popovertargetaction="hide" aria-label={t.closeMenu}>
       <Icon name="close" size={22} />
     </button>

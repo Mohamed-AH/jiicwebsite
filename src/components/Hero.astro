@@ -5,7 +5,7 @@ import { site } from "../lib/site";
 import { formatLong, formatHijri, formatHijriAr } from "../lib/dates";
 import { ui, lp, type Lang } from "../lib/i18n";
 interface Props { lang?: Lang }
-const { lang = "en" } = Astro.props;
+const { lang = "ml" } = Astro.props;
 const t = ui(lang);
 const now = new Date();
 const words = t.heroWords;

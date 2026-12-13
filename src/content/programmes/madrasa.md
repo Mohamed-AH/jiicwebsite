@@ -20,4 +20,15 @@ sections:
       - കലാ കായിക മത്സരങ്ങൾ, സമ്മാനങ്ങൾ.
       - മിതമായ ഫീസ്, ഗുണനിലവാരമുള്ള അധ്യാപനം.
       - ജിദ്ദയുടെ എല്ലാ ഭാഗത്ത് നിന്നും വാഹന സൗകര്യം.
+    points:
+      - "Approved by the Ministry of Islamic Affairs."
+      - "In-depth study of the Islamic sciences."
+      - "Quran recitation and memorisation."
+      - "Arabic and Malayalam language study."
+      - "Separate classrooms and teachers for boys and girls."
+      - "Multimedia classes."
+      - "Classes on mental health, physical health and personal development."
+      - "Arts and sports competitions, with prizes."
+      - "Moderate fees and quality teaching."
+      - "Transport from all parts of Jeddah."
 ---

@@ -4,7 +4,7 @@ import Icon from "./Icon.astro";
 import { mainNav, site } from "../lib/site";
 import { ui, lp, otherLangHref, type Lang } from "../lib/i18n";
 interface Props { lang?: Lang }
-const { lang = "en" } = Astro.props;
+const { lang = "ml" } = Astro.props;
 const t = ui(lang);
 const other: Lang = lang === "ml" ? "en" : "ml";
 const year = new Date().getFullYear();
@@ -61,7 +61,7 @@ const year = new Date().getFullYear();
       <div class="f-social">
         <a href={site.social.youtube} aria-label={t.fYoutube}><Icon name="youtube" size={22} /></a>
         <a href={site.social.facebook} aria-label={t.fFacebook}><Icon name="facebook" size={22} /></a>
-        <a class="f-lang" href={otherLangHref(Astro.url, other)} hreflang={other} lang={other}>{other === "ml" ? "മലയാളം" : "English"}</a>
+        <a class="f-lang" href={otherLangHref(Astro.url, other)} hreflang={other} lang={other} data-lang-switch>{other === "ml" ? "മലയാളം" : "English"}</a>
       </div>
     </div>
   </div>

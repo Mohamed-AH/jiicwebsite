@@ -9,7 +9,7 @@ export const site = {
   url: "https://islahicenter.org",
   timeZone: "Asia/Riyadh",
   address: {
-    lines: ["Behind Masjid Malik Saud", "Madeena Road", "Jeddah, Saudi Arabia"],
+    lines: ["Behind Masjid Malik Saud", "Madinah Road", "Jeddah, Saudi Arabia"],
     mapUrl: "https://www.google.com/maps/search/?api=1&query=Masjid+Malik+Saud+Madinah+Road+Jeddah",
   },
   phones: [

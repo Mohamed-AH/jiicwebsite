@@ -5,7 +5,7 @@ import { dayName, formatTime, formatShort } from "../lib/dates";
 import { ui, type Lang } from "../lib/i18n";
 import Icon from "./Icon.astro";
 interface Props { day: DayPlan; label?: string; headingLevel?: 2 | 3; compact?: boolean; lang?: Lang }
-const { day, label, headingLevel = 3, compact = false, lang = "en" } = Astro.props;
+const { day, label, headingLevel = 3, compact = false, lang = "ml" } = Astro.props;
 const t = ui(lang);
 const H = `h${headingLevel}` as "h2" | "h3";
 const name = label ?? dayName(day.weekday, lang);

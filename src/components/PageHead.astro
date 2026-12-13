@@ -2,7 +2,7 @@
 /** Opening band for inner pages: eyebrow, title, Malayalam title and a short lede over the roshan lattice. */
 import { ui, lp, type Lang } from "../lib/i18n";
 interface Props { eyebrow?: string; title?: string; titleMl?: string; lede?: string; crumbs?: { label: string; href: string }[]; lang?: Lang }
-const { eyebrow, title, titleMl, lede, crumbs = [], lang = "en" } = Astro.props;
+const { eyebrow, title, titleMl, lede, crumbs = [], lang = "ml" } = Astro.props;
 const t = ui(lang);
 ---
 <header class:list={["page-head", { slim: !title }]}>

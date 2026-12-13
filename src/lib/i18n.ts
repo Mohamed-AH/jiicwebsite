@@ -1,7 +1,8 @@
 /**
  * English and Malayalam wording for the public site.
  *
- * English pages live at their usual addresses (/classes/); Malayalam pages add /ml in front (/ml/classes/).
+ * Malayalam is the main language: Malayalam pages live at the usual addresses (/classes/), and English pages
+ * add /en in front (/en/classes/). The site remembers the reader's last choice (see LANG_KEY).
  * Every key in `en` must have a Malayalam version in `ml`: TypeScript checks this.
  * Where a sentence wraps a link, the entry is a list of the text around it: ["before ", " after"].
  *
@@ -9,30 +10,34 @@
  */
 
 export type Lang = "en" | "ml";
-export const LANGS: readonly Lang[] = ["en", "ml"];
+export const LANGS: readonly Lang[] = ["ml", "en"];
+/** The language at the plain addresses. */
+export const DEFAULT_LANG: Lang = "ml";
+/** Where the browser keeps the reader's language choice (localStorage). */
+export const LANG_KEY = "jiic-lang";
 
 /** The language of a page from its `[...lang]` route parameter; null for any other prefix (a 404). */
 export function langFromParam(v: string | undefined): Lang | null {
-  if (v === undefined || v === "") return "en";
-  return v === "ml" ? "ml" : null;
+  if (v === undefined || v === "") return "ml";
+  return v === "en" ? "en" : null;
 }
 
-/** The language of an address: /ml and anything under it is Malayalam. */
+/** The language of an address: /en and anything under it is English, everything else Malayalam. */
 export function langOfPath(path: string): Lang {
-  return /^\/ml(\/|$)/.test(path) ? "ml" : "en";
+  return /^\/en(\/|$)/.test(path) ? "en" : "ml";
 }
 
-/** The same address without the /ml prefix. */
+/** The same address without the /en prefix. */
 export function stripLang(path: string): string {
-  const p = path.replace(/^\/ml(?=\/|$)/, "");
+  const p = path.replace(/^\/en(?=\/|$)/, "");
   return p === "" ? "/" : p;
 }
 
-/** An internal address in the given language: lp("ml", "/classes/") is "/ml/classes/". Outside links pass through. */
+/** An internal address in the given language: lp("en", "/classes/") is "/en/classes/". Outside links pass through. */
 export function lp(lang: Lang, path: string): string {
-  if (lang === "en" || !path.startsWith("/") || path.startsWith("//")) return path;
-  if (/^\/ml(\/|$|\?|#)/.test(path)) return path;
-  return path === "/" ? "/ml/" : `/ml${path}`;
+  if (lang === "ml" || !path.startsWith("/") || path.startsWith("//")) return path;
+  if (/^\/en(\/|$|\?|#)/.test(path)) return path;
+  return path === "/" ? "/en/" : `/en${path}`;
 }
 
 /** The address of this page in the other language, keeping its query (a chosen week, filter or page). */
@@ -41,7 +46,7 @@ export function otherLangHref(url: URL, to: Lang): string {
 }
 
 /** For prerendered pages: one path per language. */
-export const langPaths = () => LANGS.map((l) => ({ params: { lang: l === "en" ? undefined : l } }));
+export const langPaths = () => LANGS.map((l) => ({ params: { lang: l === "ml" ? undefined : l } }));
 
 /** Pick the Malayalam value on Malayalam pages when there is one. */
 export const pick = <T>(lang: Lang, en: T, ml: T | null | undefined): T => (lang === "ml" && ml ? ml : en);
@@ -72,7 +77,7 @@ const en = {
   watchLive: "Watch live",
   admissions: "Admissions",
   admissionsOpen: "Admissions open",
-  address: ["Behind Masjid Malik Saud", "Madeena Road", "Jeddah, Saudi Arabia"],
+  address: ["Behind Masjid Malik Saud", "Madinah Road", "Jeddah, Saudi Arabia"],
   phoneOffice: "Office",
   phoneMobile: "Mobile",
 
@@ -156,7 +161,7 @@ const en = {
   contactTitle: "Contact",
   contactDesc: "Phone, WhatsApp, email and directions for the Jeddah Indian Islahi Center.",
   contactHeading: "Talk to the office",
-  contactLede: "Call, message on WhatsApp or visit us behind Masjid Malik Saud on Madeena Road.",
+  contactLede: "Call, message on WhatsApp or visit us behind Masjid Malik Saud on Madinah Road.",
   phone: "Phone",
   email: "Email",
   messageTo: (n: string) => `Message ${n}`,
@@ -235,7 +240,7 @@ const en = {
   noFilterVideos: (f: string) => `No videos are listed under ${f} yet.`,
   seeAllVideos: "See all videos",
   orBrowse: ", or browse the channel on YouTube.",
-  videosEmpty: "Over a thousand classes and talks are on the JIIC YouTube channel. The newest will be listed here once the channel is connected.",
+  videosEmpty: "Over a thousand classes and talks are on the JIIC YouTube channel.",
   watchOnYoutube: "Watch on YouTube",
   shorts: "Shorts",
   allOnYoutube: (n: number) => `All ${n} on YouTube`,
@@ -520,7 +525,7 @@ const ml: Dict = {
   noFilterVideos: (f) => `“${f}” വിഭാഗത്തിൽ ഇതുവരെ വീഡിയോകളില്ല.`,
   seeAllVideos: "എല്ലാ വീഡിയോകളും കാണുക",
   orBrowse: ", അല്ലെങ്കിൽ യൂട്യൂബിൽ ചാനൽ കാണുക.",
-  videosEmpty: "ആയിരത്തിലധികം ക്ലാസുകളും പ്രഭാഷണങ്ങളും JIIC യൂട്യൂബ് ചാനലിലുണ്ട്. ചാനൽ ബന്ധിപ്പിച്ചാൽ പുതിയവ ഇവിടെ കാണാം.",
+  videosEmpty: "ആയിരത്തിലധികം ക്ലാസുകളും പ്രഭാഷണങ്ങളും JIIC യൂട്യൂബ് ചാനലിലുണ്ട്.",
   watchOnYoutube: "യൂട്യൂബിൽ കാണുക",
   shorts: "ഷോർട്ട്സ്",
   allOnYoutube: (n) => `${n} വീഡിയോകളും യൂട്യൂബിൽ`,

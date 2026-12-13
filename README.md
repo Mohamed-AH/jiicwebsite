@@ -12,7 +12,7 @@ the bucket or Cloudflare's secret settings.
 
 | Path | What it holds |
 | --- | --- |
-| `src/pages/` | Pages: home, classes, learn, about, contact, admissions, results, news, activities, videos. |
+| `src/pages/` | Pages: home, classes, learn, about, contact, admissions, results, news, activities, videos. Malayalam is the main language at the plain addresses; English is under `/en/`. The site remembers each reader's language and day or night choice in their browser. |
 | `src/content/` | Programme pages and the About page, in Malayalam and English. Editors change these in Sveltia CMS at `/admin`. |
 | `src/pages/desk/` | The JIIC Desk at `/desk`: notices, classes, news, results, videos, groups, settings and people. |
 | `src/lib/desk/` | Desk sign-in (Cloudflare Access) and roles, form checks, uploads, the change log. |

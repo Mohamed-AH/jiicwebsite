@@ -4,7 +4,7 @@ import { admissionNotice } from "../lib/data";
 import Icon from "./Icon.astro";
 import { ui, lp, type Lang } from "../lib/i18n";
 interface Props { variant?: "header" | "sheet"; lang?: Lang }
-const { variant = "header", lang = "en" } = Astro.props;
+const { variant = "header", lang = "ml" } = Astro.props;
 const t = ui(lang);
 const href = lp(lang, "/admissions/");
 let open = false;

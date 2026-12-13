@@ -5,7 +5,7 @@ import { formatShort } from "../lib/dates";
 import Icon from "./Icon.astro";
 import { ui, lp, type Lang } from "../lib/i18n";
 interface Props { notice: Notice; index?: number; lang?: Lang }
-const { notice: n, index = 0, lang = "en" } = Astro.props;
+const { notice: n, index = 0, lang = "ml" } = Astro.props;
 const t = ui(lang);
 const labels = t.noticeTypes;
 // On the Malayalam site the Malayalam title leads when the editor gave one

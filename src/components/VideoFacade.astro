@@ -5,7 +5,7 @@
  */
 import { ui, type Lang } from "../lib/i18n";
 interface Props { id: string; title: string; thumb?: string | null; short?: boolean; duration?: number | null; live?: string | null; eager?: boolean; lang?: Lang }
-const { id, title, thumb, short = false, duration, live, eager = false, lang = "en" } = Astro.props;
+const { id, title, thumb, short = false, duration, live, eager = false, lang = "ml" } = Astro.props;
 const t = ui(lang);
 const src = thumb ?? `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 const fmt = (s: number) => {

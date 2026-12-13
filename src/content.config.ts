@@ -8,6 +8,9 @@ const section = z.object({
   heading_ml: z.string().optional(),
   intro_ml: z.string().optional(),
   points_ml: z.array(z.string()).default([]),
+  /** English versions for the English pages; without them, English pages show the Malayalam. */
+  intro: z.string().optional(),
+  points: z.array(z.string()).default([]),
   facts: z.array(z.object({ label: z.string(), value: z.string(), label_ml: z.string().optional(), value_ml: z.string().optional() })).default([]),
 });
 
@@ -32,7 +35,7 @@ const pages = defineCollection({
     title_ml: z.string().optional(),
     lede: z.string().optional(),
     lede_ml: z.string().optional(),
-    sections: z.array(z.object({ id: z.string(), heading: z.string(), heading_ml: z.string().optional(), paragraphs_ml: z.array(z.string()) })).default([]),
+    sections: z.array(z.object({ id: z.string(), heading: z.string(), heading_ml: z.string().optional(), paragraphs_ml: z.array(z.string()), paragraphs: z.array(z.string()).default([]) })).default([]),
   }),
 });
 

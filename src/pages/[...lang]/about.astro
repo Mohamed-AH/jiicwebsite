@@ -40,9 +40,11 @@ const rel = t.relations;
         <section id={s.id} aria-labelledby={`${s.id}-h`} class="ab-section">
           <h2 id={`${s.id}-h`}>{pick(lang, s.heading, s.heading_ml)}</h2>
           {s.heading_ml && !ml && <p class="h-ml" lang="ml">{s.heading_ml}</p>}
-          <div class="prose-ml" lang="ml">
-            {s.paragraphs_ml.map((p) => <p>{p}</p>)}
-          </div>
+          {!ml && s.paragraphs.length > 0 ? (
+            <div class="prose">{s.paragraphs.map((p) => <p>{p}</p>)}</div>
+          ) : (
+            <div class="prose-ml" lang="ml">{s.paragraphs_ml.map((p) => <p>{p}</p>)}</div>
+          )}
         </section>
       ))}
 
@@ -91,6 +93,8 @@ const rel = t.relations;
   .ab-section { scroll-margin-block-start: 6rem; padding-block-end: var(--space-m); }
   .ab-section h2 { font-size: var(--step-2); }
   .h-ml { font-family: var(--font-ml-display); color: var(--accent); font-size: var(--step-1); }
+  .prose { line-height: 1.75; display: grid; gap: 1em; margin-block-start: var(--space-s); max-inline-size: 68ch; }
+  .prose p:first-child::first-letter { font-size: 1.6em; color: var(--accent); }
   .prose-ml { font-family: var(--font-ml); line-height: 1.9; display: grid; gap: 1em; margin-block-start: var(--space-s); }
   .prose-ml p:first-child::first-letter { font-size: 1.6em; color: var(--accent); }
   .aff { padding: 0; display: grid; gap: var(--space-s); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); margin-block-start: var(--space-s); }

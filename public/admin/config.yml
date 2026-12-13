@@ -56,6 +56,12 @@ collections:
             widget: list
             required: false
             field: { name: point, label: Point, widget: text }
+          - { name: intro, label: Introduction in English (English pages), widget: text, required: false }
+          - name: points
+            label: Points in English (English pages)
+            widget: list
+            required: false
+            field: { name: point, label: Point, widget: text }
           - name: facts
             label: Facts (for example fees, timings, ages)
             widget: list
@@ -91,4 +97,9 @@ collections:
           - name: paragraphs_ml
             label: Paragraphs in Malayalam
             widget: list
+            field: { name: paragraph, label: Paragraph, widget: text }
+          - name: paragraphs
+            label: Paragraphs in English (English pages)
+            widget: list
+            required: false
             field: { name: paragraph, label: Paragraph, widget: text }

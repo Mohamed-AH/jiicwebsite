@@ -2,7 +2,7 @@
 import Icon from "./Icon.astro";
 import { ui, lp, type Lang } from "../lib/i18n";
 interface Props { slug: string; name: string; nameMl: string; summary: string; summaryMl?: string; icon: string; status?: "open" | "closed" | null; index?: number; lang?: Lang }
-const { slug, name, nameMl, summary, summaryMl, icon, status, index = 0, lang = "en" } = Astro.props;
+const { slug, name, nameMl, summary, summaryMl, icon, status, index = 0, lang = "ml" } = Astro.props;
 const ml = lang === "ml";
 ---
 <article class="prog reveal" style={`--d:${index}`}>
