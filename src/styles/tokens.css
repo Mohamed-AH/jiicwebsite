@@ -29,6 +29,18 @@
   --on-green: #f7f5ee;
   --on-green-muted: #c3d3c9;
 
+  /* The same colours as red-green-blue channels, so tints work on older phones too
+     (iOS 15 has no color-mix): rgb(var(--brass-rgb) / 20%) */
+  --brass-rgb: 199 165 102;
+  --green-950-rgb: 15 42 34;
+  --green-900-rgb: 24 60 50;
+  --on-green-rgb: 247 245 238;
+  --laterite-rgb: 180 83 47;
+  --accent-rgb: 71 119 93;
+  --bg-rgb: 255 255 255;
+  --mix-green-paper: #dde9e1;
+  --mix-brass-paper: #ebe2ce;
+
   /* Semantic aliases: components use these, themes swap them */
   --bg: var(--paper);
   --bg-raised: var(--paper-2);
@@ -42,9 +54,9 @@
   --accent-hover: var(--green-700);
   --on-accent: #ffffff;
   --label: var(--brass-ink);
-  --line: color-mix(in oklab, var(--green-900) 10%, transparent);
-  --rule: color-mix(in oklab, var(--green-900) 14%, transparent);
-  --rule-strong: color-mix(in oklab, var(--green-900) 32%, transparent);
+  --line: rgb(var(--green-900-rgb) / 10%);
+  --rule: rgb(var(--green-900-rgb) / 14%);
+  --rule-strong: rgb(var(--green-900-rgb) / 32%);
   --focus: var(--brass);
   --field: #ffffff;
 
@@ -83,8 +95,8 @@
   --radius-s: 8px;
   --radius-l: 20px;
   --radius-pill: 999px;
-  --shadow-1: 0 1px 2px color-mix(in oklab, var(--green-950) 6%, transparent), 0 10px 30px -14px color-mix(in oklab, var(--green-950) 22%, transparent);
-  --shadow-2: 0 2px 6px color-mix(in oklab, var(--green-950) 8%, transparent), 0 24px 48px -20px color-mix(in oklab, var(--green-950) 30%, transparent);
+  --shadow-1: 0 1px 2px rgb(var(--green-950-rgb) / 6%), 0 10px 30px -14px rgb(var(--green-950-rgb) / 22%);
+  --shadow-2: 0 2px 6px rgb(var(--green-950-rgb) / 8%), 0 24px 48px -20px rgb(var(--green-950-rgb) / 30%);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-lamp: cubic-bezier(0.45, 0, 0.55, 1);
@@ -107,9 +119,13 @@
     --heading: #f1ede2;
     --link-hover: #c4e0cf;
     --on-accent: #0b1712;
-    --line: color-mix(in oklab, #e8e4d8 12%, transparent);
-    --rule: color-mix(in oklab, #e8e4d8 16%, transparent);
-    --rule-strong: color-mix(in oklab, #e8e4d8 34%, transparent);
+    --line: rgb(232 228 216 / 12%);
+    --rule: rgb(232 228 216 / 16%);
+    --rule-strong: rgb(232 228 216 / 34%);
+    --accent-rgb: 127 180 151;
+    --bg-rgb: 14 26 22;
+    --mix-green-paper: #95a59c;
+    --mix-brass-paper: #393d2a;
     --field: #14241f;
   }
 }
@@ -127,8 +143,12 @@
   --heading: #f1ede2;
   --link-hover: #c4e0cf;
   --on-accent: #0b1712;
-  --line: color-mix(in oklab, #e8e4d8 12%, transparent);
-  --rule: color-mix(in oklab, #e8e4d8 16%, transparent);
-  --rule-strong: color-mix(in oklab, #e8e4d8 34%, transparent);
+  --line: rgb(232 228 216 / 12%);
+  --rule: rgb(232 228 216 / 16%);
+  --rule-strong: rgb(232 228 216 / 34%);
+  --accent-rgb: 127 180 151;
+  --bg-rgb: 14 26 22;
+  --mix-green-paper: #95a59c;
+  --mix-brass-paper: #393d2a;
   --field: #14241f;
 }
