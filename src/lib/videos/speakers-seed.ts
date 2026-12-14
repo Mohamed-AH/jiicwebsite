@@ -2,14 +2,14 @@
 // title writes the name; spacing, dots, old or new Malayalam letters and case do not matter (see foldName).
 // Raise SEED_VERSION after changing this list: new speakers are added, and names an editor has not touched follow it.
 
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
 
 export type SeedSpeaker = { slug: string; name: string; ml: string; spell: string[] };
 
 export const SEED_SPEAKERS: SeedSpeaker[] = [
   { slug: "shihab-salafi", name: "Shihab Salafi Edakkara", ml: "ശിഹാബ് സലഫി എടക്കര", spell: ["ശിഹാബ് സലഫി", "ഷിഹാബ് സലഫി", "ശിഹാബ് സലഫീ", "shihab salafi", "shihab salafy", "shihab swalafi"] },
   { slug: "izzudheen-swalahi", name: "Izzudheen Swalahi", ml: "ഇസ്സുദ്ദീൻ സ്വലാഹി", spell: ["ഇസ്സുദ്ദീൻ സ്വലാഹി", "ഇസ്സുദ്ധീൻ സ്വലാഹി", "ഇസ്സുദ്ദീൻ സലാഹി", "ഇസ്സുദ്ധീൻ സലാഹി", "izzudheen swalahi", "izzudeen swalahi", "izzuddeen swalahi"] },
-  { slug: "ali-shakkir-munderi", name: "Ali Shakkir Munderi", ml: "അലി ശാക്കിർ മുണ്ടേരി", spell: ["അലി ശാക്കിർ", "അലി ഷാക്കിർ", "അലിഷാക്കിർ", "ali shakkir", "ali shakir munderi", "അലി ശാകിർ"] },
+  { slug: "ali-shakkir-munderi", name: "Ali Shakkir Munderi", ml: "അലി ശാക്കിർ മുണ്ടേരി", spell: ["അലി ശാക്കിർ", "അലി ഷാക്കിർ", "അലിഷാക്കിർ", "ali shakkir", "ali shakir munderi", "അലി ശാകിർ", "ശാക്കിർ സുല്ലമി", "ഷാക്കിർ സുല്ലമി", "shakkir sullami", "shakir sullami"] },
   { slug: "usama-muhammad", name: "Usama Muhammad", ml: "ഉസാമ മുഹമ്മദ്", spell: ["ഉസാമ മുഹമ്മദ്", "usama muhammed", "usama muhammad", "usama mohammed"] },
   { slug: "moinkutty-madani", name: "Moinkutty Madani", ml: "മോയിൻകുട്ടി മദനി", spell: ["മോയിൻ കുട്ടി മദനി", "മൊയിൻ കുട്ടി മദനി", "moin kutty madani", "moinkutty madani"] },
   { slug: "abdussalam-mongam", name: "Abdussalam Mongam", ml: "അബ്ദുസ്സലാം മോങ്ങം", spell: ["അബ്ദുസ്സലാം മോങ്ങം", "അബ്ദുൽസലാം മോങ്ങം", "അബ്ദുൽ സലാം മോങ്ങം", "abdussalam mongam", "abdul salam mongam"] },
