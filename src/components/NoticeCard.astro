@@ -11,6 +11,8 @@ const labels = t.noticeTypes;
 // On the Malayalam site the Malayalam title leads when the editor gave one
 const mainTitle = lang === "ml" && n.title_ml ? n.title_ml : n.title;
 const subTitle = lang === "ml" ? null : n.title_ml;
+// The Malayalam site hides a caption written only in English; the poster details below still carry the facts
+const caption = lang === "ml" && n.caption && !/[\u0D00-\u0D7F]/.test(n.caption) ? null : n.caption;
 const img = mediaUrl(n.image_key);
 const pdf = mediaUrl(n.pdf_key);
 const titleId = `notice-${n.id}`;
@@ -29,7 +31,7 @@ const titleId = `notice-${n.id}`;
       {mainTitle}
       {subTitle && <span class="t-ml" lang="ml">{subTitle}</span>}
     </h3>
-    {n.caption && <p class="cap">{n.caption}</p>}
+    {caption && <p class="cap">{caption}</p>}
     {n.poster_text && <details class="poster-details"><summary>{t.readPoster}</summary><p>{n.poster_text}</p></details>}
     <div class="notice-foot">
       {n.show_until && <p class="meta"><Icon name="clock" size={16} /> {t.until(formatShort(n.show_until + "T12:00:00Z", lang))}</p>}

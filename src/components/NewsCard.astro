@@ -53,4 +53,8 @@ const kinds = t.newsKinds;
   .arr { display: inline-block; transition: transform 200ms var(--ease-out); }
   .news-card:hover .arr { transform: translateX(3px); }
   :global([dir="rtl"]) .arr { transform: scaleX(-1); }
+  /* On phones a card with no photo gets a slim pattern band, not a tall empty box */
+  @media (max-width: 559px) {
+    .news-card.no-img .nc-media { aspect-ratio: auto; block-size: 64px; }
+  }
 </style>
