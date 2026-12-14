@@ -59,9 +59,10 @@ const isCurrent = (href: string) => {
     {mainNav.map((item) => (
       <li>
         <a href={lp(lang, item.href)} aria-current={isCurrent(item.href) ? "page" : undefined}>{label(item)}</a>
+        {/* the heading already opens its own page, so that page is not repeated as a chip */}
         {item.children && (
           <ul role="list">
-            {item.children.map((c) => <li><a href={lp(lang, c.href)}>{label(c)}</a></li>)}
+            {item.children.filter((c) => c.href !== item.href).map((c) => <li><a href={lp(lang, c.href)}>{label(c)}</a></li>)}
           </ul>
         )}
       </li>
