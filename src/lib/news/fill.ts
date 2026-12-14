@@ -67,7 +67,7 @@ async function fillOne(db: D1Database, row: Row, list: Awaited<ReturnType<typeof
          WHERE id = ?9`,
       )
       .bind(
-        pics.body, got.bodyLang, pics.leadKey, pics.leadKey ? (got.leadAlt ?? row.title) : null, got.author,
+        pics.body, got.bodyLang, pics.leadKey, pics.leadKey ? (got.leadAlt ?? row.title) : null, null, // the paper itself is the credit; its own byline repeats the name
         paper.name, c.url, covered.length ? JSON.stringify(covered) : null, row.id,
       )
       .run();

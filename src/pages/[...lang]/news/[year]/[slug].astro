@@ -21,10 +21,8 @@ const slug = decodeURIComponent(Astro.params.slug ?? "").normalize("NFC");
 let n = Number.isInteger(year) ? await newsItem(year, slug) : null;
 if (!n) return new Response(null, { status: 404 });
 // A press story still waiting for its paper's photo and report is read now, so the first reader sees it whole.
-let fillNote: string | null = null;
 if (n.kind === "press" && !n.body_html && n.permission === "granted") {
-  fillNote = await fillStory(await getDB(), n.id);
-  if (!fillNote) n = (await newsItem(year, slug)) ?? n;
+  if (!(await fillStory(await getDB(), n.id))) n = (await newsItem(year, slug)) ?? n;
 }
 
 const kinds: Record<string, string> = t.newsKinds;
@@ -46,7 +44,7 @@ const ld = {
 ---
 <Base title={n.title} description={n.excerpt ?? undefined} image={img ?? undefined} jsonLd={ld} lang={lang} demo={isDemo()} canonicalUrl={fullText && n.kind === "press" && n.source_url ? n.source_url : undefined}>
   <PageHead eyebrow={kinds[n.kind] ?? t.newsWord} crumbs={[{ label: t.newsCrumb, href: "/news/" }, { label: String(n.year), href: `/news/?year=${n.year}` }]} lang={lang} />
-  <article class="section wrap-narrow art" aria-labelledby="art-title" data-fill-note={fillNote ?? undefined}>
+  <article class="section wrap-narrow art" aria-labelledby="art-title">
     <header class="art-head">
       <h1 id="art-title" lang={n.title_lang !== lang ? n.title_lang : undefined}>{n.title}</h1>
       {n.forwarded_headline && n.forwarded_headline !== n.title && <p class="fwd" lang={n.title_lang}>{n.forwarded_headline}</p>}
