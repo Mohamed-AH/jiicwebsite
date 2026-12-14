@@ -1,5 +1,5 @@
 ---
-/** Rendered as a server island: shows the laterite Admissions button only while an admission notice is live. */
+/** Rendered as a server island: shows a solid Admissions button with a lamp while an admission notice is live, and a quiet one otherwise. */
 import { admissionNotice } from "../lib/data";
 import Icon from "./Icon.astro";
 import { ui, lp, type Lang } from "../lib/i18n";
@@ -20,13 +20,15 @@ Astro.response.headers.set("Cache-Control", "public, max-age=0, s-maxage=60");
 {!open && variant === "sheet" && (
   <a class="btn btn-ghost" href={href}><Icon name="book" /> {t.admissions}</a>
 )}
+{!open && variant === "header" && (
+  <a class="btn btn-ghost admissions-btn header" href={href}>{t.admissions}</a>
+)}
 <style>
   .admissions-btn { position: relative; gap: 0.6em; white-space: nowrap; }
   .admissions-btn.header { display: none; }
-  @media (min-width: 960px) { .admissions-btn.header { display: inline-flex; } }
-  @media (min-width: 960px) and (max-width: 1279px) { :global(html:lang(ml)) .admissions-btn.header { display: none; } }
+  @media (min-width: 1080px) { .admissions-btn.header { display: inline-flex; min-block-size: 42px; padding-inline: 1.1em; } }
   .lamp {
-    inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--brass-200);
+    inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--brass);
     animation: lamp 2.6s var(--ease-lamp) infinite;
   }
 </style>

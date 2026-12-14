@@ -89,11 +89,13 @@ export async function weekPlan(offsetWeeks = 0): Promise<DayPlan[]> {
   }));
 }
 
-export async function latestNews(limit = 3, kind?: string): Promise<NewsItem[]> {
+/** The newest published stories. withinMonths keeps older stories off pages that present news as current. */
+export async function latestNews(limit = 3, kind?: string, withinMonths?: number): Promise<NewsItem[]> {
   const db = await getDB();
+  const since = withinMonths ? `AND published_at >= date('now', '-${Math.max(1, Math.floor(withinMonths))} months')` : "";
   const q = kind
-    ? db.prepare(`SELECT * FROM news WHERE status='published' AND kind = ?2 ORDER BY published_at DESC LIMIT ?1`).bind(limit, kind)
-    : db.prepare(`SELECT * FROM news WHERE status='published' ORDER BY published_at DESC LIMIT ?1`).bind(limit);
+    ? db.prepare(`SELECT * FROM news WHERE status='published' AND kind = ?2 ${since} ORDER BY published_at DESC LIMIT ?1`).bind(limit, kind)
+    : db.prepare(`SELECT * FROM news WHERE status='published' ${since} ORDER BY published_at DESC LIMIT ?1`).bind(limit);
   const { results } = await q.all<NewsItem>();
   return results;
 }

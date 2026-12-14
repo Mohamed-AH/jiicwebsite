@@ -11,12 +11,14 @@ const labels = t.noticeTypes;
 // On the Malayalam site the Malayalam title leads when the editor gave one
 const mainTitle = lang === "ml" && n.title_ml ? n.title_ml : n.title;
 const subTitle = lang === "ml" ? null : n.title_ml;
+// The Malayalam site hides a caption written only in English; the poster details below still carry the facts
+const caption = lang === "ml" && n.caption && !/[\u0D00-\u0D7F]/.test(n.caption) ? null : n.caption;
 const img = mediaUrl(n.image_key);
 const pdf = mediaUrl(n.pdf_key);
 const titleId = `notice-${n.id}`;
 ---
 <article class:list={["notice", `t-${n.type}`]} style={`--d:${index}`} aria-labelledby={titleId}>
-  <div class="poster-frame">
+  <div class:list={["poster-frame", !img && "no-img"]}>
     {img ? (
       <img src={img} alt={n.image_alt ?? ""} width={n.image_w ?? 800} height={n.image_h ?? 1000} loading={index > 0 ? "lazy" : "eager"} decoding="async" />
     ) : (
@@ -29,7 +31,7 @@ const titleId = `notice-${n.id}`;
       {mainTitle}
       {subTitle && <span class="t-ml" lang="ml">{subTitle}</span>}
     </h3>
-    {n.caption && <p class="cap">{n.caption}</p>}
+    {caption && <p class="cap">{caption}</p>}
     {n.poster_text && <details class="poster-details"><summary>{t.readPoster}</summary><p>{n.poster_text}</p></details>}
     <div class="notice-foot">
       {n.show_until && <p class="meta"><Icon name="clock" size={16} /> {t.until(formatShort(n.show_until + "T12:00:00Z", lang))}</p>}
@@ -43,37 +45,48 @@ const titleId = `notice-${n.id}`;
 <style>
   .notice {
     display: grid; grid-template-rows: auto 1fr; block-size: 100%;
-    background: var(--bg-raised); border-radius: var(--radius); overflow: hidden;
+    background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius-l); overflow: hidden;
     box-shadow: var(--shadow-1);
+    transition: box-shadow 240ms, transform 240ms var(--ease-out);
     animation: fade-up 600ms var(--ease-out) both; animation-delay: calc(200ms + var(--d) * 80ms);
   }
+  .notice:hover { box-shadow: var(--shadow-2); transform: translateY(-2px); }
   .poster-frame {
     position: relative; aspect-ratio: 4 / 5; overflow: hidden;
-    background: url("/patterns/roshan-tile.svg") 0 0 / 44px 44px, var(--green-900);
-    padding: 10px;
-  }
-  .poster-frame::after {
-    content: ""; position: absolute; inset: 6px; border: 1px solid color-mix(in oklab, var(--brass) 60%, transparent); pointer-events: none;
+    background: url("/patterns/star-tile.svg") 0 0 / 48px 48px, var(--green-900);
   }
   .poster-frame img { inline-size: 100%; block-size: 100%; object-fit: cover; view-transition-name: var(--vt, none); transition: transform 600ms var(--ease-out); }
   .notice:hover .poster-frame img { transform: scale(1.03); }
-  .poster-text { display: grid; place-items: center; block-size: 100%; text-align: center; padding: 1rem; color: var(--on-green); font-size: var(--step-2); }
+  /* Without a real poster, a shorter band keeps the card from filling a whole phone screen */
+  .poster-frame.no-img { aspect-ratio: 16 / 9; }
+  .poster-text { display: grid; place-items: center; block-size: 100%; text-align: center; padding: 1.5rem; background: radial-gradient(70% 60% at 50% 50%, color-mix(in oklab, var(--green-900) 92%, transparent), transparent); }
+  .poster-text .display { color: var(--brass-200); font-size: var(--step-2); font-weight: 700; line-height: 1.4; text-wrap: balance; }
   .chip {
-    position: absolute; inset-block-start: 18px; inset-inline-start: 18px;
-    background: var(--laterite); color: #fff8ee; font-size: var(--step--2); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
-    padding: 0.3rem 0.6rem; border-radius: 2px;
+    position: absolute; inset-block-start: 14px; inset-inline-start: 14px;
+    background: var(--paper); color: var(--green-900); font-size: var(--step--2); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 0.35rem 0.75rem; border-radius: var(--radius-pill); box-shadow: var(--shadow-1);
   }
-  .t-event .chip { background: var(--brass); color: var(--green-950); }
-  .t-exam .chip { background: var(--green-600); color: #fff; }
-  .notice-body { display: flex; flex-direction: column; gap: 0.5rem; padding: var(--space-s) var(--space-s) var(--space-m); }
-  .notice-body h3 { font-size: var(--step-1); }
+  .chip::before { content: ""; display: inline-block; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--laterite); margin-inline-end: 0.45rem; vertical-align: 0.1em; }
+  .t-event .chip::before { background: var(--brass); }
+  .t-exam .chip::before { background: var(--green-600); }
+  .notice-body { display: flex; flex-direction: column; gap: 0.55rem; padding: var(--space-m); }
+  .notice-body h3 { font-size: var(--step-1); line-height: 1.4; }
   .t-ml { display: block; font-size: 0.85em; color: var(--accent); margin-block-start: 0.2rem; }
-  .cap { color: var(--fg-muted); font-size: var(--step--1); }
+  .cap { color: var(--fg-muted); font-size: var(--step--1); line-height: 1.7; }
   .poster-details summary { cursor: pointer; font-size: var(--step--1); font-weight: 700; color: var(--link); min-block-size: 32px; display: flex; align-items: center; }
   .poster-details p { font-size: var(--step--1); }
-  .notice-foot { margin-block-start: auto; display: grid; gap: 0.6rem; padding-block-start: 0.5rem; }
-  .notice-foot .meta { display: flex; align-items: center; gap: 0.35rem; }
-  @container (min-width: 520px) {
-    .notice { grid-template-columns: 0.8fr 1fr; grid-template-rows: none; }
+  .notice-foot { margin-block-start: auto; display: grid; gap: 0.7rem; padding-block-start: 0.6rem; border-block-start: 1px solid var(--line); }
+  .notice-foot .meta { display: flex; align-items: center; gap: 0.35rem; color: var(--fg-muted); font-size: var(--step--1); }
+  /* Narrow cards: a wider, shorter stand-in poster with smaller lettering */
+  @container (max-width: 539px) {
+    .poster-frame.no-img { aspect-ratio: 2 / 1; }
+    .poster-text .display { font-size: var(--step-1); }
+  }
+  .notice:has(a:focus-visible) { box-shadow: 0 0 0 3px var(--focus), var(--shadow-1); }
+  @container (min-width: 540px) {
+    .notice { grid-template-columns: minmax(14rem, 0.75fr) 1fr; grid-template-rows: none; }
+    .poster-frame, .poster-frame.no-img { aspect-ratio: auto; min-block-size: 100%; }
+    .notice-body { padding: var(--space-l) var(--space-m); justify-content: center; }
+    .notice-body h3 { font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem); }
   }
 </style>

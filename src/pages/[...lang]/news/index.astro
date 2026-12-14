@@ -65,7 +65,7 @@ const q = (o: { year?: number; kind?: string; page?: number }) => {
       <p class="empty">{t.nothingYet} <a href={lp(lang, "/news/")}>{t.seeAllNews}</a>.</p>
     ) : (
       <ul class="news-grid" role="list">
-        {shown.map((n, i) => <li><NewsCard item={n} feature={i === 0 && page === 1 && !year && !kind} lang={lang} /></li>)}
+        {shown.map((n, i) => <li><NewsCard item={n} index={i} feature={i === 0 && page === 1 && !year && !kind} lang={lang} /></li>)}
       </ul>
     )}
     {(page > 1 || more) && (
@@ -86,7 +86,7 @@ const q = (o: { year?: number; kind?: string; page?: number }) => {
   .years a { font-variant-numeric: tabular-nums; }
   .news-grid { padding: 0; display: grid; gap: var(--space-l) var(--space-m); grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
   .news-grid li:has(.feature) { grid-column: 1 / -1; }
-  @media (min-width: 900px) { .news-grid li:has(.feature) :global(.news-card.feature) { grid-template-columns: 1.3fr 1fr; align-items: center; gap: var(--space-m); } }
+  @media (min-width: 700px) { .news-grid li:has(.feature) :global(.news-card.feature) { grid-template-columns: 1.3fr 1fr; align-items: center; gap: var(--space-m); } }
   .pager { margin-block-start: var(--space-l); }
   .rss { margin-block-start: var(--space-m); }
   .empty { color: var(--fg-muted); }

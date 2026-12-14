@@ -1,0 +1,62 @@
+---
+/** Four quick doorways under the hero: Quran, madrasa, preschool and the weekly classes. */
+import Icon from "./Icon.astro";
+import { ui, lp, type Lang } from "../lib/i18n";
+interface Props { lang?: Lang; open?: Set<string | null> }
+const { lang = "ml", open = new Set<string | null>() } = Astro.props;
+const t = ui(lang);
+const items = [
+  { href: "/learn/tahfeez/", icon: "book", title: t.hlQuran, sub: t.hlQuranSub, slug: "tahfeez" },
+  { href: "/learn/madrasa/", icon: "award", title: t.hlMadrasa, sub: t.hlMadrasaSub, slug: "madrasa" },
+  { href: "/learn/al-fitrah/", icon: "home", title: t.hlFitrah, sub: t.hlFitrahSub, slug: "al-fitrah" },
+  { href: "/classes/", icon: "calendar", title: t.hlWeekly, sub: t.hlWeeklySub, slug: "" },
+];
+---
+<section class="highlights" aria-label={t.hlLabel}>
+  <ul class="wrap hl-grid" role="list">
+    {items.map((it, i) => (
+      <li class="hl" style={`--d:${i}`}>
+        <span class="hl-icon" aria-hidden="true"><Icon name={it.icon} size={24} /></span>
+        <div class="hl-text">
+          <a class="hl-title" href={lp(lang, it.href)}>{it.title}</a>
+          <p class="hl-sub">{it.sub}</p>
+          {it.slug && open.has(it.slug) && <span class="hl-open">{t.admissionsOpen}</span>}
+        </div>
+        <span class="hl-arr" aria-hidden="true">→</span>
+      </li>
+    ))}
+  </ul>
+</section>
+<style>
+  .highlights { position: relative; z-index: 2; background: linear-gradient(var(--bg-sunk) 50%, var(--bg) 50%); padding-block-end: var(--space-s); }
+  .hl-grid { display: grid; gap: var(--space-s); padding-block: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+  .hl {
+    position: relative; display: grid; gap: 0.75rem; align-content: start;
+    padding: 1.25rem 1.25rem 1.2rem; background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius-l);
+    box-shadow: var(--shadow-1); transition: transform 240ms var(--ease-out), box-shadow 240ms, border-color 240ms;
+    animation: fade-up 600ms var(--ease-out) both; animation-delay: calc(150ms + var(--d) * 70ms);
+  }
+  .hl:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); border-color: color-mix(in oklab, var(--accent) 40%, transparent); }
+  .hl:has(a:focus-visible) { box-shadow: 0 0 0 3px var(--focus), var(--shadow-1); }
+  .hl-title:focus-visible { outline: none; }
+  .hl-icon { display: grid; place-items: center; inline-size: 50px; block-size: 50px; border-radius: 14px; background: var(--green-900); color: var(--brass); }
+  .hl-text { display: grid; gap: 0.2rem; min-inline-size: 0; padding-inline-end: 1rem; }
+  .hl-title { font-weight: 700; font-size: var(--step-0); color: var(--heading); text-decoration: none; line-height: 1.35; }
+  .hl-title::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+  .hl-sub { font-size: var(--step--1); color: var(--fg-muted); line-height: 1.5; }
+  .hl-open { justify-self: start; margin-block-start: 0.3rem; font-size: var(--step--2); font-weight: 700; padding: 0.2rem 0.6rem; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--laterite) 14%, transparent); color: var(--laterite-700); }
+  .hl-arr { position: absolute; inset-block-start: 1.1rem; inset-inline-end: 1.2rem; color: var(--accent); font-weight: 700; transition: transform 200ms var(--ease-out); }
+  .hl:hover .hl-arr { transform: translateX(3px); }
+  :global([dir="rtl"]) .hl-arr { transform: scaleX(-1); }
+  /* Phones: two cards to a row, so the four options fit on one screen */
+  @media (max-width: 559px) {
+    .hl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    .hl { padding: 1rem 0.9rem; gap: 0.6rem; }
+    .hl-icon { inline-size: 42px; block-size: 42px; border-radius: 12px; }
+    .hl-text { padding-inline-end: 0; }
+    .hl-arr { inset-block-start: 0.9rem; inset-inline-end: 0.9rem; }
+  }
+  /* The smallest phones get one card to a row so the Malayalam text stays readable */
+  @media (max-width: 340px) { .hl-grid { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .hl { animation: none; } }
+</style>

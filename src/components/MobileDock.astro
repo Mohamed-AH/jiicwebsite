@@ -14,8 +14,8 @@ const label = (item: { label: string; ml: string }) => (lang === "ml" ? item.ml 
 const dock = [
   { label: t.home, href: "/", icon: "home" },
   { label: t.dockClasses, href: "/classes/", icon: "calendar" },
+  { label: t.dockLearn, href: "/learn/", icon: "book" },
   { label: t.dockVideos, href: "/videos/", icon: "video" },
-  { label: t.dockResults, href: "/results/", icon: "award" },
 ];
 const isCurrent = (href: string) => {
   const h = lp(lang, href);
@@ -35,7 +35,7 @@ const isCurrent = (href: string) => {
     <li>
       <button type="button" popovertarget="menu-sheet" aria-haspopup="dialog">
         <Icon name="menu" size={22} />
-        <span>{t.menu}</span>
+        <span>{t.dockMore}</span>
       </button>
     </li>
   </ul>
@@ -71,35 +71,44 @@ const isCurrent = (href: string) => {
     <a href={`https://wa.me/${site.mobiles[0].tel.replace("+", "")}`}><Icon name="whatsapp" /> {t.whatsapp}</a>
     <a href={site.address.mapUrl}><Icon name="pin" /> {t.directions}</a>
   </div>
+  <div class="sheet-social">
+    <a href={site.social.youtube} aria-label={t.fYoutube}><Icon name="youtube" size={20} /></a>
+    <a href={site.social.facebook} aria-label={t.fFacebook}><Icon name="facebook" size={20} /></a>
+    <a href={site.social.instagram} aria-label={t.fInstagram}><Icon name="instagram" size={20} /></a>
+  </div>
 </div>
 
 <style>
   .dock {
     position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 30;
     padding-block-end: env(safe-area-inset-bottom);
-    background: color-mix(in oklab, var(--green-950) 92%, transparent);
-    backdrop-filter: blur(14px) saturate(1.2);
-    border-block-start: 1px solid color-mix(in oklab, var(--brass) 40%, transparent);
+    background: color-mix(in oklab, var(--bg) 94%, transparent);
+    backdrop-filter: blur(14px) saturate(1.3);
+    border-block-start: 1px solid var(--line);
+    box-shadow: 0 -8px 24px -12px color-mix(in oklab, var(--green-950) 25%, transparent);
     view-transition-name: dock;
   }
   .dock ul { display: grid; grid-template-columns: repeat(5, 1fr); padding: 0; }
   .dock a, .dock button {
-    display: grid; justify-items: center; gap: 2px; min-block-size: 58px; padding: 8px 2px 6px;
-    color: var(--on-green-muted); text-decoration: none; background: none; border: 0;
+    position: relative; display: grid; justify-items: center; gap: 3px; min-block-size: var(--dock-bar, 60px); padding: 9px 2px 7px;
+    color: var(--fg-muted); text-decoration: none; background: none; border: 0;
     font-size: 0.72rem; font-weight: 600; letter-spacing: 0.01em; inline-size: 100%;
   }
-  .dock a[aria-current="page"] { color: var(--brass); }
-  .dock a[aria-current="page"] :global(svg) { filter: drop-shadow(0 0 6px color-mix(in oklab, var(--brass) 60%, transparent)); }
-  .dock a:hover, .dock button:hover { color: #fff; }
+  .dock a[aria-current="page"] { color: var(--accent); }
+  .dock a[aria-current="page"]::before {
+    content: ""; position: absolute; inset-block-start: 0; inset-inline: 30%; block-size: 3px; border-radius: 0 0 3px 3px; background: var(--accent);
+  }
+  .dock a:hover, .dock button:hover { color: var(--heading); }
 
   .sheet {
     inset: auto 0 0 0; margin: 0; inline-size: 100%; max-inline-size: none;
     max-block-size: 88dvh; overflow-y: auto;
-    border: 0; border-block-start: 1px solid var(--brass);
-    border-radius: 18px 18px 0 0;
+    border: 0;
+    border-radius: 22px 22px 0 0;
     padding: 0.5rem clamp(1rem, 5vw, 2rem) calc(1.5rem + env(safe-area-inset-bottom));
     background:
-      url("/patterns/roshan-tile.svg") 0 0 / 72px 72px,
+      radial-gradient(70% 40% at 100% 0%, color-mix(in oklab, var(--brass) 18%, transparent), transparent 70%),
+      url("/patterns/star-tile.svg") 0 0 / 56px 56px,
       var(--green-900);
     box-shadow: 0 -20px 60px rgb(0 0 0 / 0.45);
     transform: translateY(100%);
@@ -115,34 +124,37 @@ const isCurrent = (href: string) => {
     border: 1px solid color-mix(in oklab, var(--brass) 50%, transparent); border-radius: 999px; color: var(--brass-200); text-decoration: none; font-weight: 600;
   }
   .sheet-lang:lang(ml) { font-family: var(--font-ml-display); }
-  :global(html:lang(ml)) .dock a, :global(html:lang(ml)) .dock button { font-size: 0.8rem; line-height: 1.35; }
-  :global(html:lang(ml)) .sheet-list > li > a { font-size: 1.25rem; }
-  .sheet-close { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%; border: 1px solid var(--rule); background: none; color: var(--on-green); }
+  :global(html:lang(ml)) .dock a, :global(html:lang(ml)) .dock button { font-size: 0.78rem; line-height: 1.35; }
+  .sheet-close { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%; border: 1px solid color-mix(in oklab, var(--on-green) 25%, transparent); background: none; color: var(--on-green); }
   .sheet-pinned { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-block: 0.75rem 1rem; }
   .sheet-pinned :global(.btn) { inline-size: 100%; }
-  .sheet-list { padding: 0; border-block-start: 1px solid var(--rule); }
-  .sheet-list > li { border-block-end: 1px solid var(--rule); padding-block: 0.35rem; }
-  .sheet-list > li > a { display: flex; min-block-size: 48px; align-items: center; font-family: var(--font-display); font-size: 1.35rem; color: var(--on-green); text-decoration: none; }
+  .sheet-list { padding: 0; border-block-start: 1px solid color-mix(in oklab, var(--on-green) 14%, transparent); }
+  .sheet-list > li { border-block-end: 1px solid color-mix(in oklab, var(--on-green) 14%, transparent); padding-block: 0.35rem; }
+  .sheet-list > li > a { display: flex; min-block-size: 48px; align-items: center; font-weight: 700; font-size: 1.2rem; color: var(--on-green); text-decoration: none; }
   .sheet-list > li > a[aria-current="page"] { color: var(--brass); }
   .sheet-list ul { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0 0 0.6rem; }
   .sheet-list ul a {
-    display: inline-flex; align-items: center; min-block-size: 40px; padding-inline: 0.8rem;
-    border: 1px solid var(--rule); border-radius: 999px; color: var(--on-green-muted); text-decoration: none; font-size: var(--step--1);
+    display: inline-flex; align-items: center; min-block-size: 40px; padding-inline: 0.85rem;
+    background: color-mix(in oklab, var(--on-green) 8%, transparent); border-radius: 999px; color: var(--on-green); text-decoration: none; font-size: var(--step--1);
   }
+  .sheet-list ul a:hover { background: color-mix(in oklab, var(--brass) 25%, transparent); }
   .sheet-contact { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-block-start: 1rem; }
   .sheet-contact a {
     display: grid; justify-items: center; gap: 4px; padding: 0.7rem 0.25rem; min-block-size: 60px;
     border-radius: var(--radius); background: color-mix(in oklab, var(--green-950) 60%, transparent);
     color: var(--on-green); text-decoration: none; font-size: var(--step--1); font-weight: 600;
   }
+  .sheet-contact a :global(svg) { color: var(--brass); }
+  .sheet-social { display: flex; justify-content: center; gap: 0.6rem; margin-block-start: 0.9rem; }
+  .sheet-social a {
+    display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%;
+    background: color-mix(in oklab, var(--brass) 20%, transparent); color: var(--brass-200);
+  }
+  .sheet-social a:hover { background: var(--brass); color: var(--green-950); }
 
-  :global(:root) { --dock-h: calc(58px + env(safe-area-inset-bottom)); }
-  @media (min-width: 960px) {
+  :global(:root) { --dock-bar: 60px; --dock-h: calc(var(--dock-bar) + env(safe-area-inset-bottom)); }
+  @media (min-width: 1080px) {
     .dock { display: none; }
     :global(:root) { --dock-h: 0px; }
-  }
-  @media (min-width: 960px) and (max-width: 1279px) {
-    :global(html:lang(ml)) .dock { display: block; }
-    :global(html:lang(ml)) { --dock-h: calc(58px + env(safe-area-inset-bottom)); }
   }
 </style>

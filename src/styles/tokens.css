@@ -1,64 +1,71 @@
 /*
- * JIIC design tokens: "Lantern and Laterite" (colour option A, chosen 12 Dec 2026).
- * Green dominates, paper carries the reading, laterite is the one sharp accent,
- * brass is for light and ornament only (never small text on paper).
+ * JIIC design tokens: "Forest and Ivory" (14 Dec 2026).
+ * White pages and ivory bands, forest green for the brand and headings, a softer green for
+ * buttons and links, and gold kept for small highlights and dividers only.
+ * Contrast (light): green-600 on white 5.2:1, forest on white 12.1:1, gold on forest 5.2:1.
  */
 :root {
   color-scheme: light;
 
   /* Core palette */
-  --ink: #0f2a22;          /* text on paper, 13.5:1 */
-  --green-950: #072a20;
-  --green-900: #0b3d2e;    /* header, footer, hero */
-  --green-800: #114a38;
-  --green-700: #175a44;
-  --green-600: #1f6b4f;    /* links and secondary text, 5.7:1 on paper */
-  --green-200: #b9d3c4;
-  --laterite: #a63f22;     /* buttons, live badge, key accent, 5.5:1 on paper */
-  --laterite-700: #8a3219;
+  --ink: #1b2a24;          /* body text */
+  --green-950: #0f2a22;
+  --green-900: #183c32;    /* forest: brand, headings, footer, top bar */
+  --green-800: #1f4a3d;
+  --green-700: #2f5d4a;
+  --green-600: #47775d;    /* buttons and links, 5.2:1 on white */
+  --green-200: #cfe0d5;
+  --green-100: #e6efe9;
+  --laterite: #b4532f;     /* live and today markers only */
+  --laterite-700: #96421f;
   --laterite-300: #e58a63;
-  --brass: #c9a24b;        /* lamp glow, rules, icons on green, 5.1:1 on green */
-  --brass-200: #ead9a8;
-  --paper: #f6f0e4;        /* page */
-  --paper-2: #ede3cf;      /* cards, timetable rows */
-  --paper-3: #e3d5b9;
-  --dust: #5b5246;         /* captions and meta, 6.8:1 on paper */
-  --on-green: #f6f0e4;     /* text on green fields */
-  --on-green-muted: #c8d6cc;
+  --brass: #c7a566;        /* gold: dividers, ornaments, icons on forest */
+  --brass-200: #ead9b0;
+  --brass-ink: #8a6a2c;    /* gold as small text on white, 5:1 */
+  --paper: #ffffff;        /* page */
+  --paper-2: #ffffff;      /* cards */
+  --paper-3: #f5f3eb;      /* ivory bands */
+  --dust: #5b6660;         /* captions and meta, 6:1 on white */
+  --on-green: #f7f5ee;
+  --on-green-muted: #c3d3c9;
 
   /* Semantic aliases: components use these, themes swap them */
   --bg: var(--paper);
   --bg-raised: var(--paper-2);
   --bg-sunk: var(--paper-3);
   --fg: var(--ink);
+  --heading: var(--green-900);
   --fg-muted: var(--dust);
   --link: var(--green-600);
-  --link-hover: var(--laterite);
-  --accent: var(--laterite);
-  --accent-hover: var(--laterite-700);
-  --on-accent: #fff8ee;
-  --rule: color-mix(in oklab, var(--ink) 18%, transparent);
-  --rule-strong: color-mix(in oklab, var(--ink) 40%, transparent);
+  --link-hover: var(--green-900);
+  --accent: var(--green-600);
+  --accent-hover: var(--green-700);
+  --on-accent: #ffffff;
+  --label: var(--brass-ink);
+  --line: color-mix(in oklab, var(--green-900) 10%, transparent);
+  --rule: color-mix(in oklab, var(--green-900) 14%, transparent);
+  --rule-strong: color-mix(in oklab, var(--green-900) 32%, transparent);
   --focus: var(--brass);
-  --field: #fffaf1;
+  --field: #ffffff;
 
   /* Type families */
-  --font-display: "Young Serif", "Anek Malayalam Variable", "Amiri", Georgia, "Times New Roman", serif;
-  --font-body: "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible Next", "Manjari", "Amiri", ui-sans-serif, sans-serif;
-  --font-ml: "Manjari", "Atkinson Hyperlegible Next Variable", sans-serif;
-  --font-ml-display: "Anek Malayalam Variable", "Anek Malayalam", "Manjari", sans-serif;
+  --font-display: "Inter Variable", "Inter", "Noto Sans Malayalam Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter Variable", "Inter", "Noto Sans Malayalam Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-ml: "Noto Sans Malayalam Variable", "Noto Sans Malayalam", "Manjari", "Inter Variable", sans-serif;
+  --font-ml-display: "Noto Sans Malayalam Variable", "Noto Sans Malayalam", "Manjari", sans-serif;
   --font-ar: "Amiri", "Noto Naskh Arabic", serif;
   --font-kufi: "Reem Kufi", "Amiri", sans-serif;
 
-  /* Fluid type scale (phone to wide) */
-  --step--2: clamp(0.78rem, 0.76rem + 0.1vw, 0.84rem);
-  --step--1: clamp(0.9rem, 0.87rem + 0.15vw, 0.98rem);
-  --step-0: clamp(1.125rem, 1.09rem + 0.17vw, 1.1875rem); /* 18 to 19px body */
-  --step-1: clamp(1.3rem, 1.2rem + 0.45vw, 1.5rem);
-  --step-2: clamp(1.55rem, 1.35rem + 0.9vw, 2rem);
-  --step-3: clamp(1.9rem, 1.55rem + 1.6vw, 2.75rem);
-  --step-4: clamp(2.3rem, 1.7rem + 2.8vw, 3.9rem);
-  --step-5: clamp(2.7rem, 1.8rem + 4.4vw, 5.4rem);
+  /* Type scale (phone to desktop):
+     labels 12-13px, body 16-18px, card headings 18-22px, section headings 24-34px, page headings 30-46px */
+  --step--2: clamp(0.75rem, 0.74rem + 0.06vw, 0.8125rem);
+  --step--1: clamp(0.875rem, 0.85rem + 0.12vw, 0.9375rem);
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --step-1: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
+  --step-2: clamp(1.5rem, 1.2rem + 1.3vw, 2.125rem);
+  --step-3: clamp(1.75rem, 1.35rem + 1.8vw, 2.5rem);
+  --step-4: clamp(1.875rem, 1.4rem + 2.1vw, 2.875rem);
+  --step-5: clamp(2rem, 1.4rem + 2.6vw, 3rem);
 
   /* Space */
   --space-3xs: 0.25rem;
@@ -67,15 +74,17 @@
   --space-s: 1rem;
   --space-m: 1.5rem;
   --space-l: 2.25rem;
-  --space-xl: clamp(2.5rem, 2rem + 2.5vw, 4rem);
-  --space-2xl: clamp(3.5rem, 2.5rem + 5vw, 7rem);
+  --space-xl: clamp(3rem, 2.2rem + 3vw, 5rem);
+  --space-2xl: clamp(4rem, 3rem + 5vw, 7.5rem);
 
   --measure: 68ch;
   --wrap: 76rem;
-  --radius: 4px;           /* almost square: carved, not bubbly */
-  --radius-l: 10px;
-  --shadow-1: 0 1px 0 color-mix(in oklab, var(--ink) 10%, transparent), 0 8px 24px -16px color-mix(in oklab, var(--green-950) 55%, transparent);
-  --shadow-2: 0 2px 0 color-mix(in oklab, var(--ink) 12%, transparent), 0 24px 48px -28px color-mix(in oklab, var(--green-950) 70%, transparent);
+  --radius: 12px;
+  --radius-s: 8px;
+  --radius-l: 20px;
+  --radius-pill: 999px;
+  --shadow-1: 0 1px 2px color-mix(in oklab, var(--green-950) 6%, transparent), 0 10px 30px -14px color-mix(in oklab, var(--green-950) 22%, transparent);
+  --shadow-2: 0 2px 6px color-mix(in oklab, var(--green-950) 8%, transparent), 0 24px 48px -20px color-mix(in oklab, var(--green-950) 30%, transparent);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-lamp: cubic-bezier(0.45, 0, 0.55, 1);
@@ -86,30 +95,40 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="day"]) {
     color-scheme: dark;
-    --ink: #efe7d6;
-    --paper: #0b1f19;
-    --paper-2: #12302a;
-    --paper-3: #183a32;
-    --green-600: #9fb8ac;
-    --laterite: #e58a63;
-    --laterite-700: #f0a585;
-    --brass: #d8b25c;
-    --dust: #b9ae9c;
-    --on-accent: #1a0d07;
-    --field: #0f2822;
+    --ink: #e8e4d8;
+    --paper: #0e1a16;
+    --paper-2: #14241f;
+    --paper-3: #112019;
+    --green-600: #7fb497;
+    --green-700: #9cc7ae;
+    --green-100: #1a2f28;
+    --brass-ink: #d4b678;
+    --dust: #a9b3ad;
+    --heading: #f1ede2;
+    --link-hover: #c4e0cf;
+    --on-accent: #0b1712;
+    --line: color-mix(in oklab, #e8e4d8 12%, transparent);
+    --rule: color-mix(in oklab, #e8e4d8 16%, transparent);
+    --rule-strong: color-mix(in oklab, #e8e4d8 34%, transparent);
+    --field: #14241f;
   }
 }
 :root[data-theme="isha"] {
   color-scheme: dark;
-  --ink: #efe7d6;
-  --paper: #0b1f19;
-  --paper-2: #12302a;
-  --paper-3: #183a32;
-  --green-600: #9fb8ac;
-  --laterite: #e58a63;
-  --laterite-700: #f0a585;
-  --brass: #d8b25c;
-  --dust: #b9ae9c;
-  --on-accent: #1a0d07;
-  --field: #0f2822;
+  --ink: #e8e4d8;
+  --paper: #0e1a16;
+  --paper-2: #14241f;
+  --paper-3: #112019;
+  --green-600: #7fb497;
+  --green-700: #9cc7ae;
+  --green-100: #1a2f28;
+  --brass-ink: #d4b678;
+  --dust: #a9b3ad;
+  --heading: #f1ede2;
+  --link-hover: #c4e0cf;
+  --on-accent: #0b1712;
+  --line: color-mix(in oklab, #e8e4d8 12%, transparent);
+  --rule: color-mix(in oklab, #e8e4d8 16%, transparent);
+  --rule-strong: color-mix(in oklab, #e8e4d8 34%, transparent);
+  --field: #14241f;
 }

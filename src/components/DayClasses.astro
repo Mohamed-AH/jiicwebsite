@@ -11,8 +11,12 @@ const H = `h${headingLevel}` as "h2" | "h3";
 const name = label ?? dayName(day.weekday, lang);
 const date = formatShort(day.date + "T12:00:00Z", lang);
 const ics = (id: number) => `/classes/${id}.ics`;
+const isOnline = (c: { online_url?: string | null; place?: string | null; change?: { place?: string | null } | null }) =>
+  Boolean(c.online_url) || /online|ഓൺലൈൻ/i.test((c.change?.place ?? c.place) ?? "");
+// a place that only says "online" is already shown by the Online badge
+const onlyOnlineWord = (place?: string | null) => /^\s*(online|ഓൺലൈൻ)\s*$/i.test(place ?? "");
 ---
-<section class:list={["day", { today: day.isToday, past: day.isPast, compact }]} aria-label={`${name}, ${date}`}>
+<section class:list={["day", { today: day.isToday, past: day.isPast, compact, "is-empty": day.items.length === 0 }]} aria-label={`${name}, ${date}`}>
   <header class="day-head">
     <H class="day-name">{name}</H>
     <span class="day-date">{date}</span>
@@ -35,9 +39,16 @@ const ics = (id: number) => `/classes/${id}.ics`;
             <div class="what">
               <p class="title" lang={c.title_lang !== lang ? c.title_lang : undefined}>{c.title}</p>
               {rel && <p class="rel">{rel}</p>}
-              <p class="detail">
-                {[c.change?.teacher ?? c.teacher, c.change?.place ?? c.place, c.audience && c.audience !== hideAudience && (t.audiences[c.audience] ?? c.audience)].filter(Boolean).join(" · ")}
-              </p>
+              {(() => {
+                const detail = [c.change?.teacher ?? c.teacher, onlyOnlineWord(c.change?.place ?? c.place) ? null : (c.change?.place ?? c.place), c.audience && c.audience !== hideAudience && c.audience !== "Women" && (t.audiences[c.audience] ?? c.audience)].filter(Boolean).join(" · ");
+                return detail && <p class="detail">{detail}</p>;
+              })()}
+              {(isOnline(c) || (c.audience === "Women" && hideAudience !== "Women")) && (
+                <p class="badges">
+                  {isOnline(c) && <span class="badge b-online"><Icon name="live" size={14} /> {t.onlineBadge}</span>}
+                  {c.audience === "Women" && hideAudience !== "Women" && <span class="badge b-women">{t.audiences.Women}</span>}
+                </p>
+              )}
               {cancelled && <p class="change">{t.cancelledWeek}{c.change?.note ? `: ${c.change.note}` : ""}</p>}
               {c.change?.status === "changed" && <p class="change">{t.changedWeek}{c.change?.note ? `: ${c.change.note}` : ""}</p>}
             </div>
@@ -54,42 +65,56 @@ const ics = (id: number) => `/classes/${id}.ics`;
   )}
 </section>
 <style>
-  .day { background: var(--bg-raised); border-radius: var(--radius); padding: var(--space-s); position: relative; }
-  .day.today {
-    background:
-      radial-gradient(90% 70% at 0% 0%, color-mix(in oklab, var(--brass) 28%, transparent), transparent 70%),
-      var(--bg-raised);
-    outline: 1.5px solid color-mix(in oklab, var(--brass) 80%, transparent);
-  }
+  .day { background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius-l); padding: var(--space-m); position: relative; box-shadow: var(--shadow-1); }
+  .day.today { border-color: color-mix(in oklab, var(--accent) 45%, transparent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 12%, transparent), var(--shadow-1); }
   .day.past { opacity: 0.62; }
-  .day-head { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; padding-block-end: 0.5rem; border-block-end: 1px dashed var(--rule-strong); }
+  .day-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding-block-end: 0.75rem; border-block-end: 1px solid var(--line); }
   .day-name { font-size: var(--step-1); }
-  .day-date { font-size: var(--step--1); color: var(--fg-muted); }
+  .day-date { font-size: var(--step--1); color: var(--fg-muted); font-weight: 600; }
   .today-badge {
-    margin-inline-start: auto; font-size: var(--step--2); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-    background: var(--laterite); color: #fff8ee; padding: 0.2rem 0.55rem; border-radius: 2px;
-    animation: lamp 2.8s var(--ease-lamp) infinite;
+    margin-inline-start: auto; display: inline-flex; align-items: center; gap: 0.4rem;
+    font-size: var(--step--2); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    background: color-mix(in oklab, var(--laterite) 14%, transparent); color: var(--laterite-700); padding: 0.3rem 0.7rem; border-radius: var(--radius-pill);
   }
+  .today-badge::before { content: ""; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--laterite); animation: lamp 2.8s var(--ease-lamp) infinite; }
+  :global([data-theme="isha"]) .today-badge { color: #f0b49a; }
   .rows { padding: 0; margin: 0; }
   .row {
-    display: grid; grid-template-columns: 5.6rem 1fr auto; gap: 0.75rem; align-items: start;
-    padding-block: 0.7rem; border-block-end: 1px solid var(--rule);
+    display: grid; grid-template-columns: 5.6rem 1fr auto; gap: 0.85rem; align-items: start;
+    padding-block: 0.85rem; border-block-end: 1px solid var(--line);
   }
-  .row:last-child { border-block-end: 0; }
-  .time { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); font-size: var(--step--1); padding-block-start: 0.15rem; white-space: nowrap; }
-  .about { display: block; font-weight: 400; font-size: var(--step--2); color: var(--fg-muted); }
-  .title { font-weight: 700; line-height: 1.35; }
+  .row:last-child { border-block-end: 0; padding-block-end: 0; }
+  .time {
+    font-variant-numeric: tabular-nums; font-weight: 700; color: var(--green-900); font-size: var(--step--1); white-space: nowrap;
+    background: var(--green-100); border-radius: var(--radius-s); padding: 0.35rem 0.5rem; text-align: center;
+  }
+  :global([data-theme="isha"]) .time { color: var(--green-700); }
+  .about { display: block; font-weight: 500; font-size: var(--step--2); color: var(--fg-muted); }
+  .title { font-weight: 700; line-height: 1.4; color: var(--heading); }
   .rel { font-size: var(--step--1); font-weight: 700; color: var(--accent); }
-  .title:lang(ml) { font-family: var(--font-ml-display); font-weight: 650; font-size: 1.05em; }
-  .detail { font-size: var(--step--1); color: var(--fg-muted); }
-  .change { font-size: var(--step--1); font-weight: 700; color: var(--accent); }
-  .cancelled .title { text-decoration: line-through; text-decoration-color: var(--accent); }
-  .actions { display: flex; gap: 0.25rem; }
+  .title:lang(ml) { font-family: var(--font-ml-display); font-weight: 700; font-size: 1.02em; }
+  .detail { font-size: var(--step--1); color: var(--fg-muted); line-height: 1.6; }
+  .badges { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-block-start: 0.4rem; }
+  .badge { display: inline-flex; align-items: center; gap: 0.3rem; font-size: var(--step--2); font-weight: 700; padding: 0.2rem 0.6rem; border-radius: var(--radius-pill); }
+  .b-online { background: var(--green-100); color: var(--green-700); }
+  .b-women { background: color-mix(in oklab, var(--brass) 22%, transparent); color: var(--brass-ink); }
+  .change { font-size: var(--step--1); font-weight: 700; color: var(--laterite-700); }
+  .cancelled .title { text-decoration: line-through; text-decoration-color: var(--laterite); }
+  .actions { display: flex; gap: 0.3rem; }
   .mini {
     display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 50%;
-    border: 1px solid var(--rule-strong); color: var(--fg);
+    border: 1px solid var(--line); background: var(--bg); color: var(--green-700);
+    transition: background-color 160ms, color 160ms, border-color 160ms;
   }
   .mini:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .empty { color: var(--fg-muted); padding-block: 0.75rem; font-size: var(--step--1); }
   .compact .row { grid-template-columns: 5.2rem 1fr; }
+  /* A day with no classes is one slim line, not a tall empty card */
+  .day.is-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.9rem; padding-block: 0.85rem; box-shadow: none; background: var(--bg-sunk); }
+  .is-empty .day-head { padding-block-end: 0; border-block-end: 0; }
+  .is-empty .day-name { font-size: var(--step-0); }
+  .is-empty .empty { padding-block: 0; margin-inline-start: auto; }
+  .is-empty.today .empty { margin-inline-start: 0; }
+  /* Time chips, labels and the add buttons keep the same size on every row */
+  .time { min-block-size: 2.25rem; display: grid; align-content: center; }
 </style>

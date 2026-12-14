@@ -5,7 +5,8 @@ import VideoFacade from "../../../../components/VideoFacade.astro";
 import NewsCard from "../../../../components/NewsCard.astro";
 import Icon from "../../../../components/Icon.astro";
 import { newsItem, newsList } from "../../../../lib/data";
-import { isDemo, mediaUrl } from "../../../../lib/db";
+import { fillStory } from "../../../../lib/news/fill";
+import { getDB, isDemo, mediaUrl } from "../../../../lib/db";
 import { formatLong } from "../../../../lib/dates";
 import { site } from "../../../../lib/site";
 import { ui, langFromParam } from "../../../../lib/i18n";
@@ -16,8 +17,13 @@ const lang = langFromParam(Astro.params.lang);
 if (!lang) return new Response(null, { status: 404 });
 const t = ui(lang);
 const year = Number(Astro.params.year);
-const n = Number.isInteger(year) ? await newsItem(year, decodeURIComponent(Astro.params.slug ?? "").normalize("NFC")) : null;
+const slug = decodeURIComponent(Astro.params.slug ?? "").normalize("NFC");
+let n = Number.isInteger(year) ? await newsItem(year, slug) : null;
 if (!n) return new Response(null, { status: 404 });
+// A press story still waiting for its paper's photo and report is read now, so the first reader sees it whole.
+if (n.kind === "press" && !n.body_html && n.permission === "granted") {
+  if (!(await fillStory(await getDB(), n.id))) n = (await newsItem(year, slug)) ?? n;
+}
 
 const kinds: Record<string, string> = t.newsKinds;
 const day = (s: string | null) => (s ? formatLong(s.length === 10 ? `${s}T12:00:00Z` : s, lang) : null);
@@ -92,7 +98,7 @@ const ld = {
     <section class="section related-band" aria-labelledby="rel-h">
       <div class="wrap">
         <h2 id="rel-h" class="rel-h">{t.moreNews}</h2>
-        <ul class="rel" role="list">{related.map((r) => <li><NewsCard item={r} lang={lang} /></li>)}</ul>
+        <ul class="rel" role="list">{related.map((r, i) => <li><NewsCard item={r} index={i} lang={lang} /></li>)}</ul>
       </div>
     </section>
   )}

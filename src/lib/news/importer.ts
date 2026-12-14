@@ -53,6 +53,37 @@ export async function finalUrl(url: string, short: boolean): Promise<string> {
   return tidyUrl(to)?.href ?? to;
 }
 
+/**
+ * Copies an article's main photo and a couple of its other pictures into the media bucket,
+ * so the story keeps working if the paper moves or removes them. Returns the text with the
+ * copied pictures' new addresses, and drops the pictures it didn't copy.
+ */
+export async function copyArticlePictures(
+  got: { leadImage: string | null; images: string[]; bodyHtml: string },
+  name: string,
+): Promise<{ leadKey: string | null; body: string; notes: string[] }> {
+  const notes: string[] = [];
+  let leadKey: string | null = null;
+  if (got.leadImage) {
+    const stored = await copyRemoteImage(got.leadImage, "news", name);
+    if (stored) leadKey = stored.key;
+    else notes.push("The main photo couldn't be copied.");
+  }
+  let body = got.bodyHtml;
+  let copied = 0;
+  for (const src of got.images) {
+    const esc = src.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+    const tag = new RegExp(`<img src="${esc.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>`, "g");
+    if (src === got.leadImage) { body = body.replace(tag, ""); continue; } // shown above the text already
+    if (copied >= BODY_IMAGES) { body = body.replace(tag, ""); notes.push("Some pictures in the article were left out."); continue; }
+    const stored = await copyRemoteImage(src, "news", name);
+    if (stored) { copied++; body = body.replace(tag, (m) => m.replace(`src="${esc}"`, `src="${mediaUrl(stored.key)}"`)); }
+    else body = body.replace(tag, "");
+  }
+  body = body.replace(/<figure>\s*<\/figure>\n?|<p>\s*<\/p>\n?/g, "").trim();
+  return { leadKey, body, notes };
+}
+
 export type ImportResult = { id: number; title: string; complete: boolean; notes: string[] };
 
 /**
@@ -85,26 +116,11 @@ export async function importArticle(
     return { id: Number(r.meta.last_row_id), title, complete: false, notes: [`${got.error} Please copy the text in by hand.`] };
   }
 
-  // Copy the pictures, so the story keeps working if the paper moves or removes them.
   const name = got.title ?? link.headline ?? host;
-  let leadKey: string | null = null;
-  if (got.leadImage) {
-    const stored = await copyRemoteImage(got.leadImage, "news", name);
-    if (stored) leadKey = stored.key;
-    else notes.push("The main photo couldn't be copied.");
-  }
-  let body = got.bodyHtml;
-  let copied = 0;
-  for (const src of got.images) {
-    const esc = src.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-    const tag = new RegExp(`<img src="${esc.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"[^>]*>`, "g");
-    if (src === got.leadImage) { body = body.replace(tag, ""); continue; } // shown above the text already
-    if (copied >= BODY_IMAGES) { body = body.replace(tag, ""); notes.push("Some pictures in the article were left out."); continue; }
-    const stored = await copyRemoteImage(src, "news", name);
-    if (stored) { copied++; body = body.replace(tag, (m) => m.replace(`src="${esc}"`, `src="${mediaUrl(stored.key)}"`)); }
-    else body = body.replace(tag, "");
-  }
-  body = body.replace(/<figure>\s*<\/figure>\n?|<p>\s*<\/p>\n?/g, "").trim();
+  const pics = await copyArticlePictures(got, name);
+  const leadKey = pics.leadKey;
+  const body = pics.body;
+  notes.push(...pics.notes);
   if (got.notes.length) notes.push(...got.notes);
   if (leadKey && !got.leadAlt) notes.push("Please describe the main photo.");
 
