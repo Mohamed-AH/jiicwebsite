@@ -39,3 +39,21 @@ test("descriptions drop links, contacts and hashtags and stay short", () => {
 test("total time", () => {
   assert.deepEqual(totalTime([{ duration_s: 3600 }, { duration_s: 1500 }, { duration_s: null }]), { h: 1, m: 25 });
 });
+
+import { THEME_WORDS, parseWords, themeMatcher } from "../src/lib/videos/series-core.ts";
+
+test("themes match parts of words, either Malayalam spelling, any case, and honour words to leave out", () => {
+  const m = themeMatcher(["മക്കൾ", "Parenting"], ["promo"]);
+  assert.equal(m("നമ്മുടെ മക്കളുടെ ഭാവി"), true); // the chillu folds, so മക്കൾ finds മക്കളുടെ
+  assert.equal(m("നമ്മുടെ മക്കൾ നമ്മുടേതാവാൻ"), true);
+  assert.equal(m("നമ്മുടെ മക്കള്‍ നമ്മുടേതാവാൻ"), true); // old-style chillu
+  assert.equal(m("New gen PARENTING - Dr. Ali Akbar"), true);
+  assert.equal(m("Parenting promo"), false);
+  assert.equal(m("സംസം: ചരിത്രവും യഥാർഥ്യവും"), false);
+});
+
+test("parseWords splits lines and commas, drops one-letter words and repeats, and gives null for nothing", () => {
+  assert.deepEqual(parseWords(" മരണ \nഖബ്ർ, death\nx\nമരണ"), ["മരണ", "ഖബ്ർ", "death"]);
+  assert.equal(parseWords("  \n "), null);
+  assert.ok(Object.values(THEME_WORDS).every((w) => w.length > 0));
+});
