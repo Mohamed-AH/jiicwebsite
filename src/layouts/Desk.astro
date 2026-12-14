@@ -4,8 +4,8 @@ import "../styles/tokens.css";
 import "../styles/base.css";
 import { can, type Area } from "../lib/desk/auth";
 
-interface Props { title: string; area?: Area | "home" }
-const { title, area = "home" } = Astro.props;
+interface Props { title: string; area?: Area | "home"; current?: string }
+const { title, area = "home", current } = Astro.props;
 const editor = Astro.locals.editor!;
 const nav: { area: Area | "home"; href: string; label: string }[] = [
   { area: "home", href: "/desk/", label: "Desk" },
@@ -15,6 +15,9 @@ const nav: { area: Area | "home"; href: string; label: string }[] = [
   { area: "results", href: "/desk/results/", label: "Results" },
   { area: "videos", href: "/desk/videos/", label: "Videos" },
   { area: "affiliations", href: "/desk/affiliations/", label: "Groups" },
+  { area: "site", href: "/desk/home-page/", label: "Home page" },
+  { area: "site", href: "/desk/pages/", label: "Pages" },
+  { area: "site", href: "/desk/contact/", label: "Contact" },
   { area: "settings", href: "/desk/settings/", label: "Settings" },
   { area: "users", href: "/desk/people/", label: "People" },
 ];
@@ -37,7 +40,7 @@ const saved = Astro.url.searchParams.get("saved");
       <nav aria-label="Desk">
         <ul>
           {shown.map((n) => (
-            <li><a href={n.href} aria-current={n.area === area ? "page" : undefined}>{n.label}</a></li>
+            <li><a href={n.href} aria-current={(current ? n.href === current : n.area === area) ? "page" : undefined}>{n.label}</a></li>
           ))}
         </ul>
       </nav>

@@ -24,6 +24,7 @@ const programmes = defineCollection({
     order: z.number(),
     icon: z.string().default("book"),
     applying_for: z.array(z.string()).default([]),
+    hidden: z.boolean().optional(),
     sections: z.array(section).default([]),
   }),
 });

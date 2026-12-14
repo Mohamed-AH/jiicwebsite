@@ -1,4 +1,4 @@
-/** Site-wide facts. Long-lived values; editors change these through Sveltia CMS (src/content/settings). */
+/** Site-wide facts. The contact details here are the defaults; editors change them on the Desk (Contact), and the saved ones are copied over these on each server. */
 export const site = {
   name: "Jeddah Indian Islahi Center",
   shortName: "JIIC",
@@ -65,10 +65,10 @@ export const mainNav: NavItem[] = [
   },
   {
     label: "About",
-    ml: "ഞങ്ങളെക്കുറിച്ച്",
+    ml: "ഇസ്‌ലാഹി സെന്റർ",
     href: "/about/",
     children: [
-      { label: "About JIIC", ml: "JIIC-യെക്കുറിച്ച്", href: "/about/" },
+      { label: "About JIIC", ml: "ഇസ്‌ലാഹി സെന്ററിനെക്കുറിച്ച്", href: "/about/" },
       { label: "Contact", ml: "ബന്ധപ്പെടുക", href: "/contact/" },
     ],
   },

@@ -1,5 +1,6 @@
 ---
 import { getCollection } from "astro:content";
+import { contentOf, mergeProgrammes } from "../../lib/content";
 import Desk from "../../layouts/Desk.astro";
 import { getDB } from "../../lib/db";
 import { can } from "../../lib/desk/auth";
@@ -13,7 +14,7 @@ const editor = Astro.locals.editor!;
 if (!can(editor, "settings")) return Astro.redirect("/desk/");
 const db = await getDB();
 const errors = new FormErrors();
-const progs = (await getCollection("programmes")).sort((a, b) => a.data.order - b.data.order).filter((p) => p.data.applying_for.length);
+const progs = mergeProgrammes(await getCollection("programmes"), contentOf(Astro.locals)).filter((p) => p.data.applying_for.length);
 const labels = progs.flatMap((p) => p.data.applying_for);
 const pretty = (l: string) => l.replace(/ ADMISSION$/, "").replace(/THAHFEEL/, "TAHFEEZ");
 let paperDraft = { name: "", host: "", tie_up: 1 };

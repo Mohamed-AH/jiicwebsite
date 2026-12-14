@@ -1,12 +1,14 @@
 ---
+import { addressFor, contentOf } from "../../lib/content";
 import Base from "../../layouts/Base.astro";
 import PageHead from "../../components/PageHead.astro";
 import Icon from "../../components/Icon.astro";
 import { site } from "../../lib/site";
-import { ui, langFromParam, langPaths, type Lang } from "../../lib/i18n";
+import { ui, langFromParam, type Lang } from "../../lib/i18n";
 
-export const getStaticPaths = langPaths;
+export const prerender = false;
 const lang = langFromParam(Astro.params.lang) as Lang;
+if (!lang) return new Response(null, { status: 404 });
 const t = ui(lang);
 
 const ld = {
@@ -50,7 +52,7 @@ const ld = {
     </section>
     <section class="c-card wide" aria-labelledby="c-visit">
       <h2 id="c-visit"><Icon name="pin" /> {t.fVisit}</h2>
-      <address>{t.address.map((l) => <span>{l}</span>)}</address>
+      <address>{addressFor(contentOf(Astro.locals).contact, lang).map((l) => <span>{l}</span>)}</address>
       <a class="btn" href={site.address.mapUrl}>{t.fGetDirections}</a>
     </section>
     <section class="c-card wide" aria-labelledby="c-social">

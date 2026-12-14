@@ -2,24 +2,26 @@
 import HeroArt from "./HeroArt.astro";
 import Icon from "./Icon.astro";
 import { site } from "../lib/site";
-import { ui, lp, type Lang } from "../lib/i18n";
+import { lp, type Lang } from "../lib/i18n";
+import { contentOf, pickText } from "../lib/content";
 interface Props { lang?: Lang }
 const { lang = "ml" } = Astro.props;
-const t = ui(lang);
-const words = t.heroWords;
+const h = contentOf(Astro.locals).home.hero;
+const tx = (e: string, m: string) => pickText(lang, e, m);
+const words = tx(h.title, h.title_ml).split(/\s+/).filter(Boolean);
 ---
 <section class="hero" aria-labelledby="hero-title">
   <div class="wrap hero-inner">
     <div class="hero-text">
-      <p class="eyebrow label-orn hero-label">{t.heroPlace}</p>
+      <p class="eyebrow label-orn hero-label">{tx(h.place, h.place_ml)}</p>
       <h1 id="hero-title" class="hero-title">
         {words.map((w, i) => <span class="w" style={`--i:${i}`}>{w}</span>)}
       </h1>
-      <p class="hero-ar" lang="ar" dir="rtl">{site.nameAr}</p>
-      <p class="hero-lede">{t.heroLede}</p>
+      {h.arabic && <p class="hero-ar" lang="ar" dir="rtl">{site.nameAr}</p>}
+      {tx(h.lede, h.lede_ml) && <p class="hero-lede">{tx(h.lede, h.lede_ml)}</p>}
       <div class="hero-cta cluster">
-        <a class="btn" href={lp(lang, "/classes/")}><Icon name="calendar" /> {t.heroClasses}</a>
-        <a class="btn btn-ghost" href={lp(lang, "/learn/")}><Icon name="book" /> {t.heroProgrammes}</a>
+        {tx(h.btn1, h.btn1_ml) && <a class="btn" href={lp(lang, h.btn1_href || "/classes/")}><Icon name="calendar" /> {tx(h.btn1, h.btn1_ml)}</a>}
+        {tx(h.btn2, h.btn2_ml) && <a class="btn btn-ghost" href={lp(lang, h.btn2_href || "/learn/")}><Icon name="book" /> {tx(h.btn2, h.btn2_ml)}</a>}
       </div>
     </div>
     <div class="hero-visual">

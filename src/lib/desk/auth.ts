@@ -13,6 +13,7 @@ const AREAS = {
   results: ["admin", "results"],
   affiliations: ["admin"],
   settings: ["admin"],
+  site: ["admin"],
   users: ["admin"],
 } as const satisfies Record<string, readonly Role[]>;
 export type Area = keyof typeof AREAS;

@@ -1,5 +1,6 @@
 ---
 import { getCollection } from "astro:content";
+import { contentOf, mergeProgrammes } from "../../lib/content";
 import Base from "../../layouts/Base.astro";
 import PageHead from "../../components/PageHead.astro";
 import NoticeCard from "../../components/NoticeCard.astro";
@@ -19,7 +20,7 @@ const lang = langFromParam(Astro.params.lang);
 if (!lang) return new Response(null, { status: 404 });
 const t = ui(lang);
 
-const progs = (await getCollection("programmes")).sort((a, b) => a.data.order - b.data.order);
+const progs = mergeProgrammes(await getCollection("programmes"), contentOf(Astro.locals));
 let adm: AdmissionSettings = { open: true, closed: [], until: null, closedMessage: null, to: null };
 try { adm = await admissionSettings(await getDB()); } catch {}
 const isOpen = admissionsOpen(adm, nowInJeddah().date);

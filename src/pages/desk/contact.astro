@@ -1,0 +1,122 @@
+---
+import Desk from "../../layouts/Desk.astro";
+import { getDB } from "../../lib/db";
+import { can } from "../../lib/desk/auth";
+import { FormErrors } from "../../lib/desk/form";
+import { audit, purge } from "../../lib/desk/log";
+import { contentOf, defaultContact, resetContent, saveContent, type Contact, type Phone } from "../../lib/content";
+import { isEmail, lines, rowIndexes, str, telFrom, webAddress } from "../../lib/desk/content-form";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "site")) return Astro.redirect("/desk/");
+const db = await getDB();
+const errors = new FormErrors();
+let c: Contact = contentOf(Astro.locals).contact;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const action = String(form.get("action") ?? "");
+  if (action === "reset") {
+    await resetContent(db, "contact");
+    await audit(db, editor, "reset", "content", "contact");
+    await purge(Astro, ["home", "contact"]);
+    return Astro.redirect("/desk/contact/?saved=1", 303);
+  }
+  const main = String(form.get("main") ?? "");
+  const phones: Phone[] = [];
+  for (const i of rowIndexes(form, "p")) {
+    const display = str(form, `p${i}_display`, 40);
+    if (!display) continue;
+    const tel = telFrom(str(form, `p${i}_tel`, 40) || display);
+    if (!tel) errors.add(`p${i}_display`, `"${display}" doesn't look like a phone number. Type it as it is dialled, such as 055 627 4590.`);
+    phones.push({
+      display,
+      tel: tel ?? "",
+      label: str(form, `p${i}_label`, 40),
+      label_ml: str(form, `p${i}_label_ml`, 40),
+      whatsapp: form.has(`p${i}_whatsapp`),
+      main: main === String(i),
+    });
+  }
+  if (!phones.length) errors.add("p0_display", "Please keep at least one phone number.");
+  if (phones.length && !phones.some((p) => p.main)) (phones.find((p) => p.whatsapp) ?? phones[0]).main = true;
+  const email = str(form, "email", 200).toLowerCase();
+  if (!isEmail(email)) errors.add("email", "Please type one full email address.");
+  c = {
+    phones,
+    email,
+    address: lines(form, "address", 400),
+    address_ml: lines(form, "address_ml", 400),
+    mapUrl: webAddress(form, "mapUrl", errors, "The map link"),
+    youtube: webAddress(form, "youtube", errors, "The YouTube link", true),
+    facebook: webAddress(form, "facebook", errors, "The Facebook link", true),
+    instagram: webAddress(form, "instagram", errors, "The Instagram link", true),
+  };
+  if (!c.address.length) errors.add("address", "Please give the address in English.");
+  if (errors.ok) {
+    await saveContent(db, "contact", c, editor.email);
+    await audit(db, editor, "changed", "content", "contact", phones.map((p) => p.display).join(", "));
+    await purge(Astro, ["home", "contact"]);
+    return Astro.redirect("/desk/contact/?saved=1", 303);
+  }
+}
+
+// Two empty rows for new numbers
+const rows = [...c.phones, ...Array.from({ length: 2 }, () => ({ display: "", tel: "", label: "Mobile", label_ml: "മൊബൈൽ", whatsapp: false, main: false }))];
+const changed = JSON.stringify(contentOf(Astro.locals).contact) !== JSON.stringify(defaultContact);
+---
+<Desk title="Contact details" area="site" current="/desk/contact/">
+  <h1>Contact details</h1>
+  <p class="meta">These show in the footer, on the Contact page, on the call and WhatsApp buttons and in the top bar. Changes show on the site within a minute.</p>
+  {!errors.ok && <div class="errors" role="alert"><p>Please fix these:</p><ul>{errors.list.map((e) => <li><a href={`#${e.field}`}>{e.message}</a></li>)}</ul></div>}
+
+  <form method="post" class="form">
+    <fieldset>
+      <legend>Phone numbers</legend>
+      <p class="hint">The main number is the one behind the Call and WhatsApp buttons. Tick WhatsApp only for numbers that take WhatsApp messages. To add a number, use an empty row; to take one off, tick Remove.</p>
+      {rows.map((p, i) => (
+        <div class="phone-row">
+          <input type="hidden" name={`p${i}__row`} value="1" />
+          <div class="field"><label for={`p${i}_display`}>Number</label><input id={`p${i}_display`} name={`p${i}_display`} value={p.display} maxlength="40" inputmode="tel" placeholder="055 000 0000" aria-invalid={errors.for(`p${i}_display`) ? "true" : undefined} />{errors.for(`p${i}_display`) && <p class="err">{errors.for(`p${i}_display`)}</p>}</div>
+          <div class="field"><label for={`p${i}_label`}>Label</label><input id={`p${i}_label`} name={`p${i}_label`} value={p.label} maxlength="40" /></div>
+          <div class="field"><label for={`p${i}_label_ml`}>Label in Malayalam</label><input id={`p${i}_label_ml`} name={`p${i}_label_ml`} lang="ml" value={p.label_ml} maxlength="40" /></div>
+          <div class="field"><label for={`p${i}_order`}>Order</label><input id={`p${i}_order`} name={`p${i}_order`} type="number" value={i + 1} min="1" max="60" class="num" /></div>
+          <div class="checks">
+            <label class="check"><input type="radio" name="main" value={i} checked={p.main} /> Main</label>
+            <label class="check"><input type="checkbox" name={`p${i}_whatsapp`} checked={p.whatsapp} /> WhatsApp</label>
+            {p.display && <label class="check"><input type="checkbox" name={`p${i}_remove`} /> Remove</label>}
+          </div>
+        </div>
+      ))}
+    </fieldset>
+
+    <fieldset>
+      <legend>Email and address</legend>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" value={c.email} maxlength="200" aria-invalid={errors.for("email") ? "true" : undefined} />{errors.for("email") && <p class="err">{errors.for("email")}</p>}</div>
+      <div class="row2">
+        <div class="field"><label for="address">Address in English</label><textarea id="address" name="address" rows="3">{c.address.join("\n")}</textarea><p class="hint">One line per line of the address.</p>{errors.for("address") && <p class="err">{errors.for("address")}</p>}</div>
+        <div class="field"><label for="address_ml">Address in Malayalam</label><textarea id="address_ml" name="address_ml" lang="ml" rows="3">{c.address_ml.join("\n")}</textarea></div>
+      </div>
+      <div class="field"><label for="mapUrl">Map link</label><input id="mapUrl" name="mapUrl" value={c.mapUrl} maxlength="1000" placeholder="https://maps.google.com/…" />{errors.for("mapUrl") && <p class="err">{errors.for("mapUrl")}</p>}</div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Social pages</legend>
+      <div class="field"><label for="youtube">YouTube channel</label><input id="youtube" name="youtube" value={c.youtube} maxlength="1000" />{errors.for("youtube") && <p class="err">{errors.for("youtube")}</p>}<p class="hint">Videos still come from the channel set up for the YouTube check; this is only the link.</p></div>
+      <div class="field"><label for="facebook">Facebook page</label><input id="facebook" name="facebook" value={c.facebook} maxlength="1000" />{errors.for("facebook") && <p class="err">{errors.for("facebook")}</p>}</div>
+      <div class="field"><label for="instagram">Instagram</label><input id="instagram" name="instagram" value={c.instagram} maxlength="1000" />{errors.for("instagram") && <p class="err">{errors.for("instagram")}</p>}</div>
+    </fieldset>
+
+    <div class="actions">
+      <button class="btn" name="action" value="save">Save</button>
+      {changed && <button class="btn btn-danger" name="action" value="reset" formnovalidate onclick="return confirm('Go back to the contact details the site started with?')">Go back to the original</button>}
+    </div>
+  </form>
+</Desk>
+<style>
+  .phone-row { display: grid; gap: var(--space-2xs) var(--space-s); padding-block: var(--space-xs); border-block-end: 1px solid var(--rule); }
+  @media (min-width: 720px) { .phone-row { grid-template-columns: 1.2fr 1fr 1fr 4.5rem; } .checks { grid-column: 1 / -1; } }
+  .checks { display: flex; flex-wrap: wrap; gap: var(--space-s); }
+  .num { max-inline-size: 5rem; }
+</style>
