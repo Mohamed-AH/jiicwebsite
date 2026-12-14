@@ -39,9 +39,10 @@ const onlyOnlineWord = (place?: string | null) => /^\s*(online|ഓൺലൈൻ)\
             <div class="what">
               <p class="title" lang={c.title_lang !== lang ? c.title_lang : undefined}>{c.title}</p>
               {rel && <p class="rel">{rel}</p>}
-              <p class="detail">
-                {[c.change?.teacher ?? c.teacher, onlyOnlineWord(c.change?.place ?? c.place) ? null : (c.change?.place ?? c.place), c.audience && c.audience !== hideAudience && c.audience !== "Women" && (t.audiences[c.audience] ?? c.audience)].filter(Boolean).join(" · ")}
-              </p>
+              {(() => {
+                const detail = [c.change?.teacher ?? c.teacher, onlyOnlineWord(c.change?.place ?? c.place) ? null : (c.change?.place ?? c.place), c.audience && c.audience !== hideAudience && c.audience !== "Women" && (t.audiences[c.audience] ?? c.audience)].filter(Boolean).join(" · ");
+                return detail && <p class="detail">{detail}</p>;
+              })()}
               {(isOnline(c) || (c.audience === "Women" && hideAudience !== "Women")) && (
                 <p class="badges">
                   {isOnline(c) && <span class="badge b-online"><Icon name="live" size={14} /> {t.onlineBadge}</span>}
