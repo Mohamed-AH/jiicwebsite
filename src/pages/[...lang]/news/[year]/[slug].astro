@@ -5,7 +5,8 @@ import VideoFacade from "../../../../components/VideoFacade.astro";
 import NewsCard from "../../../../components/NewsCard.astro";
 import Icon from "../../../../components/Icon.astro";
 import { newsItem, newsList } from "../../../../lib/data";
-import { isDemo, mediaUrl } from "../../../../lib/db";
+import { fillStory } from "../../../../lib/news/fill";
+import { getDB, isDemo, mediaUrl } from "../../../../lib/db";
 import { formatLong } from "../../../../lib/dates";
 import { site } from "../../../../lib/site";
 import { ui, langFromParam } from "../../../../lib/i18n";
@@ -16,8 +17,15 @@ const lang = langFromParam(Astro.params.lang);
 if (!lang) return new Response(null, { status: 404 });
 const t = ui(lang);
 const year = Number(Astro.params.year);
-const n = Number.isInteger(year) ? await newsItem(year, decodeURIComponent(Astro.params.slug ?? "").normalize("NFC")) : null;
+const slug = decodeURIComponent(Astro.params.slug ?? "").normalize("NFC");
+let n = Number.isInteger(year) ? await newsItem(year, slug) : null;
 if (!n) return new Response(null, { status: 404 });
+// A press story still waiting for its paper's photo and report is read now, so the first reader sees it whole.
+let fillNote: string | null = null;
+if (n.kind === "press" && !n.body_html && n.permission === "granted") {
+  fillNote = await fillStory(await getDB(), n.id);
+  if (!fillNote) n = (await newsItem(year, slug)) ?? n;
+}
 
 const kinds: Record<string, string> = t.newsKinds;
 const day = (s: string | null) => (s ? formatLong(s.length === 10 ? `${s}T12:00:00Z` : s, lang) : null);
@@ -38,7 +46,7 @@ const ld = {
 ---
 <Base title={n.title} description={n.excerpt ?? undefined} image={img ?? undefined} jsonLd={ld} lang={lang} demo={isDemo()} canonicalUrl={fullText && n.kind === "press" && n.source_url ? n.source_url : undefined}>
   <PageHead eyebrow={kinds[n.kind] ?? t.newsWord} crumbs={[{ label: t.newsCrumb, href: "/news/" }, { label: String(n.year), href: `/news/?year=${n.year}` }]} lang={lang} />
-  <article class="section wrap-narrow art" aria-labelledby="art-title">
+  <article class="section wrap-narrow art" aria-labelledby="art-title" data-fill-note={fillNote ?? undefined}>
     <header class="art-head">
       <h1 id="art-title" lang={n.title_lang !== lang ? n.title_lang : undefined}>{n.title}</h1>
       {n.forwarded_headline && n.forwarded_headline !== n.title && <p class="fwd" lang={n.title_lang}>{n.forwarded_headline}</p>}

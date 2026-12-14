@@ -4,10 +4,10 @@ import { copyArticlePictures, papers, paperFor, rulesOf } from "./importer";
 /**
  * Press stories added from links, waiting for their paper's photo and text.
  * A migration marks them with updated_by = 'press-fill'; each try that fails adds a
- * number ('press-fill:1', 'press-fill:2'), and after three the story keeps its summary.
+ * number ('press-fill:1' and up), and after five the story keeps its summary.
  */
 const PENDING = `kind = 'press' AND permission = 'granted' AND body_html IS NULL AND source_url IS NOT NULL
-  AND (updated_by = 'press-fill' OR updated_by IN ('press-fill:1', 'press-fill:2'))`;
+  AND (updated_by = 'press-fill' OR updated_by IN ('press-fill:1', 'press-fill:2', 'press-fill:3', 'press-fill:4'))`;
 /** Stories read per run, so a run stays within the Worker's limit on outgoing requests. */
 const PER_RUN = 3;
 
@@ -30,11 +30,19 @@ export async function fillPressStories(db: D1Database): Promise<void> {
   }
 }
 
-async function fillOne(db: D1Database, row: Row, list: Awaited<ReturnType<typeof papers>>): Promise<void> {
+/** Reads one waiting story's report while its page is being shown. Returns why it couldn't, if it couldn't. */
+export async function fillStory(db: D1Database, id: number): Promise<string | null> {
+  const row = await db.prepare(`SELECT id, title, publisher, source_url, also_covered_by, updated_by FROM news WHERE id = ?1 AND ${PENDING}`).bind(id).first<Row>();
+  if (!row) return null;
+  try { return await fillOne(db, row, await papers(db)); } catch (e) { return String(e); }
+}
+
+async function fillOne(db: D1Database, row: Row, list: Awaited<ReturnType<typeof papers>>): Promise<string | null> {
   // Claim the row first, so two isolates don't read the same story at once.
   const tries = Number(row.updated_by.split(":")[1] ?? 0) + 1;
   const claim = await db.prepare(`UPDATE news SET updated_by = ?1 WHERE id = ?2 AND updated_by = ?3`).bind(`press-fill:${tries}`, row.id, row.updated_by).run();
-  if (!claim.meta.changes) return;
+  if (!claim.meta.changes) return "taken by another request";
+  const why: string[] = [];
 
   let others: Covered[] = [];
   try { others = row.also_covered_by ? (JSON.parse(row.also_covered_by) as Covered[]) : []; } catch {}
@@ -44,11 +52,12 @@ async function fillOne(db: D1Database, row: Row, list: Awaited<ReturnType<typeof
     let host: string;
     try { host = new URL(c.url).hostname; } catch { continue; }
     const paper = paperFor(list, host);
-    if (!paper?.tie_up) continue; // full text only from papers with a tie-up
+    if (!paper?.tie_up) { why.push(`${host}: no tie-up`); continue; } // full text only from papers with a tie-up
     const got = await extractArticle(c.url, rulesOf(paper));
-    if ("error" in got || !got.bodyHtml || got.method === "details-only") continue;
+    if ("error" in got) { why.push(`${host}: ${got.error}`); continue; }
+    if (!got.bodyHtml || got.method === "details-only") { why.push(`${host}: no text found`); continue; }
     const pics = await copyArticlePictures(got, got.title ?? row.title);
-    if (!pics.body) continue;
+    if (!pics.body) { why.push(`${host}: no text left`); continue; }
     // Credit the paper whose report is shown; the first report moves to "also covered".
     const covered = c.url === row.source_url ? others : [{ publisher: row.publisher ?? "", url: row.source_url }, ...others.filter((o) => o.url !== c.url)];
     await db
@@ -62,6 +71,7 @@ async function fillOne(db: D1Database, row: Row, list: Awaited<ReturnType<typeof
         paper.name, c.url, covered.length ? JSON.stringify(covered) : null, row.id,
       )
       .run();
-    return;
+    return null;
   }
+  return why.join("; ") || "no link to read";
 }
