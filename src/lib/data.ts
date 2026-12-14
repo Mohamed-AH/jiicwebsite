@@ -254,11 +254,15 @@ export type VideoFacets = { programmes: Map<string, number>; topics: Map<Topic, 
  */
 export async function videoFacets(q: VideoQuery): Promise<VideoFacets> {
   const db = await getDB();
+  // every programme's count, Shorts and clips included, for the chosen speaker if there is one
+  const bySpeaker = q.speaker
+    ? { sql: `${LISTED} AND COALESCE(v.speakers_set, v.speakers_auto) LIKE ?1`, args: [`%,${q.speaker},%`] }
+    : { sql: LISTED, args: [] as string[] };
   const inProg = videoWhere({ programme: q.programme, speaker: q.speaker });
   const inProgTopic = videoWhere({ programme: q.programme, topic: q.topic, speaker: q.speaker });
   const yearCol = q.programme === "madrasa" ? "v.season" : "v.year";
   const [progs, tops, years] = await db.batch([
-    db.prepare(`SELECT ${PROG} AS k, count(*) AS n FROM videos v WHERE ${LISTED} AND ${PROG} IS NOT NULL GROUP BY k`),
+    db.prepare(`SELECT ${PROG} AS k, count(*) AS n FROM videos v WHERE ${bySpeaker.sql} AND ${PROG} IS NOT NULL GROUP BY k`).bind(...bySpeaker.args),
     db.prepare(`SELECT ${TOPICS.map((t) => `sum(${TOPICS_SQL} LIKE '%,${t},%') AS ${t}`).join(", ")} FROM videos v WHERE ${inProg.sql}`).bind(...inProg.args),
     db.prepare(`SELECT ${yearCol} AS k, count(*) AS n FROM videos v WHERE ${inProgTopic.sql} AND ${yearCol} IS NOT NULL GROUP BY k ORDER BY k DESC`).bind(...inProgTopic.args),
   ]);

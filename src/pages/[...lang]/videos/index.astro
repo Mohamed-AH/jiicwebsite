@@ -57,7 +57,7 @@ const [facets, browse, latest, live, shorts, shelfList, featured, fridays, madra
 ]);
 const seriesRow = seriesAll.slice(0, 4);
 const top = live ?? (filtered ? null : featured);
-const progList = PROGRAMMES.filter((x) => (facets.programmes.get(x) ?? 0) > 0);
+const progList = PROGRAMMES.filter((x) => (facets.programmes.get(x) ?? 0) > 0 || x === programme);
 const pages = browse ? Math.max(1, Math.ceil(browse.total / PER_PAGE)) : 1;
 const href = (q: { p?: string | null; t?: string | null; y?: string | null; s?: string | null; page?: number }) => {
   const u = new URLSearchParams();
@@ -125,7 +125,7 @@ const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeUR
   <nav class="wrap filters" aria-label={t.showOnly}>
     <ul class="cluster" role="list">
       <li><a class="chip" href={href({ t: topic, s: speaker?.slug })} aria-current={programme ? undefined : "page"}>{t.all}</a></li>
-      {progList.map((x) => <li><a class="chip" href={href({ p: x, t: topic, s: speaker?.slug })} aria-current={programme === x ? "page" : undefined}>{pl(x)} <span class="n">{facets.programmes.get(x)}</span></a></li>)}
+      {progList.map((x) => <li><a class="chip" href={href({ p: x, t: topic, s: speaker?.slug })} aria-current={programme === x ? "page" : undefined}>{pl(x)} <span class="n">{facets.programmes.get(x) ?? 0}</span></a></li>)}
     </ul>
     {(facets.topics.size > 0 || facets.years.length > 0 || speakerList.length > 0) && (
       <form method="get" action={lp(lang, "/videos/")} class="facet-form" data-autosubmit>
