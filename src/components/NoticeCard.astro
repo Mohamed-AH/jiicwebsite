@@ -55,7 +55,8 @@ const titleId = `notice-${n.id}`;
   }
   .poster-frame img { inline-size: 100%; block-size: 100%; object-fit: cover; view-transition-name: var(--vt, none); transition: transform 600ms var(--ease-out); }
   .notice:hover .poster-frame img { transform: scale(1.03); }
-  .poster-text { display: grid; place-items: center; block-size: 100%; text-align: center; padding: 1.25rem; color: var(--on-green); font-size: var(--step-2); font-weight: 700; line-height: 1.4; }
+  .poster-text { display: grid; place-items: center; block-size: 100%; text-align: center; padding: 1.5rem; background: radial-gradient(70% 60% at 50% 50%, color-mix(in oklab, var(--green-900) 92%, transparent), transparent); }
+  .poster-text .display { color: var(--brass-200); font-size: var(--step-2); font-weight: 700; line-height: 1.4; text-wrap: balance; }
   .chip {
     position: absolute; inset-block-start: 14px; inset-inline-start: 14px;
     background: var(--paper); color: var(--green-900); font-size: var(--step--2); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
@@ -74,7 +75,8 @@ const titleId = `notice-${n.id}`;
   .notice-foot .meta { display: flex; align-items: center; gap: 0.35rem; color: var(--fg-muted); font-size: var(--step--1); }
   @container (min-width: 540px) {
     .notice { grid-template-columns: minmax(14rem, 0.75fr) 1fr; grid-template-rows: none; }
-    .notice-body { padding: var(--space-l); justify-content: center; }
-    .notice-body h3 { font-size: var(--step-2); }
+    .poster-frame { aspect-ratio: auto; min-block-size: 100%; }
+    .notice-body { padding: var(--space-l) var(--space-m); justify-content: center; }
+    .notice-body h3 { font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem); }
   }
 </style>

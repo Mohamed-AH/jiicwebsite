@@ -13,6 +13,8 @@ const date = formatShort(day.date + "T12:00:00Z", lang);
 const ics = (id: number) => `/classes/${id}.ics`;
 const isOnline = (c: { online_url?: string | null; place?: string | null; change?: { place?: string | null } | null }) =>
   Boolean(c.online_url) || /online|ഓൺലൈൻ/i.test((c.change?.place ?? c.place) ?? "");
+// a place that only says "online" is already shown by the Online badge
+const onlyOnlineWord = (place?: string | null) => /^\s*(online|ഓൺലൈൻ)\s*$/i.test(place ?? "");
 ---
 <section class:list={["day", { today: day.isToday, past: day.isPast, compact }]} aria-label={`${name}, ${date}`}>
   <header class="day-head">
@@ -38,7 +40,7 @@ const isOnline = (c: { online_url?: string | null; place?: string | null; change
               <p class="title" lang={c.title_lang !== lang ? c.title_lang : undefined}>{c.title}</p>
               {rel && <p class="rel">{rel}</p>}
               <p class="detail">
-                {[c.change?.teacher ?? c.teacher, c.change?.place ?? c.place, c.audience && c.audience !== hideAudience && c.audience !== "Women" && (t.audiences[c.audience] ?? c.audience)].filter(Boolean).join(" · ")}
+                {[c.change?.teacher ?? c.teacher, onlyOnlineWord(c.change?.place ?? c.place) ? null : (c.change?.place ?? c.place), c.audience && c.audience !== hideAudience && c.audience !== "Women" && (t.audiences[c.audience] ?? c.audience)].filter(Boolean).join(" · ")}
               </p>
               {(isOnline(c) || (c.audience === "Women" && hideAudience !== "Women")) && (
                 <p class="badges">
