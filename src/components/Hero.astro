@@ -70,6 +70,8 @@ const words = t.heroWords;
     .hero-visual { inline-size: min(46%, 11rem); order: -1; margin-block-end: calc(-1 * var(--space-s)); }
     .hero-cta .btn { flex: 1 1 auto; }
   }
+  /* Small phones: a smaller arch so the heading and buttons sit higher */
+  @media (max-width: 400px) { .hero-visual { inline-size: min(40%, 8.5rem); } }
   @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
   @media (prefers-reduced-motion: reduce) { .hero * { animation: none !important; } }
 </style>
