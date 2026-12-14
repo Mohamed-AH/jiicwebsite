@@ -75,10 +75,10 @@ const year = (n.published_at ?? "").slice(0, 4);
   .arr { display: inline-block; transition: transform 200ms var(--ease-out); }
   .news-card:hover .arr { transform: translateX(3px); }
   :global([dir="rtl"]) .arr { transform: scaleX(-1); }
-  /* On phones a card with no photo gets a slim pattern band, not a tall empty box */
-  @media (max-width: 559px) {
-    .news-card.no-img .nc-media { aspect-ratio: 32 / 9; }
-    .nc-cover { grid-auto-flow: column; gap: 0.8rem; }
-    .nc-cover-icon { inline-size: 46px; block-size: 46px; }
-  }
+  /* A card with no photo gets a slim pattern band, not a tall empty box */
+  .news-card.no-img .nc-media { aspect-ratio: 32 / 9; }
+  .no-img .nc-cover { grid-auto-flow: column; gap: 0.8rem; }
+  .no-img .nc-cover-icon { inline-size: 46px; block-size: 46px; }
+  /* In the night colours the label keeps a light pill, so it stays readable on the cover */
+  :global([data-theme="isha"]) .kind { background: var(--brass-200); color: var(--green-900); }
 </style>

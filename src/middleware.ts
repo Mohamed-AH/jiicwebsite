@@ -1,4 +1,7 @@
 import { defineMiddleware } from "astro:middleware";
+import { waitUntil } from "cloudflare:workers";
+import { getDB } from "./lib/db";
+import { fillPressStories } from "./lib/news/fill";
 import { matchLegacy } from "./lib/legacy";
 import { accessConfigured, editorFor, isLocalRequest, signedInEmail } from "./lib/desk/auth";
 
@@ -72,5 +75,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
       headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=86400", "X-Robots-Tag": "noindex" },
     });
   }
+  // Press stories still waiting for their paper's photo and text are read after the page is sent.
+  if (Date.now() - lastFill > FILL_EVERY) {
+    lastFill = Date.now();
+    waitUntil(getDB().then(fillPressStories).catch((e) => console.warn("Press fill:", String(e))));
+  }
   return next();
 });
+
+/** How often an isolate looks for press stories waiting for their text: once in five minutes. */
+const FILL_EVERY = 5 * 60 * 1000;
+let lastFill = 0;
