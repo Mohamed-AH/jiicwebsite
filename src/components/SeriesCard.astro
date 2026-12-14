@@ -1,0 +1,59 @@
+---
+/** A series on the Series page, the Videos page and the home page: cover, name, parts and running time. The whole card is one link. */
+import { ui, lp, pick, type Lang } from "../lib/i18n";
+import type { Series } from "../lib/videos/series";
+interface Props { s: Series; lang?: Lang; heading?: "h2" | "h3" }
+const { s, lang = "ml", heading = "h3" } = Astro.props;
+const t = ui(lang);
+const H = heading;
+const cover = s.cover ?? (s.first ? `https://i.ytimg.com/vi/${s.first.id}/hqdefault.jpg` : null);
+---
+<article class="series-card" data-series={s.order === "newest" ? undefined : s.slug} data-continue={t.seriesContinue(999).replace("999", "{n}")}>
+  <div class="sc-cover">
+    {cover && <img src={cover} alt="" loading="lazy" decoding="async" width="480" height="360" />}
+    <span class="sc-count" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 6h12M4 11h12M4 16h8M17 14l5 3-5 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{s.count}</span>
+  </div>
+  <div class="sc-body">
+    <H class="sc-title"><a href={lp(lang, `/videos/series/${s.slug}/`)}>{pick(lang, s.title, s.titleMl)}</a></H>
+    {lang !== "ml" && s.titleMl && <p class="sc-ml" lang="ml">{s.titleMl}</p>}
+    <p class="sc-meta meta">{t.seriesParts(s.count)}{(s.time.h > 0 || s.time.m > 0) && <> · {t.seriesTime(s.time.h, s.time.m)}</>}</p>
+    <p class="sc-resume meta" hidden></p>
+  </div>
+</article>
+<script>
+  // "Continue from part N" on cards of series this reader has started (kept on their own device only)
+  let seen: Record<string, number> = {};
+  try { seen = JSON.parse(localStorage.getItem("jiic-series-progress") || "{}") || {}; } catch {}
+  for (const card of document.querySelectorAll<HTMLElement>(".series-card[data-series]")) {
+    const n = Number(seen[card.dataset.series!]);
+    const line = card.querySelector<HTMLElement>(".sc-resume");
+    if (!line || !Number.isInteger(n) || n < 1) continue;
+    line.textContent = (card.dataset.continue || "").replace("{n}", String(n));
+    line.hidden = false;
+  }
+</script>
+<style>
+  .series-card {
+    position: relative; display: grid; grid-template-rows: auto 1fr; border-radius: var(--radius-l); overflow: hidden;
+    background: var(--bg-raised); border: 1px solid var(--rule); box-shadow: var(--shadow-1);
+    transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+  }
+  .series-card:hover, .series-card:focus-within { transform: translateY(-2px); box-shadow: var(--shadow-2); }
+  .sc-cover { position: relative; aspect-ratio: 16 / 9; background: var(--green-950); overflow: hidden; }
+  /* Stacked edges hint that there is more than one part behind the cover */
+  .sc-cover::after { content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 34%; background: linear-gradient(90deg, transparent, rgb(8 20 16 / 0.72)); pointer-events: none; }
+  .sc-cover img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .sc-count {
+    position: absolute; z-index: 1; inset-block-end: 10px; inset-inline-end: 10px; padding: 0.2rem 0.6rem; border-radius: var(--radius-pill);
+    background: rgb(8 20 16 / 0.85); color: #fff; font-size: var(--step--2); font-weight: 700; display: inline-flex; gap: 0.3rem; align-items: center;
+  }
+  .sc-body { display: grid; align-content: start; gap: 0.25rem; padding: var(--space-s) var(--space-s) var(--space-m); }
+  .sc-title { font-size: var(--step-1); line-height: 1.35; }
+  .sc-title a { color: inherit; text-decoration: none; }
+  .sc-title a::after { content: ""; position: absolute; inset: 0; z-index: 2; }
+  .sc-title a:focus-visible { outline: none; }
+  .series-card:has(.sc-title a:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .sc-ml { font-size: var(--step--1); }
+  .sc-meta, .sc-resume { font-size: var(--step--1); }
+  .sc-resume { color: var(--green-700); font-weight: 700; }
+</style>

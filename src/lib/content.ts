@@ -51,7 +51,7 @@ export const defaultContact: Contact = {
 /* ---------- Home page ---------- */
 
 export type Card = { title: string; title_ml: string; sub: string; sub_ml: string; href: string; icon: string; programme: string };
-export type SectionId = "notices" | "classes" | "videos" | "news";
+export type SectionId = "notices" | "classes" | "videos" | "series" | "news";
 export type HomeSection = { id: SectionId; show: boolean; count: number; eyebrow: string; eyebrow_ml: string; title: string; title_ml: string };
 
 export type Home = {
@@ -74,6 +74,7 @@ export const SECTION_NAMES: Record<SectionId, string> = {
   notices: "Notices",
   classes: "Classes today and tomorrow",
   videos: "Videos",
+  series: "Series",
   news: "News",
 };
 
@@ -100,12 +101,13 @@ export const defaultHome: Home = {
     { id: "notices", show: true, count: 3, eyebrow: en.nowEyebrow, eyebrow_ml: ml.nowEyebrow, title: en.nowTitle, title_ml: ml.nowTitle },
     { id: "classes", show: true, count: 2, eyebrow: en.weekEyebrow, eyebrow_ml: ml.weekEyebrow, title: en.weekTitle, title_ml: ml.weekTitle },
     { id: "videos", show: true, count: 4, eyebrow: en.ytEyebrow, eyebrow_ml: ml.ytEyebrow, title: en.ytTitle, title_ml: ml.ytTitle },
+    { id: "series", show: true, count: 4, eyebrow: en.seriesHomeEyebrow, eyebrow_ml: ml.seriesHomeEyebrow, title: en.seriesHomeTitle, title_ml: ml.seriesHomeTitle },
     { id: "news", show: true, count: 3, eyebrow: en.newsEyebrow, eyebrow_ml: ml.newsEyebrow, title: en.newsTitle, title_ml: ml.newsTitle },
   ],
 };
 
 /** Count limits on the home page, so a typo can't fill it with hundreds of items. */
-export const SECTION_MAX: Record<SectionId, number> = { notices: 6, classes: 2, videos: 8, news: 9 };
+export const SECTION_MAX: Record<SectionId, number> = { notices: 6, classes: 2, videos: 8, series: 8, news: 9 };
 
 /* ---------- Long pages (About and the programme pages) ---------- */
 

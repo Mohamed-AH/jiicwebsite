@@ -7,6 +7,8 @@ import NoticeCard from "../components/NoticeCard.astro";
 import DayClasses from "../components/DayClasses.astro";
 import VideoFacade from "../components/VideoFacade.astro";
 import NewsCard from "../components/NewsCard.astro";
+import SeriesCard from "../components/SeriesCard.astro";
+import { listSeries } from "../lib/videos/series";
 import Highlights from "../components/Highlights.astro";
 import Icon from "../components/Icon.astro";
 import { activeNotices, weekPlan, latestNews, latestVideos, liveOrNext } from "../lib/data";
@@ -30,11 +32,13 @@ const sec = (id: SectionId) => {
 const num = (id: SectionId) => shown.findIndex((s) => s.id === id) + 1;
 const on = (id: SectionId) => shown.some((s) => s.id === id);
 
-const [notices, week, news, videos, live] = await Promise.all([
+const [notices, week, news, videos, live, seriesAll] = await Promise.all([
   activeNotices(Math.max(3, count("notices"))), on("classes") ? weekPlan() : Promise.resolve([]),
   on("news") ? latestNews(count("news"), undefined, 12) : Promise.resolve([]),
   on("videos") ? latestVideos(count("videos")) : Promise.resolve([]), on("videos") ? liveOrNext() : Promise.resolve(null),
+  on("series") ? listSeries().catch(() => []) : Promise.resolve([]),
 ]);
+const seriesHome = seriesAll.slice(0, count("series"));
 const homeNotices = notices.slice(0, count("notices"));
 const todayIdx = week.findIndex((d) => d.isToday);
 const next = week.slice(Math.max(0, todayIdx), Math.max(0, todayIdx) + 2);
@@ -100,7 +104,16 @@ const admissionsFor = new Set(notices.filter((n) => n.type === "admission").map(
           </div>
         )}
       </section>
-    ) : news.length > 0 ? (
+    ) :
+    s.id === "series" ? (seriesHome.length > 0 ? (
+      <section class="section wrap" aria-labelledby="series-title">
+        <SectionHead n={num("series")} eyebrow={sec("series").eyebrow} title={sec("series").title} id="series-title" href={lp(lang, "/videos/series/")} linkLabel={t.seriesAll} />
+        <ul class="series-grid" role="list">
+          {seriesHome.map((x) => <li><SeriesCard s={x} lang={lang} /></li>)}
+        </ul>
+      </section>
+    ) : null) :
+    s.id === "news" && news.length > 0 ? (
         <section class="section band-ivory" aria-labelledby="news-title">
           <div class="wrap">
             <SectionHead n={num("news")} eyebrow={sec("news").eyebrow} title={sec("news").title} id="news-title" href={lp(lang, "/news/")} linkLabel={t.newsLink} />
@@ -133,6 +146,8 @@ const admissionsFor = new Set(notices.filter((n) => n.type === "admission").map(
   }
   @media (min-width: 760px) { .live-card { grid-template-columns: 1.4fr 1fr; align-items: center; padding: var(--space-m); } }
   .live-text h3 { font-size: var(--step-2); margin-block: 0.4rem; color: var(--on-green); }
+  .series-grid { display: grid; gap: var(--space-m); padding: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+  .series-grid > li { display: grid; }
   .video-grid { display: grid; gap: var(--space-m); padding: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
   /* Each video is a card: 16:9 picture on top, date and a two-line title below, all cards the same height */
   .v-card {

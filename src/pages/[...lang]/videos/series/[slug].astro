@@ -1,0 +1,121 @@
+---
+import Base from "../../../../layouts/Base.astro";
+import PageHead from "../../../../components/PageHead.astro";
+import VideoFacade from "../../../../components/VideoFacade.astro";
+import Icon from "../../../../components/Icon.astro";
+import { isDemo } from "../../../../lib/db";
+import { formatShort } from "../../../../lib/dates";
+import { ui, pick, langFromParam } from "../../../../lib/i18n";
+import { getSeries } from "../../../../lib/videos/series";
+
+export const prerender = false;
+
+const lang = langFromParam(Astro.params.lang);
+const slug = String(Astro.params.slug ?? "");
+if (!lang || !/^[a-z0-9-]{1,80}$/.test(slug)) return new Response(null, { status: 404 });
+const t = ui(lang);
+const found = await getSeries(slug);
+if (!found || !found.parts.length) return new Response(null, { status: 404 });
+const { series: s, parts } = found;
+const name = pick(lang, s.title, s.titleMl);
+const desc = lang === "ml" ? s.descriptionMl : s.description;
+const newestFirst = s.order === "newest";
+const ytList = s.playlistId ? `https://www.youtube.com/playlist?list=${encodeURIComponent(s.playlistId)}` : null;
+const dur = (sec: number | null) => {
+  if (!sec) return null;
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), x = sec % 60;
+  return (h ? `${h}:${String(m).padStart(2, "0")}` : `${m}`) + `:${String(x).padStart(2, "0")}`;
+};
+---
+<Base title={name} description={desc ?? t.seriesDesc} demo={isDemo()} lang={lang}>
+  <PageHead
+    eyebrow={t.seriesTitle}
+    title={name}
+    titleMl={s.titleMl ?? undefined}
+    lede={desc ?? undefined}
+    crumbs={[{ label: t.videosTitle, href: "/videos/" }, { label: t.seriesTitle, href: "/videos/series/" }]}
+    lang={lang}
+  >
+    <p class="ph-meta">{t.seriesParts(s.count)}{(s.time.h > 0 || s.time.m > 0) && <> · {t.seriesTime(s.time.h, s.time.m)}</>}</p>
+    <div class="cluster ph-actions">
+      <a class="btn" href="#part-1" data-play="1"><Icon name="play" /> {newestFirst ? t.seriesStartNewest : t.seriesStart}</a>
+      {!newestFirst && <a class="btn btn-ghost" href="#part-1" data-resume hidden data-label={t.seriesContinue(999).replace("999", "{n}")}></a>}
+      {ytList && <a class="btn btn-ghost" href={ytList}><Icon name="youtube" /> {t.seriesOnYoutube}</a>}
+    </div>
+  </PageHead>
+
+  <section class="section wrap" aria-labelledby="parts-h">
+    <h2 id="parts-h" class="sub-h">{t.seriesPartsHead}{newestFirst && <span class="meta order"> · {t.seriesNewestFirst}</span>}</h2>
+    <ol class="parts" role="list" data-series={slug} data-total={parts.length}>
+      {parts.map((p) => (
+        <li id={`part-${p.n}`} data-n={p.n}>
+          <div class="p-media"><VideoFacade id={p.id} title={p.title} thumb={p.thumb_url} duration={p.duration_s} lang={lang} /></div>
+          <div class="p-text">
+            <p class="p-n">{newestFirst ? "" : t.seriesPart(p.n)}<span class="p-here" hidden>{t.seriesLastWatched}</span></p>
+            <h3 class="p-title">{p.title}</h3>
+            <p class="meta p-meta">{(p.actual_start ?? p.published_at) && formatShort((p.actual_start ?? p.published_at)!, lang)}{dur(p.duration_s) && <> · {dur(p.duration_s)}</>}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+</Base>
+<script>
+  // Remembers, on this device only, the last part played in each series, and offers to carry on from it.
+  const KEY = "jiic-series-progress";
+  const list = document.querySelector<HTMLOListElement>("ol.parts[data-series]");
+  if (list) {
+    const slug = list.dataset.series!;
+    const read = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch { return {}; } };
+    const mark = (n: number) => {
+      for (const h of list.querySelectorAll<HTMLElement>(".p-here")) h.hidden = true;
+      const li = list.querySelector<HTMLElement>(`li[data-n="${n}"]`);
+      li?.querySelector<HTMLElement>(".p-here")?.removeAttribute("hidden");
+      const resume = document.querySelector<HTMLAnchorElement>("a[data-resume]");
+      if (resume && li && n > 1) {
+        resume.textContent = (resume.dataset.label || "").replace("{n}", String(n));
+        resume.href = `#part-${n}`;
+        resume.dataset.play = String(n);
+        resume.hidden = false;
+      }
+    };
+    const last = Number(read()[slug]);
+    if (Number.isInteger(last) && last >= 1 && last <= Number(list.dataset.total)) mark(last);
+    list.addEventListener("click", (e) => {
+      const li = e.target instanceof Element && e.target.closest<HTMLElement>(".facade .facade-btn")?.closest<HTMLElement>("li[data-n]");
+      if (!li) return;
+      const n = Number(li.dataset.n);
+      try {
+        const all = read();
+        all[slug] = n;
+        localStorage.setItem(KEY, JSON.stringify(all));
+      } catch {}
+      mark(n);
+    });
+    // "Start" and "Continue" scroll to the part and start playing it
+    for (const a of document.querySelectorAll<HTMLAnchorElement>("a[data-play], a[data-resume]")) {
+      a.addEventListener("click", (e) => {
+        const n = a.dataset.play;
+        const btn = n && list.querySelector<HTMLAnchorElement>(`li[data-n="${n}"] .facade-btn`);
+        if (!btn) return;
+        e.preventDefault();
+        btn.closest("li")!.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+        btn.click();
+      });
+    }
+  }
+</script>
+<style>
+  .ph-meta { margin-block-start: var(--space-xs); font-weight: 600; }
+  .ph-actions { margin-block-start: var(--space-s); }
+  .sub-h { font-size: var(--step-2); margin-block-end: var(--space-s); }
+  .order { font-size: var(--step-0); font-weight: 400; }
+  .parts { padding: 0; margin: 0; display: grid; gap: var(--space-m); }
+  .parts > li { display: grid; gap: var(--space-s); align-items: center; scroll-margin-block: 6rem; padding-block-end: var(--space-m); border-block-end: 1px solid var(--rule); }
+  .parts > li:last-child { border-block-end: 0; }
+  @media (min-width: 720px) { .parts > li { grid-template-columns: minmax(16rem, 22rem) 1fr; } }
+  .p-n { font-weight: 700; font-size: var(--step--1); color: var(--green-700); display: flex; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
+  .p-here { padding: 0.1rem 0.55rem; border-radius: var(--radius-pill); background: var(--brass); color: var(--green-950); font-size: var(--step--2); }
+  .p-title { font-size: var(--step-1); line-height: 1.4; }
+  .p-meta { font-size: var(--step--1); margin-block-start: 0.25rem; }
+</style>

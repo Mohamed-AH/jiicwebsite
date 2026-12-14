@@ -3,7 +3,7 @@ import Desk from "../../../layouts/Desk.astro";
 import { env } from "cloudflare:workers";
 import { getDB } from "../../../lib/db";
 import { can } from "../../../lib/desk/auth";
-import { FormErrors, oneOf, slugify, text } from "../../../lib/desk/form";
+import { FormErrors, flag, oneOf, slugify, text } from "../../../lib/desk/form";
 import { audit, purge } from "../../../lib/desk/log";
 import { PROGRAMMES, TOPICS, isProgramme, isTopic, packTopics, unpackTopics } from "../../../lib/videos/sorting";
 import { ensureSorted, resortAll } from "../../../lib/videos/store";
@@ -17,6 +17,7 @@ const editor = Astro.locals.editor!;
 if (!can(editor, "videos")) return Astro.redirect("/desk/");
 const db = await getDB();
 const en = ui("en");
+const SERIES_GROUPS = en.seriesGroups;
 const PL = (x: string | null | undefined) => (x ? (en.vProgrammes[x] ?? x) : "Not sorted yet");
 const TL = (x: string) => en.vTopics[x] ?? x;
 const errors = new FormErrors();
@@ -47,6 +48,7 @@ if (Astro.request.method === "POST") {
   } else if (action === "add-shelf") {
     const playlist = text(form, "playlist", 64);
     const title = text(form, "title", 120);
+    const asSeries = flag(form, "as_series");
     if (playlist) {
       const p = await db.prepare(`SELECT id, title FROM playlists WHERE id = ?1`).bind(playlist).first<{ id: string; title: string }>();
       if (!p) errors.add("playlist", "Pick a playlist from the list.");
@@ -54,15 +56,18 @@ if (Astro.request.method === "POST") {
         const max = await db.prepare(`SELECT COALESCE(max(sort), 0) AS n FROM shelves`).first<{ n: number }>();
         let slug = slugify(title ?? p.title) || "shelf";
         if (await db.prepare(`SELECT 1 FROM shelves WHERE slug = ?1`).bind(slug).first()) slug = `${slug}-${Date.now() % 100000}`;
-        const r = await db.prepare(`INSERT INTO shelves (kind, playlist_id, slug, title, sort) VALUES ('playlist', ?1, ?2, ?3, ?4)`).bind(p.id, slug, title ?? p.title, (max?.n ?? 0) + 10).run();
+        const r = await db.prepare(`INSERT INTO shelves (kind, playlist_id, slug, title, sort, visible, series_page, grp) VALUES ('playlist', ?1, ?2, ?3, ?4, ?5, ?6, ?7)`)
+          .bind(p.id, slug, title ?? p.title, (max?.n ?? 0) + 10, asSeries ? 0 : 1, asSeries, asSeries ? "other" : null).run();
         await audit(db, editor, "added", "shelf", r.meta.last_row_id, p.title);
+        await purge(Astro, ["videos", "home"]);
         return Astro.redirect(`/desk/videos/shelf/${r.meta.last_row_id}`, 303);
       }
     } else if (title) {
       const max = await db.prepare(`SELECT COALESCE(max(sort), 0) AS n FROM shelves`).first<{ n: number }>();
       let slug = slugify(title) || "collection";
       if (await db.prepare(`SELECT 1 FROM shelves WHERE slug = ?1`).bind(slug).first()) slug = `${slug}-${Date.now() % 100000}`;
-      const r = await db.prepare(`INSERT INTO shelves (kind, slug, title, sort) VALUES ('collection', ?1, ?2, ?3)`).bind(slug, title, (max?.n ?? 0) + 10).run();
+      const r = await db.prepare(`INSERT INTO shelves (kind, slug, title, sort, visible, series_page, grp) VALUES ('collection', ?1, ?2, ?3, ?4, ?5, ?6)`)
+        .bind(slug, title, (max?.n ?? 0) + 10, asSeries ? 0 : 1, asSeries, asSeries ? "other" : null).run();
       await audit(db, editor, "added", "shelf", r.meta.last_row_id, title);
       return Astro.redirect(`/desk/videos/shelf/${r.meta.last_row_id}`, 303);
     } else errors.add("playlist", "Pick a playlist, or type a name for a hand-picked shelf.");
@@ -112,7 +117,7 @@ const [state, counts, settingsRows, shelfList, playlists, found, byProg, needN] 
   db.prepare(`SELECT count(*) AS total, sum(hidden = 1) AS hidden, sum(hidden = 2) AS gone, sum(is_short = 1 AND hidden = 0) AS shorts FROM videos`).first<{ total: number; hidden: number; gone: number; shorts: number }>(),
   db.prepare(`SELECT key, value FROM settings WHERE key IN ('videos_featured','videos_shorts')`).all<{ key: string; value: string }>(),
   db.prepare(`SELECT s.*, p.title AS playlist_title, CASE s.kind WHEN 'collection' THEN (SELECT count(*) FROM collection_items c WHERE c.shelf_id = s.id) ELSE (SELECT count(*) FROM playlist_items i WHERE i.playlist_id = s.playlist_id) END AS n
-    FROM shelves s LEFT JOIN playlists p ON p.id = s.playlist_id ORDER BY s.sort, s.id`).all<{ id: number; kind: string; title: string; title_ml: string | null; filter: string | null; visible: number; playlist_title: string | null; n: number }>(),
+    FROM shelves s LEFT JOIN playlists p ON p.id = s.playlist_id ORDER BY s.series_page DESC, s.sort, s.id`).all<{ id: number; kind: string; title: string; title_ml: string | null; filter: string | null; visible: number; series_page: number; grp: string | null; playlist_title: string | null; n: number }>(),
   db.prepare(`SELECT id, title, item_count FROM playlists WHERE id NOT IN (SELECT playlist_id FROM shelves WHERE playlist_id IS NOT NULL) ORDER BY title`).all<{ id: string; title: string; item_count: number | null }>(),
   db.prepare(findSql).bind(...findArgs).all<Row>(),
   db.prepare(`SELECT COALESCE(programme_set, programme) AS k, count(*) AS n, sum(programme_set IS NOT NULL) AS chosen, sum(sort_how = 'friday' AND programme_set IS NULL) AS friday
@@ -158,14 +163,17 @@ const when = (t?: string | null) => (t ? formatShort(t.replace(" ", "T") + "Z") 
   </section>
 
   <section>
-    <h2>Shelves</h2>
-    <p class="meta">Each shelf is a row on the Videos page: a YouTube playlist, or videos you pick by hand. Lower numbers come first.</p>
+    <h2>Series and shelves</h2>
+    <p class="meta">Each one is a YouTube playlist, or videos you pick by hand. A series has its own page under Series, with its parts in order. A shelf is a row at the foot of the Videos page. One playlist can be both. Open one to change its name, group, description and order.</p>
+    {playlists.results.length > 0 && <p class="flash">{playlists.results.length === 1 ? "1 YouTube playlist isn't" : `${playlists.results.length} YouTube playlists aren't`} on the site yet. Pick it below and tick “Make it a series” to add it to the Series page.</p>}
     {shelfList.results.length ? (
       <ul class="list">
         {shelfList.results.map((sh) => (
           <li>
             <span class="main"><a href={`/desk/videos/shelf/${sh.id}`}>{sh.title}</a> {sh.title_ml && <span lang="ml">{sh.title_ml}</span>}
-              {sh.visible ? <span class="tag live">Showing</span> : <span class="tag draft">Hidden</span>}
+              {sh.series_page ? <span class="tag live">Series{sh.grp ? `: ${SERIES_GROUPS[sh.grp] ?? sh.grp}` : ""}</span> : null}
+              {sh.visible ? <span class="tag live">Row on Videos page</span> : null}
+              {!sh.series_page && !sh.visible ? <span class="tag draft">Hidden</span> : null}
               {(sh as any).programme && <span class="tag">{PL((sh as any).programme)}</span>}
             </span>
             <span class="meta">{sh.kind === "collection" ? "Hand-picked" : `Playlist${sh.playlist_title && sh.playlist_title !== sh.title ? `: ${sh.playlist_title}` : ""}`} · {sh.n} videos</span>
@@ -188,7 +196,8 @@ const when = (t?: string | null) => (t ? formatShort(t.replace(" ", "T") + "Z") 
           <input id="title" name="title" maxlength="120" placeholder="The playlist's own name if empty" />
         </div>
       </div>
-      <div class="actions"><button class="btn" name="action" value="add-shelf">Add shelf</button></div>
+      <label class="check"><input type="checkbox" name="as_series" checked /> Make it a series (its own page under Series, not a row on the Videos page)</label>
+      <div class="actions"><button class="btn" name="action" value="add-shelf">Add</button></div>
     </form>
   </section>
 

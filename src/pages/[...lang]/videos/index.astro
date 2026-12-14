@@ -10,6 +10,8 @@ import { site } from "../../../lib/site";
 import { ui, lp, pick, langFromParam } from "../../../lib/i18n";
 import { PROGRAMMES, TOPICS, isProgramme, isTopic } from "../../../lib/videos/sorting";
 import { ensureSorted } from "../../../lib/videos/store";
+import { listSeries } from "../../../lib/videos/series";
+import SeriesCard from "../../../components/SeriesCard.astro";
 
 export const prerender = false;
 
@@ -34,7 +36,7 @@ const PER_PAGE = 24;
 
 await ensureSorted(await getDB());
 const settings = await videoSettings();
-const [facets, browse, latest, live, shorts, shelfList, featured, fridays, madrasa] = await Promise.all([
+const [facets, browse, latest, live, shorts, shelfList, featured, fridays, madrasa, seriesAll] = await Promise.all([
   videoFacets({ programme, topic }),
   filtered ? browseVideos({ programme, topic, year }, page, PER_PAGE) : Promise.resolve(null),
   filtered ? Promise.resolve([] as Video[]) : latestVideos(8),
@@ -44,7 +46,9 @@ const [facets, browse, latest, live, shorts, shelfList, featured, fridays, madra
   settings.featured ? videoById(settings.featured) : Promise.resolve(null),
   filtered ? Promise.resolve(null) : browseVideos({ programme: "friday_class" }, 1, 8),
   filtered ? Promise.resolve(null) : browseVideos({ programme: "madrasa" }, 1, 8),
+  filtered ? Promise.resolve([]) : listSeries().catch(() => []),
 ]);
+const seriesRow = seriesAll.slice(0, 4);
 const top = live ?? (filtered ? null : featured);
 const progList = PROGRAMMES.filter((x) => (facets.programmes.get(x) ?? 0) > 0);
 const pages = browse ? Math.max(1, Math.ceil(browse.total / PER_PAGE)) : 1;
@@ -89,6 +93,18 @@ const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeUR
           {live && top.scheduled_start && top.live_state !== "live" && <p class="meta">{formatLong(top.scheduled_start, lang)}</p>}
         </div>
       </article>
+    </section>
+  )}
+
+  {seriesRow.length > 0 && (
+    <section class="section wrap series-row" aria-labelledby="series-h">
+      <div class="shelf-head">
+        <h2 id="series-h" class="sub-h">{t.seriesTitle}</h2>
+        <a href={lp(lang, "/videos/series/")}>{t.seriesAll} ({seriesAll.length})</a>
+      </div>
+      <ul class="video-grid" role="list">
+        {seriesRow.map((sr) => <li class="sr-item"><SeriesCard s={sr} lang={lang} /></li>)}
+      </ul>
     </section>
   )}
 
@@ -235,6 +251,7 @@ const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeUR
   .shelf-head .ml { display: block; font-size: var(--step-0); font-weight: 400; }
   .shorts-row { padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: min(42%, 11rem); gap: var(--space-s); overflow-x: auto; scroll-snap-type: x mandatory; padding-block-end: var(--space-xs); }
   .shorts-row > li { scroll-snap-align: start; }
+  .sr-item { display: grid; }
   .yt-cta { display: grid; gap: var(--space-s); justify-items: start; max-inline-size: 40rem; }
 </style>
 <script>
