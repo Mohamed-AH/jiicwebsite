@@ -82,7 +82,7 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={lang === "ml" ? site.nameMl : site.name} />
     <meta property="og:locale" content={lang === "ml" ? "ml_IN" : "en_GB"} />
-    <meta property="og:title" content={title} />
+    <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={desc} />
     <meta property="og:url" content={pageUrl} />
     <meta property="og:image" content={ogImage} />
