@@ -8,13 +8,15 @@ import { PROGRAMMES } from "../../../../lib/videos/sorting";
 import { resortAll } from "../../../../lib/videos/store";
 import { ui } from "../../../../lib/i18n";
 import { videoIdOf } from "../../../../lib/youtube/sync";
+import { GROUPS, PART_ORDERS, cleanDescription } from "../../../../lib/videos/series-core";
 
 export const prerender = false;
 const editor = Astro.locals.editor!;
 if (!can(editor, "videos")) return Astro.redirect("/desk/");
 const db = await getDB();
 const id = Number(Astro.params.id);
-type ShelfRow = { id: number; kind: string; playlist_id: string | null; slug: string; title: string; title_ml: string | null; filter: string | null; programme: string | null; sort: number; visible: number };
+type ShelfRow = { id: number; kind: string; playlist_id: string | null; slug: string; title: string; title_ml: string | null; filter: string | null; programme: string | null; sort: number; visible: number;
+  series_page: number; grp: string | null; description: string | null; description_ml: string | null; part_order: string; series_sort: number };
 const shelf = Number.isInteger(id) ? await db.prepare(`SELECT * FROM shelves WHERE id = ?1`).bind(id).first<ShelfRow>() : null;
 if (!shelf) return Astro.redirect("/desk/videos/");
 const errors = new FormErrors();
@@ -38,10 +40,16 @@ if (Astro.request.method === "POST") {
     sort: int(form, "sort", shelf.sort),
     visible: flag(form, "visible"),
     slug: slugify(text(form, "slug", 80) ?? "") || shelf.slug,
+    series_page: flag(form, "series_page"),
+    grp: oneOf(form, "grp", GROUPS, "other"),
+    description: text(form, "description", 600),
+    description_ml: text(form, "description_ml", 600),
+    part_order: oneOf(form, "part_order", PART_ORDERS, "oldest"),
+    series_sort: int(form, "series_sort", shelf.series_sort),
   };
-  if (!values.title) errors.add("title", "Please give the shelf a name.");
+  if (!values.title) errors.add("title", "Please give it a name.");
   if (values.slug !== shelf.slug && (await db.prepare(`SELECT 1 FROM shelves WHERE slug = ?1 AND id != ?2`).bind(values.slug, id).first()))
-    errors.add("slug", "Another shelf already uses that web address.");
+    errors.add("slug", "Another series or shelf already uses that web address.");
   let ids: string[] = [];
   if (shelf.kind === "collection") {
     linksText = text(form, "videos", 20000) ?? "";
@@ -52,15 +60,17 @@ if (Astro.request.method === "POST") {
   }
   if (errors.ok) {
     await db.batch([
-      db.prepare(`UPDATE shelves SET title = ?2, title_ml = ?3, programme = ?4, sort = ?5, visible = ?6, slug = ?7 WHERE id = ?1`)
-        .bind(id, values.title, values.title_ml, values.programme, values.sort, values.visible, values.slug),
+      db.prepare(`UPDATE shelves SET title = ?2, title_ml = ?3, programme = ?4, sort = ?5, visible = ?6, slug = ?7,
+          series_page = ?8, grp = ?9, description = ?10, description_ml = ?11, part_order = ?12, series_sort = ?13 WHERE id = ?1`)
+        .bind(id, values.title, values.title_ml, values.programme, values.sort, values.visible, values.slug,
+          values.series_page, values.grp, values.description, values.description_ml, values.part_order, values.series_sort),
       ...(shelf.kind === "collection"
         ? [db.prepare(`DELETE FROM collection_items WHERE shelf_id = ?1`).bind(id), ...ids.map((v, i) => db.prepare(`INSERT INTO collection_items (shelf_id, video_id, position) VALUES (?1, ?2, ?3)`).bind(id, v, i))]
         : []),
     ]);
     await audit(db, editor, "changed", "shelf", id, values.title);
     if ((values.programme ?? null) !== (shelf.programme ?? null) || shelf.kind === "collection") await resortAll(db);
-    await purge(Astro, ["videos"]);
+    await purge(Astro, ["videos", "home"]);
     return Astro.redirect(`/desk/videos/shelf/${id}?saved=1`, 303);
   }
 }
@@ -72,12 +82,15 @@ if (shelf.kind === "collection") {
 } else {
   items = (await db.prepare(`SELECT v.id, v.title, v.hidden FROM playlist_items p JOIN videos v ON v.id = p.video_id WHERE p.playlist_id = ?1 ORDER BY p.position LIMIT 12`).bind(shelf.playlist_id).all<{ id: string; title: string; hidden: number }>()).results;
 }
-const playlist = shelf.playlist_id ? await db.prepare(`SELECT title, item_count FROM playlists WHERE id = ?1`).bind(shelf.playlist_id).first<{ title: string; item_count: number | null }>() : null;
+const playlist = shelf.playlist_id ? await db.prepare(`SELECT title, description, item_count FROM playlists WHERE id = ?1`).bind(shelf.playlist_id).first<{ title: string; description: string | null; item_count: number | null }>() : null;
+const autoDesc = cleanDescription(playlist?.description);
+const G = ui("en").seriesGroups;
+const ORDER_LABEL: Record<string, string> = { oldest: "Oldest first: part 1 is the first one published", playlist: "As the playlist is arranged on YouTube", newest: "Newest first, without part numbers (for separate talks)" };
 ---
 <Desk title={shelf.title} area="videos">
   <p><a href="/desk/videos/">← Videos</a></p>
   <h1>{shelf.title}</h1>
-  <p class="meta">{shelf.kind === "collection" ? "A shelf of videos you pick by hand." : `Shows the YouTube playlist “${playlist?.title ?? "(no longer on YouTube)"}” in its own order. Change the videos on YouTube.`}</p>
+  <p class="meta">{shelf.kind === "collection" ? "Videos you pick by hand, in the order you list them." : `Shows the YouTube playlist “${playlist?.title ?? "(no longer on YouTube)"}” in its own order. Change the videos on YouTube.`}</p>
   {!errors.ok && <div class="errors" role="alert"><p>Please fix these:</p><ul>{errors.list.map((e) => <li><a href={`#${e.field}`}>{e.message}</a></li>)}</ul></div>}
   <form method="post" class="form">
     <div class="row2">
@@ -89,7 +102,25 @@ const playlist = shelf.playlist_id ? await db.prepare(`SELECT title, item_count 
       <div class="field"><label for="sort">Order</label><input id="sort" name="sort" type="number" value={values.sort} /><p class="hint">Lower numbers come first.</p></div>
       <div class="field"><label for="slug">Web address</label><input id="slug" name="slug" value={values.slug} maxlength="80" />{errors.for("slug") && <p class="err">{errors.for("slug")}</p>}</div>
     </div>
-    <label class="check"><input type="checkbox" name="visible" checked={Boolean(values.visible)} /> Show this shelf on the site</label>
+    <fieldset class="series-box">
+      <legend>Series page</legend>
+      <label class="check"><input type="checkbox" name="series_page" checked={Boolean(values.series_page)} /> Show as a series, with its own page under Videos › Series</label>
+      <div class="row3">
+        <div class="field"><label for="grp">Group</label><select id="grp" name="grp">{GROUPS.map((g) => <option value={g} selected={(values.grp ?? "other") === g}>{G[g]}</option>)}</select></div>
+        <div class="field"><label for="series_sort">Order in its group</label><input id="series_sort" name="series_sort" type="number" value={values.series_sort} /><p class="hint">Lower numbers come first.</p></div>
+        {shelf.kind === "playlist" && (
+          <div class="field"><label for="part_order">Order of the parts</label><select id="part_order" name="part_order">{PART_ORDERS.map((o) => <option value={o} selected={values.part_order === o}>{ORDER_LABEL[o]}</option>)}</select></div>
+        )}
+      </div>
+      <div class="row2">
+        <div class="field"><label for="description">Short description (optional)</label><textarea id="description" name="description" rows="3" maxlength="600">{values.description ?? ""}</textarea>
+          <p class="hint">{autoDesc ? `Empty uses the playlist's own description from YouTube: “${autoDesc}”` : "One or two sentences on what the series covers."}</p></div>
+        <div class="field"><label for="description_ml">Short description in Malayalam (optional)</label><textarea id="description_ml" name="description_ml" lang="ml" rows="3" maxlength="600">{values.description_ml ?? ""}</textarea>
+          <p class="hint">Empty uses the English description, or the playlist's own.</p></div>
+      </div>
+      {values.series_page ? <p class="hint">On the site: <a href={`/videos/series/${shelf.slug}/`}>/videos/series/{shelf.slug}/</a></p> : null}
+    </fieldset>
+    <label class="check"><input type="checkbox" name="visible" checked={Boolean(values.visible)} /> Also show as a row at the foot of the Videos page</label>
     {shelf.kind === "collection" && (
       <div class="field">
         <label for="videos">Videos, one YouTube link per line, in order</label>
@@ -100,7 +131,7 @@ const playlist = shelf.playlist_id ? await db.prepare(`SELECT title, item_count 
     )}
     <div class="actions">
       <button class="btn" name="action" value="save">Save</button>
-      <button class="btn btn-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete this shelf? The videos stay on YouTube and on the site.')">Delete shelf</button>
+      <button class="btn btn-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete this? The videos stay on YouTube and on the site.')">Delete</button>
     </div>
   </form>
   {items.length > 0 && (
@@ -110,3 +141,7 @@ const playlist = shelf.playlist_id ? await db.prepare(`SELECT title, item_count 
     </section>
   )}
 </Desk>
+<style>
+  .series-box { border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--space-s) var(--space-m); display: grid; gap: var(--space-s); }
+  .series-box legend { font-weight: 700; padding-inline: 0.4rem; }
+</style>

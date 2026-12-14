@@ -1,0 +1,62 @@
+---
+import Base from "../../../../layouts/Base.astro";
+import PageHead from "../../../../components/PageHead.astro";
+import SeriesCard from "../../../../components/SeriesCard.astro";
+import Icon from "../../../../components/Icon.astro";
+import { isDemo } from "../../../../lib/db";
+import { site } from "../../../../lib/site";
+import { ui, langFromParam } from "../../../../lib/i18n";
+import { GROUPS, listSeries } from "../../../../lib/videos/series";
+
+export const prerender = false;
+
+const lang = langFromParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const t = ui(lang);
+const all = await listSeries();
+const groups = GROUPS.map((g) => ({ g, list: all.filter((s) => s.group === g) })).filter((x) => x.list.length > 0);
+---
+<Base title={t.seriesTitle} description={t.seriesDesc} demo={isDemo()} lang={lang}>
+  <PageHead
+    eyebrow={t.ytEyebrow}
+    title={t.seriesTitle}
+    titleMl="പരമ്പരകൾ"
+    lede={t.seriesLede}
+    crumbs={[{ label: t.videosTitle, href: "/videos/" }, { label: t.seriesTitle, href: "/videos/series/" }]}
+    lang={lang}
+  />
+
+  {groups.length > 1 && (
+    <nav class="wrap group-nav" aria-label={t.seriesTitle}>
+      <ul class="cluster" role="list">
+        {groups.map(({ g, list }) => <li><a class="chip" href={`#g-${g}`}>{t.seriesGroups[g]} <span class="n">{list.length}</span></a></li>)}
+      </ul>
+    </nav>
+  )}
+
+  {groups.length ? groups.map(({ g, list }) => (
+    <section class="section wrap" aria-labelledby={`g-${g}`}>
+      <h2 id={`g-${g}`} class="sub-h">{t.seriesGroups[g]}</h2>
+      <ul class="series-grid" role="list">
+        {list.map((s) => <li><SeriesCard s={s} lang={lang} /></li>)}
+      </ul>
+    </section>
+  )) : (
+    <section class="section wrap">
+      <div class="yt-cta">
+        <p>{t.seriesEmpty}</p>
+        <a class="btn" href={`${site.social.youtube}/playlists`}><Icon name="youtube" /> {t.watchOnYoutube}</a>
+      </div>
+    </section>
+  )}
+</Base>
+<style>
+  .sub-h { font-size: var(--step-2); margin-block-end: var(--space-s); scroll-margin-block-start: 6rem; }
+  .group-nav { margin-block-start: var(--space-m); }
+  .group-nav ul { padding: 0; margin: 0; gap: 0.5rem; }
+  .chip { display: inline-block; padding: 0.35rem 0.9rem; border: 1px solid currentColor; border-radius: 999px; text-decoration: none; font-weight: 600; }
+  .chip .n { font-weight: 400; opacity: 0.75; font-size: var(--step--1); }
+  .series-grid { padding: 0; display: grid; gap: var(--space-m); grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+  .series-grid > li { display: grid; }
+  .yt-cta { display: grid; gap: var(--space-s); justify-items: start; max-inline-size: 40rem; }
+</style>
