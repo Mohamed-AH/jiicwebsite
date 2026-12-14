@@ -13,14 +13,10 @@ html {
 body {
   min-block-size: 100dvh;
   background-color: var(--bg);
-  background-image:
-    radial-gradient(120% 80% at 50% 0%, color-mix(in oklab, var(--bg) 100%, white 22%) 0%, transparent 60%),
-    radial-gradient(90% 60% at 100% 100%, color-mix(in oklab, var(--bg-raised) 70%, transparent) 0%, transparent 70%);
-  background-attachment: fixed;
   color: var(--fg);
   font-family: var(--font-body);
   font-size: var(--step-0);
-  line-height: 1.6;
+  line-height: 1.65;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -40,32 +36,27 @@ table { border-collapse: collapse; }
 /* Malayalam words inside an English page */
 :not(:lang(ml)) > :lang(ml) {
   font-family: var(--font-ml);
-  font-size: 1.04em;
+  font-size: 0.98em;
   line-height: 1.75;
-  word-spacing: 0.02em;
 }
 :is(h1, h2, h3, .display):lang(ml), :lang(ml) :is(h1, h2, h3, .display) {
   font-family: var(--font-ml-display);
-  font-weight: 600;
-  line-height: 1.32;
+  font-weight: 700;
+  line-height: 1.4;
   letter-spacing: 0;
 }
 
-/* The Malayalam site (/ml/): Manjari throughout, regular for reading and bold for headings.
-   Manjari is the face that Malayalam Islahi readers know from sites like Snehasamvadam, so headings use its bold
-   rather than a second display face. (Malayalam words on the English pages keep Anek Malayalam as an accent.)
-   Malayalam letters join up, so no tracking; small sizes step up a little, and lines open up for the tall vowel signs. */
+/* The Malayalam site: Noto Sans Malayalam throughout, regular for reading and 600-700 for headings.
+   Malayalam letters join up, so no tracking; lines open up for the tall vowel signs, and
+   Malayalam sits a touch smaller than Latin at the same size, so body text steps down only slightly. */
 html:lang(ml) {
-  --step--2: clamp(0.86rem, 0.84rem + 0.1vw, 0.92rem);
-  --step--1: clamp(0.96rem, 0.93rem + 0.15vw, 1.04rem);
-  --font-ml-display: "Manjari", "Anek Malayalam Variable", sans-serif;
   --font-display: var(--font-ml-display);
 }
-html:lang(ml) :is(h1, h2, h3, .display) { font-weight: 700; line-height: 1.38; }
+html:lang(ml) :is(h1, h2, h3, .display) { font-weight: 700; line-height: 1.42; }
 html:lang(ml) body {
   font-family: var(--font-ml);
-  line-height: 1.72;
-  word-spacing: 0.02em;
+  font-size: clamp(0.97rem, 0.93rem + 0.18vw, 1.0625rem);
+  line-height: 1.85;
 }
 /* Malayalam letters must never be tracked apart, whatever a component sets */
 html:lang(ml) * { letter-spacing: 0 !important; }
@@ -81,31 +72,44 @@ html:lang(ml) b, html:lang(ml) strong { font-weight: 700; }
 /* ---------- Type ---------- */
 h1, h2, h3, h4, .display {
   font-family: var(--font-display);
-  font-weight: 400;
-  line-height: 1.08;
-  letter-spacing: -0.012em;
-  color: var(--fg);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--heading);
 }
 h1 { font-size: var(--step-4); }
-h2 { font-size: var(--step-3); }
-h3 { font-size: var(--step-1); line-height: 1.2; }
-h4 { font-size: var(--step-0); font-family: var(--font-body); font-weight: 700; letter-spacing: 0; }
+h2 { font-size: var(--step-2); }
+h3 { font-size: var(--step-1); line-height: 1.35; font-weight: 650; }
+h4 { font-size: var(--step-0); font-weight: 650; letter-spacing: 0; }
 small, .meta { font-size: var(--step--1); color: var(--fg-muted); }
+/* Small section label: gold-ink caps with a short rule and a dot either side */
 .eyebrow {
   font-family: var(--font-body);
   font-size: var(--step--2);
-  font-weight: 700;
+  font-weight: 650;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: var(--label);
 }
+.label-orn {
+  display: inline-flex; align-items: center; gap: 0.55rem;
+}
+.label-orn::before, .label-orn::after {
+  content: ""; inline-size: 1.75rem; block-size: 7px; flex: none;
+  background:
+    radial-gradient(circle, currentColor 2.6px, transparent 3px) 100% 50% / 7px 7px no-repeat,
+    linear-gradient(currentColor, currentColor) 0 50% / calc(100% - 9px) 1px no-repeat;
+  opacity: 0.85;
+}
+.label-orn::after { transform: scaleX(-1); }
+html:lang(ml) .eyebrow { font-family: var(--font-ml); font-size: 0.86rem; font-weight: 600; }
 strong, b { font-weight: 700; }
 
 a {
   color: var(--link);
-  text-decoration-thickness: 0.08em;
+  text-decoration-thickness: 0.07em;
   text-underline-offset: 0.22em;
-  text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
   transition: color 160ms var(--ease-out), text-decoration-color 160ms;
 }
 a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
@@ -113,9 +117,9 @@ a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
 :focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
-  border-radius: 2px;
+  border-radius: 4px;
 }
-::selection { background: color-mix(in oklab, var(--brass) 45%, transparent); color: var(--fg); }
+::selection { background: color-mix(in oklab, var(--brass) 40%, transparent); color: var(--fg); }
 
 /* ---------- Layout ---------- */
 .wrap {
@@ -143,26 +147,26 @@ a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
   --btn-bg: var(--accent);
   --btn-fg: var(--on-accent);
   display: inline-flex; align-items: center; justify-content: center; gap: 0.55em;
-  min-block-size: 44px; padding: 0.65em 1.15em;
-  border: 1.5px solid var(--btn-bg); border-radius: var(--radius);
+  min-block-size: 46px; padding: 0.7em 1.35em;
+  border: 1.5px solid var(--btn-bg); border-radius: var(--radius-pill);
   background: var(--btn-bg); color: var(--btn-fg);
-  font-family: var(--font-body); font-weight: 700; font-size: var(--step--1); letter-spacing: 0.01em;
+  font-family: inherit; font-weight: 650; font-size: var(--step--1); letter-spacing: 0.005em;
   text-decoration: none; line-height: 1.2;
   transition: background-color 180ms var(--ease-out), color 180ms, transform 180ms var(--ease-out), box-shadow 180ms;
-  box-shadow: 0 2px 0 color-mix(in oklab, var(--btn-bg) 55%, black);
+  box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--btn-bg) 80%, transparent);
 }
 .btn:hover { --btn-bg: var(--accent-hover); color: var(--btn-fg); transform: translateY(-1px); }
 .btn:active { transform: translateY(1px); box-shadow: none; }
 .btn svg { inline-size: 1.15em; block-size: 1.15em; flex: none; }
-.btn-ghost { --btn-bg: transparent; --btn-fg: var(--fg); border-color: var(--rule-strong); box-shadow: none; }
-.btn-ghost:hover { --btn-bg: color-mix(in oklab, var(--fg) 8%, transparent); --btn-fg: var(--fg); }
+.btn-ghost { --btn-bg: transparent; --btn-fg: var(--heading); border-color: var(--rule-strong); box-shadow: none; }
+.btn-ghost:hover { --btn-bg: var(--green-100); --btn-fg: var(--heading); border-color: var(--accent); }
 .on-green .btn-ghost, .btn-ghost.on-green { --btn-fg: var(--on-green); border-color: color-mix(in oklab, var(--brass) 70%, transparent); }
 .on-green .btn-ghost:hover { --btn-bg: color-mix(in oklab, var(--brass) 18%, transparent); --btn-fg: var(--on-green); }
 .btn-brass { --btn-bg: var(--brass); --btn-fg: var(--green-950); }
 .btn-brass:hover { --btn-bg: var(--brass-200); }
 
 .link-arrow {
-  display: inline-flex; align-items: center; gap: 0.4em; font-weight: 700; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 0.4em; font-weight: 600; text-decoration: none;
   min-block-size: 44px;
 }
 .link-arrow::after { content: "→"; transition: transform 200ms var(--ease-out); }
@@ -176,11 +180,20 @@ a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
   --link: var(--brass-200);
   --link-hover: #fff;
   --rule: color-mix(in oklab, var(--brass) 35%, transparent);
+  --heading: var(--on-green);
+  --label: var(--brass);
   background-color: var(--green-900);
   color: var(--on-green);
 }
 .on-green :is(h1, h2, h3, h4) { color: var(--on-green); }
 .on-green .eyebrow { color: var(--brass); }
+
+/* A white card with a hairline and a soft shadow */
+.card {
+  background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+}
+.band { background: var(--bg-sunk); }
 
 /* Roshan lattice as a tiled background (SVG, ~1 KB) */
 .lattice-bg {

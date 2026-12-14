@@ -1,10 +1,9 @@
 /* Self-hosted fonts (Fontsource), split by script with unicode-range,
-   so a page only downloads the scripts it actually shows. */
-@import "@fontsource/young-serif/latin-400.css";
-@import "@fontsource-variable/atkinson-hyperlegible-next/wght.css";
-@import "@fontsource/manjari/malayalam-400.css";
-@import "@fontsource/manjari/malayalam-700.css";
-@import "@fontsource-variable/anek-malayalam/wght.css";
+   so a page only downloads the scripts it actually shows.
+   Inter for English, Noto Sans Malayalam for Malayalam (both variable, one file per script),
+   Amiri and Reem Kufi for the few Arabic lines.   */
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/noto-sans-malayalam/wght.css";
 @import "@fontsource/amiri/arabic-400.css";
 @import "@fontsource/amiri/arabic-700.css";
 @import "@fontsource/reem-kufi/arabic-500.css";

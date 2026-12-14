@@ -1,37 +1,33 @@
 ---
-/** Section heading with an Arabic-Indic numeral in Kufic, like a numbered almanac chapter. */
-interface Props { n?: number; eyebrow?: string; title: string; id?: string; href?: string; linkLabel?: string; level?: 2 | 3 }
-const { n, eyebrow, title, id, href, linkLabel = "See all", level = 2 } = Astro.props;
-const arabic = n !== undefined ? String(n).replace(/\d/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]) : null;
+/** Section heading: a small gold label with a dot-and-rule either side, the title, and a "see all" link. */
+interface Props { n?: number; eyebrow?: string; title: string; id?: string; href?: string; linkLabel?: string; level?: 2 | 3; center?: boolean }
+const { eyebrow, title, id, href, linkLabel = "See all", level = 2, center = false } = Astro.props;
 const H = `h${level}` as "h2" | "h3";
 ---
-<div class="section-head">
-  {arabic && <span class="num kufi" aria-hidden="true">{arabic}</span>}
+<div class:list={["section-head", { center }]}>
   <div class="titles">
-    {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+    {eyebrow && <p class="eyebrow label-orn">{eyebrow}</p>}
     <H id={id}>{title}</H>
   </div>
-  {href && <a class="link-arrow more" href={href}>{linkLabel}</a>}
+  {href && <a class="more" href={href}>{linkLabel}<span aria-hidden="true" class="arr">→</span></a>}
 </div>
 <style>
   .section-head {
-    display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 0 var(--space-s);
-    padding-block-end: var(--space-s); margin-block-end: var(--space-m);
-    border-block-end: 1px solid var(--rule);
-    position: relative;
+    display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.5rem var(--space-m);
+    margin-block-end: var(--space-l);
   }
-  .section-head::after {
-    content: ""; position: absolute; inset-inline-start: 0; inset-block-end: -2px;
-    inline-size: 4.5rem; block-size: 3px; background: var(--accent);
+  .titles { display: grid; gap: 0.4rem; }
+  .titles h2, .titles h3 { max-inline-size: 30ch; }
+  .center { justify-content: center; text-align: center; }
+  .center .titles { justify-items: center; }
+  .more {
+    display: inline-flex; align-items: center; gap: 0.4rem; min-block-size: 40px; padding-inline: 1rem;
+    border: 1px solid var(--rule); border-radius: var(--radius-pill);
+    font-size: var(--step--1); font-weight: 600; color: var(--heading); text-decoration: none; white-space: nowrap;
+    transition: border-color 160ms, background-color 160ms, color 160ms;
   }
-  .num {
-    font-size: clamp(2.6rem, 2rem + 3vw, 4.2rem); line-height: 0.8; color: var(--brass);
-    padding-inline-end: 0.15em;
-  }
-  .titles h2, .titles h3 { margin-block-start: 0.2rem; }
-  .more { white-space: nowrap; font-size: var(--step--1); }
-  @media (max-width: 599px) {
-    .section-head { grid-template-columns: auto 1fr; }
-    .more { grid-column: 1 / -1; justify-self: start; }
-  }
+  .more:hover { border-color: var(--accent); background: var(--green-100); color: var(--accent); }
+  .arr { transition: transform 200ms var(--ease-out); }
+  .more:hover .arr { transform: translateX(3px); }
+  :global([dir="rtl"]) .arr { transform: scaleX(-1); }
 </style>

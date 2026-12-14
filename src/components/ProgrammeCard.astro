@@ -4,32 +4,40 @@ import { ui, lp, type Lang } from "../lib/i18n";
 interface Props { slug: string; name: string; nameMl: string; summary: string; summaryMl?: string; icon: string; status?: "open" | "closed" | null; index?: number; lang?: Lang }
 const { slug, name, nameMl, summary, summaryMl, icon, status, index = 0, lang = "ml" } = Astro.props;
 const ml = lang === "ml";
+const t = ui(lang);
 ---
 <article class="prog reveal" style={`--d:${index}`}>
-  <span class="prog-icon" aria-hidden="true"><Icon name={icon} size={26} /></span>
+  <div class="prog-top">
+    <span class="prog-icon" aria-hidden="true"><Icon name={icon} size={24} /></span>
+    {status === "open" && <span class="state open">{t.admissionsOpen}</span>}
+  </div>
   <h3><a href={lp(lang, `/learn/${slug}/`)}>{ml ? nameMl : name}</a></h3>
-  {ml ? <p class="prog-en" lang="en">{name}</p> : <p class="prog-ml" lang="ml">{nameMl}</p>}
+  {ml ? <p class="prog-alt" lang="en">{name}</p> : <p class="prog-alt" lang="ml">{nameMl}</p>}
   <p class="prog-sum">{ml && summaryMl ? summaryMl : summary}</p>
-  {status === "open" && <span class="state open">{ui(lang).admissionsOpen}</span>}
+  <span class="prog-more" aria-hidden="true">{t.viewDetails} <span class="arr">→</span></span>
 </article>
 <style>
   .prog {
-    position: relative; display: grid; gap: 0.35rem; align-content: start;
-    padding: var(--space-m) var(--space-s) var(--space-m);
-    background:
-      url("/patterns/roshan-tile-ink.svg") 100% 0 / 66px 66px no-repeat,
-      var(--bg-raised);
-    border-radius: var(--radius);
-    border-block-start: 3px solid var(--green-600);
-    transition: transform 240ms var(--ease-out), box-shadow 240ms;
+    position: relative; display: flex; flex-direction: column; gap: 0.4rem; block-size: 100%;
+    padding: var(--space-m);
+    background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius-l);
+    box-shadow: var(--shadow-1);
+    transition: transform 240ms var(--ease-out), box-shadow 240ms, border-color 240ms;
   }
-  .prog:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); border-block-start-color: var(--accent); }
-  .prog-icon { display: grid; place-items: center; inline-size: 48px; block-size: 48px; border-radius: 50%; background: var(--green-900); color: var(--brass); margin-block-end: 0.4rem; }
-  h3 a { color: var(--fg); text-decoration: none; }
+  .prog:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); border-color: color-mix(in oklab, var(--accent) 40%, transparent); }
+  .prog-top { display: flex; align-items: start; justify-content: space-between; gap: 0.5rem; margin-block-end: 0.5rem; }
+  .prog-icon { display: grid; place-items: center; inline-size: 52px; block-size: 52px; border-radius: 14px; background: var(--green-100); color: var(--green-900); }
+  :global([data-theme="isha"]) .prog-icon { color: var(--brass-ink); }
+  h3 { font-size: var(--step-1); line-height: 1.4; }
+  h3 a { color: var(--heading); text-decoration: none; }
   h3 a::after { content: ""; position: absolute; inset: 0; }
-  .prog-ml { color: var(--accent); font-family: var(--font-ml-display); font-weight: 600; line-height: 1.4; }
-  .prog-en { color: var(--accent); font-family: var(--font-body); font-weight: 600; font-size: var(--step--1); }
-  .prog-sum { font-size: var(--step--1); color: var(--fg-muted); }
-  .state { justify-self: start; margin-block-start: 0.4rem; font-size: var(--step--2); font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.25rem 0.5rem; border-radius: 2px; }
-  .state.open { background: var(--laterite); color: #fff8ee; }
+  .prog-alt { color: var(--label); font-weight: 600; font-size: var(--step--1); }
+  .prog-sum { font-size: var(--step--1); color: var(--fg-muted); line-height: 1.7; }
+  .prog-more { margin-block-start: auto; padding-block-start: 0.6rem; font-size: var(--step--1); font-weight: 700; color: var(--accent); }
+  .arr { display: inline-block; transition: transform 200ms var(--ease-out); }
+  .prog:hover .arr { transform: translateX(3px); }
+  :global([dir="rtl"]) .arr { transform: scaleX(-1); }
+  .state { font-size: var(--step--2); font-weight: 700; letter-spacing: 0.04em; padding: 0.3rem 0.7rem; border-radius: var(--radius-pill); white-space: nowrap; }
+  .state.open { background: color-mix(in oklab, var(--laterite) 14%, transparent); color: var(--laterite-700); }
+  :global([data-theme="isha"]) .state.open { color: #f0b49a; }
 </style>

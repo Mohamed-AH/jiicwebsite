@@ -8,36 +8,51 @@ const { lang = "ml" } = Astro.props;
 const t = ui(lang);
 const other: Lang = lang === "ml" ? "en" : "ml";
 const year = new Date().getFullYear();
+const label = (item: { label: string; ml: string }) => (lang === "ml" ? item.ml : item.label);
+const group = (href: string) => mainNav.find((n) => n.href === href)?.children ?? [];
+const quick = [...group("/classes/"), ...group("/videos/"), { label: t.admissions, ml: t.admissions, href: "/admissions/" }, ...group("/about/").filter((c) => c.href !== "/about/")];
+const education = group("/learn/");
 ---
 <footer class="site-footer on-green">
-  <div class="footer-lattice" aria-hidden="true"></div>
   <div class="wrap footer-grid">
     <div class="footer-brand">
-      <Emblem variant="full" size={120} />
-      {lang === "ml" ? (
-        <>
-          <p class="f-name display">{site.nameMl}</p>
-          <p class="f-en" lang="en">{site.name}</p>
-        </>
-      ) : (
-        <>
-          <p class="f-name display">{site.name}</p>
-          <p class="f-ml" lang="ml">{site.nameMl}</p>
-        </>
-      )}
+      <div class="f-lockup">
+        <Emblem variant="full" size={72} />
+        <div>
+          <p class="f-name">{lang === "ml" ? site.nameMl : site.name}</p>
+          <p class="f-alt" lang={other}>{lang === "ml" ? site.name : site.nameMl}</p>
+        </div>
+      </div>
+      <p class="f-tag">{t.tagline}</p>
       <p class="f-ar" lang="ar" dir="rtl">{site.nameAr}</p>
+      <div class="f-social">
+        <a href={site.social.youtube} aria-label={t.fYoutube}><Icon name="youtube" size={20} /></a>
+        <a href={site.social.facebook} aria-label={t.fFacebook}><Icon name="facebook" size={20} /></a>
+        <a href={site.social.instagram} aria-label={t.fInstagram}><Icon name="instagram" size={20} /></a>
+        <a class="f-lang" href={otherLangHref(Astro.url, other)} hreflang={other} lang={other} data-lang-switch>{other === "ml" ? "മലയാളം" : "English"}</a>
+      </div>
     </div>
 
+    <nav class="footer-col" aria-labelledby="f-quick">
+      <h2 class="f-head" id="f-quick">{t.fQuick}</h2>
+      <ul role="list" class="f-list f-links">
+        {quick.map((n) => <li><a href={lp(lang, n.href)}>{label(n)}</a></li>)}
+      </ul>
+    </nav>
+
+    <nav class="footer-col" aria-labelledby="f-edu">
+      <h2 class="f-head" id="f-edu">{t.fEducation}</h2>
+      <ul role="list" class="f-list f-links">
+        {education.map((n) => <li><a href={lp(lang, n.href)}>{label(n)}</a></li>)}
+      </ul>
+    </nav>
+
     <div class="footer-col">
-      <h2 class="f-head">{t.fVisit}</h2>
+      <h2 class="f-head">{t.fContact}</h2>
       <address>
         {t.address.map((l) => <span>{l}</span>)}
       </address>
       <a class="f-action" href={site.address.mapUrl}><Icon name="pin" /> {t.fGetDirections}</a>
-    </div>
-
-    <div class="footer-col">
-      <h2 class="f-head">{t.fCall}</h2>
       <ul role="list" class="f-list">
         {site.phones.map((p) => (
           <li><a href={`tel:${p.tel}`}><Icon name="phone" /> {p.display}</a></li>
@@ -51,20 +66,6 @@ const year = new Date().getFullYear();
         <li><a href={`mailto:${site.email}`}><Icon name="mail" /> {site.email}</a></li>
       </ul>
     </div>
-
-    <div class="footer-col">
-      <h2 class="f-head">{t.fExplore}</h2>
-      <ul role="list" class="f-list f-links">
-        {mainNav.map((n) => <li><a href={lp(lang, n.href)}>{lang === "ml" ? n.ml : n.label}</a></li>)}
-        <li><a href={lp(lang, "/admissions/")}>{t.admissions}</a></li>
-      </ul>
-      <div class="f-social">
-        <a href={site.social.youtube} aria-label={t.fYoutube}><Icon name="youtube" size={22} /></a>
-        <a href={site.social.facebook} aria-label={t.fFacebook}><Icon name="facebook" size={22} /></a>
-        <a href={site.social.instagram} aria-label={t.fInstagram}><Icon name="instagram" size={22} /></a>
-        <a class="f-lang" href={otherLangHref(Astro.url, other)} hreflang={other} lang={other} data-lang-switch>{other === "ml" ? "മലയാളം" : "English"}</a>
-      </div>
-    </div>
   </div>
   <div class="wrap footer-base">
     <p>© {year} {lang === "ml" ? site.nameMl : site.name}</p>
@@ -74,52 +75,57 @@ const year = new Date().getFullYear();
 
 <style>
   .site-footer {
-    position: relative; overflow: hidden; margin-block-start: var(--space-2xl);
+    position: relative; overflow: hidden; isolation: isolate; margin-block-start: var(--space-2xl);
     background:
-      url("/patterns/grain.svg"),
-      radial-gradient(80% 120% at 0% 100%, color-mix(in oklab, var(--laterite) 32%, transparent), transparent 60%),
+      radial-gradient(60% 90% at 100% 0%, color-mix(in oklab, var(--brass) 16%, transparent), transparent 65%),
       linear-gradient(180deg, var(--green-900), var(--green-950));
-    padding-block: var(--space-xl) calc(var(--space-m));
+    padding-block: var(--space-xl) var(--space-m);
   }
-  .footer-lattice {
-    position: absolute; inset: 0 0 auto 0; block-size: 14px;
-    background:
-      linear-gradient(var(--brass), var(--brass)) bottom / 100% 1px no-repeat,
-      url("/patterns/roshan-tile.svg") 0 -37px / 24px 24px;
+  .site-footer::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.18;
+    background: url("/patterns/star-tile.svg") 0 0 / 56px 56px;
+    mask-image: linear-gradient(180deg, #000, transparent 70%);
   }
-  .footer-grid {
-    display: grid; gap: var(--space-l);
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  .site-footer::after { content: ""; position: absolute; inset: 0 0 auto; block-size: 3px; background: linear-gradient(90deg, transparent, var(--brass), transparent); }
+  .footer-grid { display: grid; gap: var(--space-l) var(--space-m); grid-template-columns: 1fr; }
+  @media (min-width: 640px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1024px) { .footer-grid { grid-template-columns: 1.4fr 1fr 1fr 1.3fr; } }
+  .f-lockup { display: flex; align-items: center; gap: 0.9rem; }
+  .f-lockup :global(.emblem) { inline-size: 72px; block-size: auto; flex: none; }
+  .f-name { font-weight: 700; font-size: var(--step-1); line-height: 1.35; color: var(--on-green); }
+  .f-alt { color: var(--brass); font-weight: 600; font-size: var(--step--1); margin-block-start: 0.15rem; }
+  .f-tag { margin-block-start: var(--space-s); color: var(--on-green-muted); font-size: var(--step--1); line-height: 1.75; max-inline-size: 36ch; }
+  .f-ar { color: var(--on-green-muted); font-size: 1rem; line-height: 1.6; margin-block-start: 0.4rem; }
+  .f-head {
+    font-family: var(--font-body); font-size: var(--step--1); font-weight: 700; color: var(--on-green);
+    margin-block-end: 0.9rem; padding-block-end: 0.6rem; position: relative;
   }
-  .footer-brand :global(.emblem) { inline-size: 112px; block-size: auto; margin-block-end: 0.75rem; }
-  .f-name { font-size: var(--step-1); }
-  .f-ml { color: var(--brass); font-family: var(--font-ml-display); font-weight: 600; }
-  .f-en { color: var(--brass); font-family: var(--font-body); font-weight: 600; font-size: var(--step--1); }
-  .f-social .f-lang { inline-size: auto; border-radius: 999px; padding-inline: 1rem; font-weight: 600; text-decoration: none; }
-  .f-lang:lang(ml) { font-family: var(--font-ml-display); }
-  .f-ar { color: var(--on-green-muted); font-size: 1rem; line-height: 1.6; }
-  .f-head { font-family: var(--font-body); font-size: var(--step--2); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--brass); margin-block-end: 0.75rem; }
-  address { font-style: normal; display: grid; color: var(--on-green); }
-  .f-list { padding: 0; display: grid; gap: 0.15rem; }
+  .f-head::after { content: ""; position: absolute; inset-block-end: 0; inset-inline-start: 0; inline-size: 2rem; block-size: 2px; border-radius: 2px; background: var(--brass); }
+  address { font-style: normal; display: grid; color: var(--on-green-muted); font-size: var(--step--1); line-height: 1.7; }
+  .f-list { padding: 0; display: grid; gap: 0.1rem; }
   .f-list a, .f-action {
-    display: inline-flex; align-items: center; gap: 0.5rem; min-block-size: 40px;
-    color: var(--on-green); text-decoration: none;
+    display: inline-flex; align-items: center; gap: 0.5rem; min-block-size: 38px;
+    color: var(--on-green-muted); text-decoration: none; font-size: var(--step--1);
+    transition: color 160ms;
   }
   .f-list a:hover, .f-action:hover { color: var(--brass-200); }
+  .f-links a::before { content: ""; inline-size: 5px; block-size: 5px; border-radius: 50%; background: color-mix(in oklab, var(--brass) 70%, transparent); flex: none; }
   .f-list :global(svg), .f-action :global(svg) { color: var(--brass); flex: none; }
-  .f-action { margin-block-start: 0.5rem; font-weight: 700; }
+  .f-action { margin-block: 0.3rem 0.4rem; font-weight: 700; color: var(--on-green); }
   .f-mobile { display: flex; align-items: center; gap: 0.25rem; }
-  .f-wa { inline-size: 40px; justify-content: center; border-radius: 50%; }
-  .f-links { grid-template-columns: 1fr 1fr; column-gap: 1rem; }
-  .f-social { display: flex; gap: 0.5rem; margin-block-start: 1rem; }
+  .f-wa { inline-size: 38px; justify-content: center; border-radius: 50%; }
+  .f-social { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block-start: var(--space-s); }
   .f-social a {
-    display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%;
-    border: 1px solid color-mix(in oklab, var(--brass) 45%, transparent); color: var(--brass);
+    display: grid; place-items: center; inline-size: 42px; block-size: 42px; border-radius: 50%;
+    background: color-mix(in oklab, var(--on-green) 8%, transparent); color: var(--brass);
+    transition: background-color 160ms, color 160ms;
   }
-  .f-social a:hover { background: color-mix(in oklab, var(--brass) 18%, transparent); color: #fff; }
+  .f-social a:hover { background: var(--brass); color: var(--green-950); }
+  .f-social .f-lang { inline-size: auto; padding-inline: 1rem; font-weight: 600; text-decoration: none; border-radius: 999px; color: var(--on-green); }
+  .f-lang:lang(ml) { font-family: var(--font-ml-display); }
   .footer-base {
     display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem;
     margin-block-start: var(--space-l); padding-block-start: var(--space-s);
-    border-block-start: 1px solid var(--rule); font-size: var(--step--1); color: var(--on-green-muted);
+    border-block-start: 1px solid color-mix(in oklab, var(--on-green) 14%, transparent); font-size: var(--step--2); color: var(--on-green-muted);
   }
 </style>

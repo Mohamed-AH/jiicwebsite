@@ -1,126 +1,75 @@
 ---
-import LatticeArt from "./LatticeArt.astro";
+import HeroArt from "./HeroArt.astro";
 import Icon from "./Icon.astro";
 import { site } from "../lib/site";
-import { formatLong, formatHijri, formatHijriAr } from "../lib/dates";
 import { ui, lp, type Lang } from "../lib/i18n";
 interface Props { lang?: Lang }
 const { lang = "ml" } = Astro.props;
 const t = ui(lang);
-const now = new Date();
 const words = t.heroWords;
 ---
-<section class="hero on-green" aria-labelledby="hero-title">
-  <div class="hero-art" data-hero-gl>
-    <LatticeArt />
-  </div>
-  <div class="hero-veil" aria-hidden="true"></div>
+<section class="hero" aria-labelledby="hero-title">
   <div class="wrap hero-inner">
-    <p class="almanac">
-      <time datetime={now.toISOString().slice(0, 10)}>{formatLong(now, lang)}</time>
-      <span class="dot" aria-hidden="true">◆</span>
-      <span>{formatHijri(now, lang)}</span>
-      <span class="almanac-ar" lang="ar" dir="rtl" aria-hidden="true">{formatHijriAr(now)}</span>
-    </p>
-    <h1 id="hero-title" class="hero-title">
-      {words.map((w, i) => <span class="w" style={`--i:${i}`}>{w}</span>)}
-    </h1>
-    {lang === "ml" ? <p class="hero-en" lang="en">{site.name}</p> : <p class="hero-ml" lang="ml">{site.nameMl}</p>}
-    <p class="hero-lede">{t.heroLede}</p>
-    <div class="hero-cta cluster">
-      <a class="btn" href={lp(lang, "/classes/")}><Icon name="calendar" /> {t.heroClasses}</a>
-      <a class="btn btn-ghost" href={lp(lang, "/videos/#live")}><Icon name="play" /> {t.watchLive}</a>
+    <div class="hero-text">
+      <p class="eyebrow label-orn hero-label">{lang === "ml" ? site.name : site.nameMl}</p>
+      <h1 id="hero-title" class="hero-title">
+        {words.map((w, i) => <span class="w" style={`--i:${i}`}>{w}</span>)}
+      </h1>
+      <p class="hero-ar" lang="ar" dir="rtl">{site.nameAr}</p>
+      <p class="hero-lede">{t.heroLede}</p>
+      <div class="hero-cta cluster">
+        <a class="btn" href={lp(lang, "/classes/")}><Icon name="calendar" /> {t.heroClasses}</a>
+        <a class="btn btn-ghost" href={lp(lang, "/learn/")}><Icon name="book" /> {t.heroProgrammes}</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <HeroArt />
     </div>
   </div>
 </section>
 
-<script>
-  // Load the WebGL lattice only on capable devices, after first paint.
-  const host = document.querySelector<HTMLElement>("[data-hero-gl]");
-  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
-  const capable =
-    host &&
-    !matchMedia("(prefers-reduced-motion: reduce)").matches &&
-    !nav.connection?.saveData &&
-    (nav.deviceMemory === undefined || nav.deviceMemory >= 4) &&
-    (navigator.hardwareConcurrency || 4) >= 4 &&
-    (() => { try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; } })();
-  if (capable && host) {
-    const go = () => import("../scripts/hero-gl").then((m) => m.start(host)).catch(() => {});
-    if ("requestIdleCallback" in window) (window as any).requestIdleCallback(go, { timeout: 2500 });
-    else setTimeout(go, 1200);
-  }
-</script>
-
 <style>
   .hero {
     position: relative; isolation: isolate; overflow: hidden;
-    min-block-size: min(88svh, 46rem);
-    display: grid; align-items: end;
     background:
-      radial-gradient(70% 90% at 70% 35%, color-mix(in oklab, var(--green-700) 70%, transparent), transparent 70%),
-      var(--green-900);
+      radial-gradient(55% 80% at 85% 40%, color-mix(in oklab, var(--brass) 16%, transparent), transparent 70%),
+      var(--bg-sunk);
   }
-  .hero-art { position: absolute; inset: 0; z-index: -2; }
-  .hero-art :global(.lattice-art) { position: absolute; inset: 0; transition: opacity 900ms var(--ease-out); }
-  .hero-art :global(canvas) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; opacity: 0; transition: opacity 1200ms var(--ease-out); }
-  .hero-art:global(.gl-ready) :global(canvas) { opacity: 1; }
-  .hero-art:global(.gl-ready) :global(.lattice-art) { opacity: 0; }
-  .hero-veil {
-    position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background:
-      linear-gradient(90deg, color-mix(in oklab, var(--green-950) 88%, transparent) 0%, color-mix(in oklab, var(--green-950) 55%, transparent) 45%, transparent 75%),
-      linear-gradient(0deg, color-mix(in oklab, var(--green-950) 80%, transparent) 0%, transparent 45%);
+  /* faint eight-point-star lattice, fading out toward the text */
+  .hero::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.55;
+    background: url("/patterns/star-tile.svg") 0 0 / 64px 64px;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 55%, #000 100%);
   }
-  .hero-inner { padding-block: clamp(6rem, 16vh, 10rem) clamp(2.5rem, 6vh, 4.5rem); max-inline-size: var(--wrap); }
-  .almanac {
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.75rem;
-    font-size: var(--step--1); color: var(--on-green-muted); letter-spacing: 0.02em;
-    animation: rise 600ms var(--ease-out) both;
+  .hero-inner {
+    display: grid; align-items: center; gap: var(--space-l);
+    padding-block: clamp(2.5rem, 2rem + 4vw, 5.5rem);
   }
-  .almanac .dot { color: var(--brass); font-size: 0.6em; }
-  .almanac-ar { color: var(--brass); font-size: 1.05rem; }
+  .hero-label { color: var(--label); animation: rise 600ms var(--ease-out) both; }
   .hero-title {
-    margin-block-start: 0.75rem;
-    font-size: var(--step-5); line-height: 0.98; letter-spacing: -0.02em;
-    max-inline-size: 11ch; color: var(--on-green);
+    margin-block-start: 0.9rem;
+    font-size: var(--step-5); line-height: 1.12; letter-spacing: -0.025em;
+    color: var(--heading); max-inline-size: 14ch;
   }
-  .hero-title .w {
-    display: inline-block; margin-inline-end: 0.22em;
-    animation: rise 700ms var(--ease-out) both;
-    animation-delay: calc(500ms + var(--i) * 60ms);
-  }
-  .hero-title .w:nth-child(3) { color: var(--brass-200); font-style: normal; }
-  .hero-ml {
-    margin-block-start: 0.6rem;
-    font-family: var(--font-ml-display); font-weight: 650; font-stretch: 85%;
-    font-size: var(--step-2); color: var(--brass); line-height: 1.35;
-    animation: rise 700ms 800ms var(--ease-out) both;
-  }
-  .hero-en {
-    margin-block-start: 0.5rem;
-    font-family: var(--font-body); font-weight: 600; letter-spacing: 0.04em;
-    font-size: var(--step-1); color: var(--brass); line-height: 1.35;
-    animation: rise 700ms 800ms var(--ease-out) both;
-  }
-  /* Malayalam headline: bold Manjari on the Malayalam site, roomier lines for the tall vowel signs */
-  .hero-title:lang(ml) {
-    font-family: var(--font-ml-display); font-weight: 700;
-    font-size: clamp(2.3rem, 1.6rem + 3.6vw, 4.4rem); line-height: 1.3; letter-spacing: 0;
-    max-inline-size: 13ch;
-  }
-  .hero-title:lang(ml) .w { margin-inline-end: 0.26em; }
-  .hero-lede:lang(ml) { max-inline-size: 46ch; line-height: 1.62; font-size: clamp(1.1rem, 1.04rem + 0.3vw, 1.3rem); }
+  .hero-title .w { display: inline-block; margin-inline-end: 0.24em; animation: rise 700ms var(--ease-out) both; animation-delay: calc(120ms + var(--i) * 60ms); }
+  .hero-title .w:nth-child(3) { color: var(--accent); }
+  .hero-title:lang(ml), :global(html:lang(ml)) .hero-title { font-size: clamp(2rem, 1.45rem + 2.4vw, 2.875rem); line-height: 1.38; letter-spacing: 0; }
+  .hero-ar { margin-block-start: 0.35rem; color: var(--label); font-size: 1.15rem; line-height: 1.8; }
   .hero-lede {
-    margin-block-start: var(--space-s); max-inline-size: 38ch;
-    font-size: var(--step-1); line-height: 1.5; color: var(--on-green);
-    animation: rise 700ms 900ms var(--ease-out) both;
+    margin-block-start: var(--space-s); max-inline-size: 46ch;
+    font-size: var(--step-0); line-height: 1.75; color: var(--fg-muted);
+    animation: rise 700ms 300ms var(--ease-out) both;
   }
-  .hero-cta { margin-block-start: var(--space-m); --cluster-space: 0.75rem; animation: rise 700ms 1000ms var(--ease-out) both; }
-  @media (max-width: 599px) {
-    .hero { min-block-size: auto; }
-    .hero-inner { padding-block-start: 9rem; }
-    .hero-cta .btn { flex: 1 1 100%; }
-    .hero-veil { background: linear-gradient(0deg, var(--green-950) 0%, color-mix(in oklab, var(--green-950) 70%, transparent) 55%, color-mix(in oklab, var(--green-950) 20%, transparent) 100%); }
+  .hero-cta { margin-block-start: var(--space-m); --cluster-space: 0.75rem; animation: rise 700ms 400ms var(--ease-out) both; }
+  .hero-visual { justify-self: center; inline-size: min(100%, 26rem); animation: rise 900ms 200ms var(--ease-out) both; }
+  @media (min-width: 900px) {
+    .hero-inner { grid-template-columns: 1.15fr 0.85fr; }
+    .hero-visual { justify-self: end; inline-size: min(100%, 25rem); }
   }
+  @media (max-width: 899px) {
+    .hero-visual { inline-size: min(70%, 17rem); order: -1; margin-block-end: calc(-1 * var(--space-s)); }
+    .hero-cta .btn { flex: 1 1 auto; }
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+  @media (prefers-reduced-motion: reduce) { .hero * { animation: none !important; } }
 </style>

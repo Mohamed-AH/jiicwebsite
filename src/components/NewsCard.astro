@@ -7,30 +7,50 @@ interface Props { item: NewsItem; feature?: boolean; lang?: Lang }
 const { item: n, feature = false, lang = "ml" } = Astro.props;
 const href = lp(lang, `/news/${n.year}/${n.slug}/`);
 const img = mediaUrl(n.lead_image_key);
-const kinds = ui(lang).newsKinds;
+const t = ui(lang);
+const kinds = t.newsKinds;
 ---
 <article class:list={["news-card", { feature, "no-img": !img }]}>
-  {img && <img src={img} alt={n.lead_image_alt ?? ""} loading="lazy" decoding="async" width="640" height="400" />}
+  <div class="nc-media">
+    {img ? <img src={img} alt={n.lead_image_alt ?? ""} loading="lazy" decoding="async" width="640" height="360" /> : <span class="nc-pattern" aria-hidden="true"></span>}
+    <span class="kind">{kinds[n.kind] ?? n.kind}</span>
+  </div>
   <div class="nc-body">
     <p class="nc-meta">
-      <span class="kind">{kinds[n.kind] ?? n.kind}</span>
       {n.published_at && <time datetime={n.published_at}>{formatShort(n.published_at + (n.published_at.length === 10 ? "T12:00:00Z" : ""), lang)}</time>}
       {n.publisher && <span>{n.publisher}</span>}
     </p>
     <h3 lang={n.title_lang !== lang ? n.title_lang : undefined}><a href={href}>{n.title}</a></h3>
     {n.excerpt && <p class="nc-ex">{n.excerpt}</p>}
+    <span class="nc-more" aria-hidden="true">{t.readMore} <span class="arr">→</span></span>
   </div>
 </article>
 <style>
-  .news-card { position: relative; display: grid; gap: 0.75rem; align-content: start; }
-  .news-card img { aspect-ratio: 16 / 10; object-fit: cover; border-radius: var(--radius); inline-size: 100%; }
-  .no-img .nc-body { border-block-start: 3px solid var(--brass); padding-block-start: 0.75rem; }
-  .nc-meta { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: var(--step--1); color: var(--fg-muted); }
-  .kind { color: var(--accent); font-weight: 700; }
-  h3 { font-size: var(--step-1); margin-block: 0.25rem; }
-  h3 a { color: var(--fg); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat; transition: background-size 300ms var(--ease-out); }
+  .news-card {
+    position: relative; display: grid; grid-template-rows: auto 1fr; block-size: 100%;
+    background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius-l); overflow: hidden;
+    box-shadow: var(--shadow-1); transition: box-shadow 240ms, transform 240ms var(--ease-out);
+  }
+  .news-card:hover { box-shadow: var(--shadow-2); transform: translateY(-3px); }
+  .nc-media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--green-900); }
+  .nc-media img { inline-size: 100%; block-size: 100%; object-fit: cover; transition: transform 600ms var(--ease-out); }
+  .news-card:hover .nc-media img { transform: scale(1.04); }
+  .nc-pattern { position: absolute; inset: 0; background: radial-gradient(60% 90% at 100% 0%, color-mix(in oklab, var(--brass) 30%, transparent), transparent 70%), url("/patterns/star-tile.svg") 0 0 / 48px 48px; }
+  .kind {
+    position: absolute; inset-block-start: 12px; inset-inline-start: 12px;
+    background: var(--paper); color: var(--green-900); padding: 0.3rem 0.7rem; border-radius: var(--radius-pill);
+    font-size: var(--step--2); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; box-shadow: var(--shadow-1);
+  }
+  .nc-body { display: flex; flex-direction: column; gap: 0.45rem; padding: var(--space-s) var(--space-m) var(--space-m); }
+  .nc-meta { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; font-size: var(--step--2); color: var(--fg-muted); font-weight: 600; }
+  .nc-meta > * + *::before { content: "·"; margin-inline-end: 0.75rem; }
+  h3 { font-size: var(--step-1); line-height: 1.4; }
+  h3 a { color: var(--heading); text-decoration: none; }
   h3 a::after { content: ""; position: absolute; inset: 0; }
-  .news-card:hover h3 a { background-size: 100% 1.5px; color: var(--accent); }
-  .nc-ex { font-size: var(--step--1); color: var(--fg-muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .feature h3 { font-size: var(--step-2); }
+  .news-card:hover h3 a { color: var(--accent); }
+  .nc-ex { font-size: var(--step--1); color: var(--fg-muted); line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .nc-more { margin-block-start: auto; padding-block-start: 0.4rem; font-size: var(--step--1); font-weight: 700; color: var(--accent); }
+  .arr { display: inline-block; transition: transform 200ms var(--ease-out); }
+  .news-card:hover .arr { transform: translateX(3px); }
+  :global([dir="rtl"]) .arr { transform: scaleX(-1); }
 </style>

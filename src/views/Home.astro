@@ -8,6 +8,7 @@ import DayClasses from "../components/DayClasses.astro";
 import VideoFacade from "../components/VideoFacade.astro";
 import NewsCard from "../components/NewsCard.astro";
 import ProgrammeCard from "../components/ProgrammeCard.astro";
+import Highlights from "../components/Highlights.astro";
 import Icon from "../components/Icon.astro";
 import { activeNotices, weekPlan, latestNews, latestVideos, liveOrNext } from "../lib/data";
 import { isDemo } from "../lib/db";
@@ -30,11 +31,12 @@ const admissionsFor = new Set(notices.filter((n) => n.type === "admission").map(
 ---
 <Base title={t.homeTitle} demo={isDemo()} lang={lang}>
   <Hero lang={lang} />
+  <Highlights lang={lang} open={admissionsFor} />
 
   <section class="section wrap" aria-labelledby="now-title">
     <SectionHead n={1} eyebrow={t.nowEyebrow} title={t.nowTitle} id="now-title" href={lp(lang, "/activities/")} linkLabel={t.nowLink} />
     {notices.length ? (
-      <ul class="notices" role="list">
+      <ul class:list={["notices", { "lead-wide": notices.length % 2 === 1 }]} role="list">
         {notices.map((n, i) => <li><NoticeCard notice={n} index={i} lang={lang} /></li>)}
       </ul>
     ) : (
@@ -80,18 +82,20 @@ const admissionsFor = new Set(notices.filter((n) => n.type === "admission").map(
     )}
   </section>
 
-  <section class="section wrap" aria-labelledby="news-title">
+  <section class="section band-ivory" aria-labelledby="news-title">
+    <div class="wrap">
     <SectionHead n={4} eyebrow={t.newsEyebrow} title={t.newsTitle} id="news-title" href={lp(lang, "/news/")} linkLabel={t.newsLink} />
     {news.length ? (
       <div class="news-grid">
-        {news.map((n, i) => <NewsCard item={n} feature={i === 0} lang={lang} />)}
+        {news.map((n) => <NewsCard item={n} lang={lang} />)}
       </div>
     ) : (
       <p class="empty-note">{t.newsEmpty}</p>
     )}
+    </div>
   </section>
 
-  <section class="section learn-band lattice-ink" aria-labelledby="learn-title">
+  <section class="section learn-band" aria-labelledby="learn-title">
     <div class="wrap">
       <SectionHead n={5} eyebrow={t.learnEyebrow} title={t.learnTitle} id="learn-title" href={lp(lang, "/learn/")} linkLabel={t.learnLink} />
       <div class="prog-grid">
@@ -102,17 +106,13 @@ const admissionsFor = new Set(notices.filter((n) => n.type === "admission").map(
 </Base>
 
 <style>
-  .notices { display: grid; gap: var(--space-m); padding: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+  .notices { display: grid; gap: var(--space-m); padding: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
   .notices > li { container-type: inline-size; }
-  .notices > li:first-child:last-child { grid-column: 1 / -1; max-inline-size: 40rem; }
-  .empty-note { color: var(--fg-muted); padding: var(--space-m); border: 1px dashed var(--rule-strong); border-radius: var(--radius); }
+  .lead-wide > li:first-child { grid-column: 1 / -1; }
+  .empty-note { color: var(--fg-muted); padding: var(--space-m); border: 1px dashed var(--rule-strong); border-radius: var(--radius-l); }
 
-  .week-band {
-    padding-block: var(--space-xl);
-    background:
-      linear-gradient(180deg, transparent, color-mix(in oklab, var(--bg-sunk) 60%, transparent) 30%, color-mix(in oklab, var(--bg-sunk) 60%, transparent) 70%, transparent);
-  }
-  .section + .week-band { padding-block-start: var(--space-xl); }
+  .section.week-band, .section.band-ivory { padding-block: var(--space-xl); background: var(--bg-sunk); }
+  .week-band + .section, .band-ivory + .section { padding-block-start: var(--space-xl); }
   .two-days { display: grid; gap: var(--space-m); grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
 
   .live-card {
@@ -120,17 +120,19 @@ const admissionsFor = new Set(notices.filter((n) => n.type === "admission").map(
     background:
       radial-gradient(60% 100% at 100% 0%, color-mix(in oklab, var(--brass) 25%, transparent), transparent 70%),
       var(--green-900);
+    box-shadow: var(--shadow-2);
   }
   @media (min-width: 760px) { .live-card { grid-template-columns: 1.4fr 1fr; align-items: center; padding: var(--space-m); } }
-  .live-text h3 { font-size: var(--step-2); margin-block: 0.4rem; }
-  .video-grid { display: grid; gap: var(--space-m) var(--space-s); padding: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
-  .v-title { font-weight: 700; font-size: var(--step--1); margin-block-start: 0.5rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .yt-cta { display: flex; flex-wrap: wrap; gap: var(--space-s); align-items: center; justify-content: space-between; padding: var(--space-m); background: var(--bg-raised); border-radius: var(--radius); }
+  .live-text h3 { font-size: var(--step-2); margin-block: 0.4rem; color: var(--on-green); }
+  .video-grid { display: grid; gap: var(--space-m); padding: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+  .video-grid > li { display: grid; gap: 0.6rem; align-content: start; }
+  .v-title { font-weight: 700; font-size: var(--step--1); color: var(--heading); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .yt-cta { display: flex; flex-wrap: wrap; gap: var(--space-s); align-items: center; justify-content: space-between; padding: var(--space-m); background: var(--bg-sunk); border-radius: var(--radius-l); }
   .yt-cta p { max-inline-size: 46ch; }
 
-  .news-grid { display: grid; gap: var(--space-l) var(--space-m); }
-  @media (min-width: 760px) { .news-grid { grid-template-columns: 1.5fr 1fr 1fr; } }
+  .news-grid { display: grid; gap: var(--space-m); grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+  @media (min-width: 960px) { .news-grid { grid-template-columns: repeat(3, 1fr); } }
 
-  .learn-band { padding-block: var(--space-xl); background: url("/patterns/roshan-tile-ink.svg") 0 0 / 88px 88px, var(--bg-sunk); margin-block-end: calc(-1 * var(--space-2xl)); padding-block-end: var(--space-2xl); }
-  .prog-grid { display: grid; gap: var(--space-s); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+  .section.learn-band { padding-block: var(--space-xl) var(--space-2xl); margin-block-end: calc(-1 * var(--space-2xl)); }
+  .prog-grid { display: grid; gap: var(--space-m); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 </style>

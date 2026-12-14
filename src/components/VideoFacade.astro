@@ -43,20 +43,22 @@ const fmt = (s: number) => {
 </script>
 <style>
   .facade {
-    position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius);
-    background: var(--green-950);
+    position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-l);
+    background: var(--green-950); box-shadow: var(--shadow-1);
   }
   .facade.short { aspect-ratio: 9 / 16; }
   .facade img { inline-size: 100%; block-size: 100%; object-fit: cover; transition: transform 500ms var(--ease-out), filter 300ms; }
   .facade:hover img { transform: scale(1.04); filter: brightness(0.9); }
   .facade-btn { position: absolute; inset: 0; display: grid; place-items: center; }
-  .facade-btn .bg { fill: rgb(12 30 24 / 0.78); transition: fill 200ms; }
-  .facade-btn:hover .bg, .facade-btn:focus-visible .bg { fill: var(--laterite); }
+  .facade-btn svg { transition: transform 220ms var(--ease-out); filter: drop-shadow(0 4px 10px rgb(0 0 0 / 0.3)); }
+  .facade:hover .facade-btn svg { transform: scale(1.08); }
+  .facade-btn .bg { fill: rgb(15 42 34 / 0.82); transition: fill 200ms; }
+  .facade-btn:hover .bg, .facade-btn:focus-visible .bg { fill: var(--green-600); }
   .facade-btn:focus-visible { outline-offset: -4px; }
   .facade :global(iframe) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; border: 0; }
   .facade.playing .facade-btn, .facade.playing .badge { display: none; }
   .badge {
-    position: absolute; inset-block-end: 8px; inset-inline-end: 8px; padding: 0.15rem 0.45rem; border-radius: 2px;
+    position: absolute; inset-block-end: 10px; inset-inline-end: 10px; padding: 0.2rem 0.55rem; border-radius: var(--radius-pill);
     font-size: var(--step--2); font-weight: 700; background: rgb(8 20 16 / 0.85); color: #fff;
   }
   .badge.live { inset-inline-end: auto; inset-inline-start: 8px; inset-block-start: 8px; inset-block-end: auto; background: var(--laterite); animation: lamp 2.4s var(--ease-lamp) infinite; letter-spacing: 0.08em; text-transform: uppercase; color: #fff8ee; }

@@ -30,31 +30,53 @@ export const site = {
 
 export type NavItem = { label: string; href: string; ml: string; children?: NavItem[] };
 
-/** Six real destinations, replacing eleven menu items where four were dead "#" links. `ml` is the Malayalam label. */
+/** Five groups, each with real destinations (14 Dec 2026). Admissions stays a separate button. `ml` is the Malayalam label. */
 export const mainNav: NavItem[] = [
+  { label: "Home", ml: "ഹോം", href: "/" },
   {
     label: "Classes",
     ml: "ക്ലാസുകൾ",
     href: "/classes/",
     children: [
-      { label: "This week", ml: "ഈ ആഴ്ചയിലെ ക്ലാസുകൾ", href: "/classes/" },
-      { label: "News & reports", ml: "വാർത്തകളും റിപ്പോർട്ടുകളും", href: "/news/" },
+      { label: "This week's classes", ml: "ഈ ആഴ്ചയിലെ ക്ലാസുകൾ", href: "/classes/" },
       { label: "Activities", ml: "പ്രവർത്തനങ്ങൾ", href: "/activities/" },
     ],
   },
   {
-    label: "Learn",
-    ml: "പഠനം",
+    label: "Education",
+    ml: "വിദ്യാഭ്യാസം",
     href: "/learn/",
     children: [
       { label: "Madrasa", ml: "മദ്രസ", href: "/learn/madrasa/" },
       { label: "Al-Fitrah Preschool", ml: "അൽ ഫിത്റ പ്രീസ്കൂൾ", href: "/learn/al-fitrah/" },
       { label: "Tahfeez ul Quran", ml: "തഹ്ഫീളുൽ ഖുർആൻ", href: "/learn/tahfeez/" },
       { label: "Summer Class", ml: "അവധിക്കാല കോഴ്സ്", href: "/learn/summer-class/" },
+      { label: "Exam results", ml: "പരീക്ഷാഫലം", href: "/results/" },
     ],
   },
-  { label: "Videos", ml: "വീഡിയോ", href: "/videos/" },
-  { label: "Results", ml: "പരീക്ഷാഫലം", href: "/results/" },
-  { label: "About", ml: "ഞങ്ങളെക്കുറിച്ച്", href: "/about/" },
-  { label: "Contact", ml: "ബന്ധപ്പെടുക", href: "/contact/" },
+  {
+    label: "Media",
+    ml: "മീഡിയ",
+    href: "/videos/",
+    children: [
+      { label: "Videos", ml: "വീഡിയോ", href: "/videos/" },
+      { label: "News & reports", ml: "വാർത്തകളും റിപ്പോർട്ടുകളും", href: "/news/" },
+    ],
+  },
+  {
+    label: "About",
+    ml: "ഞങ്ങളെക്കുറിച്ച്",
+    href: "/about/",
+    children: [
+      { label: "About JIIC", ml: "JIIC-യെക്കുറിച്ച്", href: "/about/" },
+      { label: "Contact", ml: "ബന്ധപ്പെടുക", href: "/contact/" },
+    ],
+  },
 ];
+
+/** Is `path` inside this nav group (the group's own page or any of its children)? */
+export function navGroupHas(item: NavItem, path: string, lp: (href: string) => string): boolean {
+  const home = lp("/");
+  if (item.href === "/") return path === home || path === home.replace(/\/$/, "");
+  return [item.href, ...(item.children ?? []).map((c) => c.href)].some((h) => path.startsWith(lp(h)));
+}
