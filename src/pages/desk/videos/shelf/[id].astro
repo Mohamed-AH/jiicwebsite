@@ -8,7 +8,8 @@ import { PROGRAMMES } from "../../../../lib/videos/sorting";
 import { resortAll } from "../../../../lib/videos/store";
 import { ui } from "../../../../lib/i18n";
 import { videoIdOf } from "../../../../lib/youtube/sync";
-import { GROUPS, PART_ORDERS, cleanDescription } from "../../../../lib/videos/series-core";
+import { GROUPS, PART_ORDERS, THEME_WORDS, cleanDescription, parseWords } from "../../../../lib/videos/series-core";
+import { partsOfShelf } from "../../../../lib/videos/series";
 
 export const prerender = false;
 const editor = Astro.locals.editor!;
@@ -16,7 +17,8 @@ if (!can(editor, "videos")) return Astro.redirect("/desk/");
 const db = await getDB();
 const id = Number(Astro.params.id);
 type ShelfRow = { id: number; kind: string; playlist_id: string | null; slug: string; title: string; title_ml: string | null; filter: string | null; programme: string | null; sort: number; visible: number;
-  series_page: number; grp: string | null; description: string | null; description_ml: string | null; part_order: string; series_sort: number };
+  series_page: number; grp: string | null; description: string | null; description_ml: string | null; part_order: string; series_sort: number;
+  theme: number; theme_words: string | null; theme_skip: string | null };
 const shelf = Number.isInteger(id) ? await db.prepare(`SELECT * FROM shelves WHERE id = ?1`).bind(id).first<ShelfRow>() : null;
 if (!shelf) return Astro.redirect("/desk/videos/");
 const errors = new FormErrors();
@@ -46,7 +48,11 @@ if (Astro.request.method === "POST") {
     description_ml: text(form, "description_ml", 600),
     part_order: oneOf(form, "part_order", PART_ORDERS, "oldest"),
     series_sort: int(form, "series_sort", shelf.series_sort),
+    // An empty words box, or the suggested words unchanged, keeps the suggestion, so later improvements reach it.
+    theme_words: shelf.theme ? (() => { const w = parseWords(text(form, "theme_words", 4000)); const d = THEME_WORDS[shelf.slug]; return !w || (d && w.join("\n") === d.join("\n")) ? null : w.join("\n"); })() : shelf.theme_words,
+    theme_skip: shelf.theme ? (parseWords(text(form, "theme_skip", 8000))?.join("\n") ?? null) : shelf.theme_skip,
   };
+  if (shelf.theme && !values.theme_words && !THEME_WORDS[values.slug] && !THEME_WORDS[shelf.slug]) errors.add("theme_words", "Type at least one word to look for in titles.");
   if (!values.title) errors.add("title", "Please give it a name.");
   if (values.slug !== shelf.slug && (await db.prepare(`SELECT 1 FROM shelves WHERE slug = ?1 AND id != ?2`).bind(values.slug, id).first()))
     errors.add("slug", "Another series or shelf already uses that web address.");
@@ -61,9 +67,9 @@ if (Astro.request.method === "POST") {
   if (errors.ok) {
     await db.batch([
       db.prepare(`UPDATE shelves SET title = ?2, title_ml = ?3, programme = ?4, sort = ?5, visible = ?6, slug = ?7,
-          series_page = ?8, grp = ?9, description = ?10, description_ml = ?11, part_order = ?12, series_sort = ?13 WHERE id = ?1`)
+          series_page = ?8, grp = ?9, description = ?10, description_ml = ?11, part_order = ?12, series_sort = ?13, theme_words = ?14, theme_skip = ?15 WHERE id = ?1`)
         .bind(id, values.title, values.title_ml, values.programme, values.sort, values.visible, values.slug,
-          values.series_page, values.grp, values.description, values.description_ml, values.part_order, values.series_sort),
+          values.series_page, values.grp, values.description, values.description_ml, values.part_order, values.series_sort, values.theme_words, values.theme_skip),
       ...(shelf.kind === "collection"
         ? [db.prepare(`DELETE FROM collection_items WHERE shelf_id = ?1`).bind(id), ...ids.map((v, i) => db.prepare(`INSERT INTO collection_items (shelf_id, video_id, position) VALUES (?1, ?2, ?3)`).bind(id, v, i))]
         : []),
@@ -85,12 +91,14 @@ if (shelf.kind === "collection") {
 const playlist = shelf.playlist_id ? await db.prepare(`SELECT title, description, item_count FROM playlists WHERE id = ?1`).bind(shelf.playlist_id).first<{ title: string; description: string | null; item_count: number | null }>() : null;
 const autoDesc = cleanDescription(playlist?.description);
 const G = ui("en").seriesGroups;
+const found = shelf.theme ? await partsOfShelf(id) : [];
+const wordsShown = parseWords(values.theme_words) ?? THEME_WORDS[shelf.slug] ?? [];
 const ORDER_LABEL: Record<string, string> = { oldest: "Oldest first: part 1 is the first one published", playlist: "As the playlist is arranged on YouTube", newest: "Newest first, without part numbers (for separate talks)" };
 ---
 <Desk title={shelf.title} area="videos">
   <p><a href="/desk/videos/">← Videos</a></p>
   <h1>{shelf.title}</h1>
-  <p class="meta">{shelf.kind === "collection" ? "Videos you pick by hand, in the order you list them." : `Shows the YouTube playlist “${playlist?.title ?? "(no longer on YouTube)"}” in its own order. Change the videos on YouTube.`}</p>
+  <p class="meta">{shelf.theme ? "A theme: every talk whose title holds one of the words below, newest first. Shorts, promos under 10 minutes and madrasa, campaign and opening events are left out." : shelf.kind === "collection" ? "Videos you pick by hand, in the order you list them." : `Shows the YouTube playlist “${playlist?.title ?? "(no longer on YouTube)"}” in its own order. Change the videos on YouTube.`}</p>
   {!errors.ok && <div class="errors" role="alert"><p>Please fix these:</p><ul>{errors.list.map((e) => <li><a href={`#${e.field}`}>{e.message}</a></li>)}</ul></div>}
   <form method="post" class="form">
     <div class="row2">
@@ -108,7 +116,7 @@ const ORDER_LABEL: Record<string, string> = { oldest: "Oldest first: part 1 is t
       <div class="row3">
         <div class="field"><label for="grp">Group</label><select id="grp" name="grp">{GROUPS.map((g) => <option value={g} selected={(values.grp ?? "other") === g}>{G[g]}</option>)}</select></div>
         <div class="field"><label for="series_sort">Order in its group</label><input id="series_sort" name="series_sort" type="number" value={values.series_sort} /><p class="hint">Lower numbers come first.</p></div>
-        {shelf.kind === "playlist" && (
+        {(shelf.kind === "playlist" || Boolean(shelf.theme)) && (
           <div class="field"><label for="part_order">Order of the parts</label><select id="part_order" name="part_order">{PART_ORDERS.map((o) => <option value={o} selected={values.part_order === o}>{ORDER_LABEL[o]}</option>)}</select></div>
         )}
       </div>
@@ -121,9 +129,20 @@ const ORDER_LABEL: Record<string, string> = { oldest: "Oldest first: part 1 is t
       {values.series_page ? <p class="hint">On the site: <a href={`/videos/series/${shelf.slug}/`}>/videos/series/{shelf.slug}/</a></p> : null}
     </fieldset>
     <label class="check"><input type="checkbox" name="visible" checked={Boolean(values.visible)} /> Also show as a row at the foot of the Videos page</label>
+    {Boolean(shelf.theme) && (
+      <div class="row2">
+        <div class="field"><label for="theme_words">Words to look for in titles, one per line</label>
+          <textarea id="theme_words" name="theme_words" rows="10" lang="ml">{wordsShown.join("\n")}</textarea>
+          {errors.for("theme_words") && <p class="err">{errors.for("theme_words")}</p>}
+          <p class="hint">A part of a word is enough: “മക്കൾ” also finds “മക്കളുടെ”, however the letters were typed.{THEME_WORDS[shelf.slug] ? " Empty the box to go back to the suggested words." : ""}</p></div>
+        <div class="field"><label for="theme_skip">Leave out, one per line</label>
+          <textarea id="theme_skip" name="theme_skip" rows="10">{values.theme_skip ?? ""}</textarea>
+          <p class="hint">A YouTube link leaves out that one video. A word leaves out every title that holds it. Prize days, Arts Days and graduations are already left out.</p></div>
+      </div>
+    )}
     {shelf.kind === "collection" && (
       <div class="field">
-        <label for="videos">Videos, one YouTube link per line, in order</label>
+        <label for="videos">{shelf.theme ? "Also include these videos (optional), one YouTube link per line" : "Videos, one YouTube link per line, in order"}</label>
         <textarea id="videos" name="videos" rows="10">{linksText ?? items.map((v) => `https://youtu.be/${v.id}`).join("\n")}</textarea>
         {errors.for("videos") && <p class="err">{errors.for("videos")}</p>}
         {missing.length > 0 && <p class="hint">{missing.length} of these aren't on the site yet. They show after the next YouTube check, as long as they're public on YouTube.</p>}
@@ -134,7 +153,14 @@ const ORDER_LABEL: Record<string, string> = { oldest: "Oldest first: part 1 is t
       <button class="btn btn-danger" name="action" value="delete" formnovalidate onclick="return confirm('Delete this? The videos stay on YouTube and on the site.')">Delete</button>
     </div>
   </form>
-  {items.length > 0 && (
+  {Boolean(shelf.theme) && (
+    <section>
+      <h2>Talks in this theme ({found.length})</h2>
+      {found.length < 3 && <p class="hint">A theme needs at least 3 talks to show on the Series page.</p>}
+      <ul class="list">{found.slice(0, 200).map((v) => <li><span class="main">{v.title}</span><span class="meta">{(v.actual_start ?? v.published_at ?? "").slice(0, 10)} · <a href={`https://youtu.be/${v.id}`}>youtu.be/{v.id}</a></span></li>)}</ul>
+    </section>
+  )}
+  {items.length > 0 && !shelf.theme && (
     <section>
       <h2>{shelf.kind === "collection" ? "On this shelf" : "First videos in the playlist"}</h2>
       <ul class="list">{items.filter((v) => v.title).map((v) => <li><span class="main">{v.title}{v.hidden ? <span class="tag draft">Hidden</span> : null}</span></li>)}</ul>

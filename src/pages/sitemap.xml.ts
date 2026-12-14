@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { newsList } from "../lib/data";
 import { listSeries } from "../lib/videos/series";
+import { listSpeakers } from "../lib/videos/speakers";
 import { site } from "../lib/site";
 import { lp, LANGS } from "../lib/i18n";
 
@@ -11,7 +12,7 @@ const x = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(
 
 /** Every public page in Malayalam (the plain address) and English (/en), with each page's other-language twin. */
 export const GET: APIRoute = async () => {
-  const paths = ["/", "/classes/", "/activities/", "/news/", "/learn/", "/videos/", "/videos/series/", "/results/", "/admissions/", "/about/", "/contact/"];
+  const paths = ["/", "/classes/", "/activities/", "/news/", "/learn/", "/videos/", "/videos/series/", "/videos/speakers/", "/results/", "/admissions/", "/about/", "/contact/"];
   for (const p of await getCollection("programmes")) paths.push(`/learn/${p.id}/`);
   try {
     // Press articles shown in full point search engines at the paper's own page, so they stay out
@@ -19,6 +20,9 @@ export const GET: APIRoute = async () => {
   } catch {}
   try {
     for (const s of await listSeries()) paths.push(`/videos/series/${s.slug}/`);
+  } catch {}
+  try {
+    for (const s of await listSpeakers()) paths.push(`/videos/speakers/${s.slug}/`);
   } catch {}
   const url = (lang: "ml" | "en", p: string) => x(new URL(lp(lang, p), site.url).href);
   const entries = paths.flatMap((p) =>

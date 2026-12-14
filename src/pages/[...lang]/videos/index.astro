@@ -3,7 +3,7 @@ import Base from "../../../layouts/Base.astro";
 import PageHead from "../../../components/PageHead.astro";
 import VideoFacade from "../../../components/VideoFacade.astro";
 import Icon from "../../../components/Icon.astro";
-import { browseVideos, latestVideos, latestShorts, liveOrNext, shelves, videoById, videoFacets, videoSettings, type ListedVideo, type Video } from "../../../lib/data";
+import { browseVideos, latestVideos, latestShorts, liveOrNext, shelves, videoById, videoFacets, videoSettings, videoWhere, type ListedVideo, type Video } from "../../../lib/data";
 import { getDB, isDemo } from "../../../lib/db";
 import { formatLong, formatShort } from "../../../lib/dates";
 import { site } from "../../../lib/site";
@@ -12,6 +12,8 @@ import { PROGRAMMES, TOPICS, isProgramme, isTopic } from "../../../lib/videos/so
 import { ensureSorted } from "../../../lib/videos/store";
 import { listSeries } from "../../../lib/videos/series";
 import SeriesCard from "../../../components/SeriesCard.astro";
+import { listSpeakers, speakerNames } from "../../../lib/videos/speakers";
+import { unpackIds } from "../../../lib/videos/speakers-core";
 
 export const prerender = false;
 
@@ -31,14 +33,19 @@ const topic = isTopic(tRaw) ? tRaw : null;
 const yRaw = (sp.get("y") ?? "").trim();
 const year = programme === "madrasa" ? (/^20\d\d-\d\d$/.test(yRaw) ? yRaw : null) : /^20\d\d$/.test(yRaw) ? yRaw : null;
 const page = Math.min(200, Math.max(1, Number.parseInt(sp.get("page") ?? "1", 10) || 1));
-const filtered = Boolean(programme || topic || year);
-const PER_PAGE = 24;
+const sRaw = (sp.get("s") ?? "").trim();
 
 await ensureSorted(await getDB());
+// Speakers with talks under the other filters; the one in ?s= is looked up by its address name.
+const speakerList = await listSpeakers({ where: videoWhere({ programme, topic, year }) }).catch(() => []);
+const speaker = /^[a-z0-9-]{1,80}$/.test(sRaw) ? (speakerList.find((x) => x.slug === sRaw) ?? null) : null;
+const filtered = Boolean(programme || topic || year || speaker);
+const PER_PAGE = 24;
+
 const settings = await videoSettings();
 const [facets, browse, latest, live, shorts, shelfList, featured, fridays, madrasa, seriesAll] = await Promise.all([
-  videoFacets({ programme, topic }),
-  filtered ? browseVideos({ programme, topic, year }, page, PER_PAGE) : Promise.resolve(null),
+  videoFacets({ programme, topic, speaker: speaker?.id }),
+  filtered ? browseVideos({ programme, topic, year, speaker: speaker?.id }, page, PER_PAGE) : Promise.resolve(null),
   filtered ? Promise.resolve([] as Video[]) : latestVideos(8),
   liveOrNext(),
   filtered || !settings.showShorts ? Promise.resolve([] as Video[]) : latestShorts(10),
@@ -50,22 +57,29 @@ const [facets, browse, latest, live, shorts, shelfList, featured, fridays, madra
 ]);
 const seriesRow = seriesAll.slice(0, 4);
 const top = live ?? (filtered ? null : featured);
-const progList = PROGRAMMES.filter((x) => (facets.programmes.get(x) ?? 0) > 0);
+const progList = PROGRAMMES.filter((x) => (facets.programmes.get(x) ?? 0) > 0 || x === programme);
 const pages = browse ? Math.max(1, Math.ceil(browse.total / PER_PAGE)) : 1;
-const href = (q: { p?: string | null; t?: string | null; y?: string | null; page?: number }) => {
+const href = (q: { p?: string | null; t?: string | null; y?: string | null; s?: string | null; page?: number }) => {
   const u = new URLSearchParams();
   if (q.p) u.set("p", q.p);
   if (q.t) u.set("t", q.t);
   if (q.y) u.set("y", q.y);
+  if (q.s) u.set("s", q.s);
   if (q.page && q.page > 1) u.set("page", String(q.page));
   const s = u.toString();
   return lp(lang, "/videos/") + (s ? `?${s}` : "");
 };
-const heading = [programme ? pl(programme) : null, topic ? tl(topic) : null, year].filter(Boolean).join(" · ") || t.latestVideos;
+const speakerName = (x: { name: string; name_ml: string | null }) => pick(lang, x.name, x.name_ml);
+const heading = [speaker ? speakerName(speaker) : null, programme ? pl(programme) : null, topic ? tl(topic) : null, year].filter(Boolean).join(" · ") || t.latestVideos;
 const rows = [
   { key: "friday_class", list: fridays },
   { key: "madrasa", list: madrasa },
 ].filter((r) => r.list && r.list.videos.length > 0);
+// Who speaks in each video on the page, linked to their page under the title.
+const spOf = (v: { speakers_set?: string | null; speakers_auto?: string | null }) => unpackIds(v.speakers_set ?? v.speakers_auto);
+const shownIds = [...(browse?.videos ?? []), ...latest, ...rows.flatMap((r) => r.list!.videos)].flatMap((v) => spOf(v as any));
+const names = await speakerNames(shownIds).catch(() => new Map());
+const by = (v: unknown) => spOf(v as any).map((id) => names.get(id)).filter(Boolean).slice(0, 2) as { slug: string; name: string; name_ml: string | null }[];
 const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeURIComponent(id)}`;
 ---
 <Base title={t.videosTitle} description={t.videosDesc} demo={isDemo()} lang={lang}>
@@ -110,10 +124,10 @@ const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeUR
 
   <nav class="wrap filters" aria-label={t.showOnly}>
     <ul class="cluster" role="list">
-      <li><a class="chip" href={href({ t: topic })} aria-current={programme ? undefined : "page"}>{t.all}</a></li>
-      {progList.map((x) => <li><a class="chip" href={href({ p: x, t: topic })} aria-current={programme === x ? "page" : undefined}>{pl(x)} <span class="n">{facets.programmes.get(x)}</span></a></li>)}
+      <li><a class="chip" href={href({ t: topic, s: speaker?.slug })} aria-current={programme ? undefined : "page"}>{t.all}</a></li>
+      {progList.map((x) => <li><a class="chip" href={href({ p: x, t: topic, s: speaker?.slug })} aria-current={programme === x ? "page" : undefined}>{pl(x)} <span class="n">{facets.programmes.get(x) ?? 0}</span></a></li>)}
     </ul>
-    {(facets.topics.size > 0 || facets.years.length > 0) && (
+    {(facets.topics.size > 0 || facets.years.length > 0 || speakerList.length > 0) && (
       <form method="get" action={lp(lang, "/videos/")} class="facet-form" data-autosubmit>
         {programme && <input type="hidden" name="p" value={programme} />}
         <label>
@@ -123,6 +137,15 @@ const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeUR
             {TOPICS.filter((x) => facets.topics.has(x) || x === topic).map((x) => <option value={x} selected={topic === x}>{tl(x)} ({facets.topics.get(x) ?? 0})</option>)}
           </select>
         </label>
+        {speakerList.length > 0 && (
+          <label>
+            <span>{t.vSpeaker}</span>
+            <select name="s">
+              <option value="">{t.anySpeaker}</option>
+              {speakerList.map((x) => <option value={x.slug} selected={speaker?.slug === x.slug}>{speakerName(x)} ({x.n})</option>)}
+            </select>
+          </label>
+        )}
         <label>
           <span>{t.year}</span>
           <select name="y">
@@ -132,6 +155,7 @@ const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeUR
         </label>
         <button class="btn btn-ghost">{t.showVideos}</button>
         {filtered && <a href={lp(lang, "/videos/")}>{t.clearFilters}</a>}
+        <a href={lp(lang, "/videos/speakers/")}>{t.speakersAll}</a>
       </form>
     )}
   </nav>
@@ -145,6 +169,7 @@ const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeUR
             <li>
               <VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} duration={v.duration_s} short={Boolean(v.is_short)} lang={lang} />
               <p class="v-title">{v.title}</p>
+              {by(v).length > 0 && <p class="v-by">{by(v).map((x, i) => <>{i > 0 && ", "}<a href={lp(lang, `/videos/speakers/${x.slug}/`)}>{speakerName(x)}</a></>)}</p>}
               <p class="v-date meta">{(v.actual_start ?? v.published_at) && formatShort((v.actual_start ?? v.published_at)!, lang)}{!programme && v.prog && <> · {pl(v.prog)}</>}</p>
             </li>
           ))}
@@ -154,9 +179,9 @@ const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeUR
       )}
       {pages > 1 && (
         <nav class="pager cluster" aria-label={t.pageOf(page, pages)}>
-          {page > 1 && <a class="btn btn-ghost" rel="prev" href={href({ p: programme, t: topic, y: year, page: page - 1 })}>{t.newer}</a>}
+          {page > 1 && <a class="btn btn-ghost" rel="prev" href={href({ p: programme, t: topic, y: year, s: speaker?.slug, page: page - 1 })}>{t.newer}</a>}
           <span class="meta">{t.pageOf(page, pages)}</span>
-          {page < pages && <a class="btn btn-ghost" rel="next" href={href({ p: programme, t: topic, y: year, page: page + 1 })}>{t.older}</a>}
+          {page < pages && <a class="btn btn-ghost" rel="next" href={href({ p: programme, t: topic, y: year, s: speaker?.slug, page: page + 1 })}>{t.older}</a>}
         </nav>
       )}
     </section>
@@ -169,6 +194,7 @@ const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeUR
             <li>
               <VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} duration={v.duration_s} lang={lang} />
               <p class="v-title">{v.title}</p>
+              {by(v).length > 0 && <p class="v-by">{by(v).map((x, i) => <>{i > 0 && ", "}<a href={lp(lang, `/videos/speakers/${x.slug}/`)}>{speakerName(x)}</a></>)}</p>}
               {v.published_at && <p class="v-date meta">{formatShort(v.published_at, lang)}</p>}
             </li>
           ))}
@@ -193,6 +219,7 @@ const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeUR
           <li>
             <VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} duration={v.duration_s} short={Boolean(v.is_short)} lang={lang} />
             <p class="v-title">{v.title}</p>
+            {by(v).length > 0 && <p class="v-by">{by(v).map((x, i) => <>{i > 0 && ", "}<a href={lp(lang, `/videos/speakers/${x.slug}/`)}>{speakerName(x)}</a></>)}</p>}
             {(v.actual_start ?? v.published_at) && <p class="v-date meta">{formatShort((v.actual_start ?? v.published_at)!, lang)}{v.season && ` · ${v.season}`}</p>}
           </li>
         ))}
@@ -237,6 +264,9 @@ const ytList = (id: string) => `https://www.youtube.com/playlist?list=${encodeUR
   .video-grid { padding: 0; display: grid; gap: var(--space-m); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
   .v-title { font-weight: 700; margin-block-start: 0.5rem; line-height: 1.4; }
   .v-date { font-size: var(--step--1); }
+  .v-by { font-size: var(--step--1); font-weight: 600; }
+  .v-by a { color: var(--green-700); text-decoration: none; }
+  .v-by a:hover { text-decoration: underline; }
   .filters ul { padding: 0; margin: 0; gap: 0.5rem; }
   .chip { display: inline-block; padding: 0.35rem 0.9rem; border: 1px solid currentColor; border-radius: 999px; text-decoration: none; font-weight: 600; }
   .chip[aria-current="page"] { background: var(--green-900); border-color: var(--green-900); color: #fff; }

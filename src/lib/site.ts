@@ -61,6 +61,7 @@ export const mainNav: NavItem[] = [
     children: [
       { label: "Videos", ml: "വീഡിയോ", href: "/videos/" },
       { label: "Series", ml: "പരമ്പരകൾ", href: "/videos/series/" },
+      { label: "Speakers", ml: "പ്രഭാഷകർ", href: "/videos/speakers/" },
       { label: "News & reports", ml: "വാർത്തകളും റിപ്പോർട്ടുകളും", href: "/news/" },
     ],
   },

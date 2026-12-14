@@ -1,0 +1,76 @@
+---
+import Base from "../../../../layouts/Base.astro";
+import PageHead from "../../../../components/PageHead.astro";
+import VideoFacade from "../../../../components/VideoFacade.astro";
+import { isDemo } from "../../../../lib/db";
+import { formatShort } from "../../../../lib/dates";
+import { ui, lp, pick, langFromParam } from "../../../../lib/i18n";
+import { speakerBySlug, speakerVideos } from "../../../../lib/videos/speakers";
+
+export const prerender = false;
+
+const lang = langFromParam(Astro.params.lang);
+const slug = String(Astro.params.slug ?? "");
+if (!lang || !/^[a-z0-9-]{1,80}$/.test(slug)) return new Response(null, { status: 404 });
+const t = ui(lang);
+const { speaker: s, movedTo } = await speakerBySlug(slug);
+if (movedTo) return Astro.redirect(lp(lang, `/videos/speakers/${movedTo}/`), 301);
+if (!s || s.hidden) return new Response(null, { status: 404 });
+const videos = await speakerVideos(s.id);
+if (!videos.length) return new Response(null, { status: 404 });
+const name = pick(lang, s.name, s.name_ml);
+const when = (v: (typeof videos)[number]) => v.actual_start ?? v.published_at;
+const byYear = new Map<string, typeof videos>();
+for (const v of videos) {
+  const y = (when(v) ?? "").slice(0, 4) || "—";
+  if (!byYear.has(y)) byYear.set(y, []);
+  byYear.get(y)!.push(v);
+}
+const years = [...byYear.keys()];
+const span = years.length > 1 ? `${years[years.length - 1]}–${years[0]}` : years[0];
+---
+<Base title={name} description={`${name}: ${t.speakerTalks(videos.length)}. ${t.speakersDesc}`} demo={isDemo()} lang={lang}>
+  <PageHead
+    eyebrow={t.speakersTitle}
+    title={name}
+    titleMl={s.name_ml ?? undefined}
+    crumbs={[{ label: t.videosTitle, href: "/videos/" }, { label: t.speakersTitle, href: "/videos/speakers/" }]}
+    lang={lang}
+  >
+    <p class="ph-meta">{t.speakerTalks(videos.length)}{span && span !== "—" && <> · {span}</>}</p>
+  </PageHead>
+
+  {years.length > 1 && (
+    <nav class="wrap year-nav" aria-label={t.year}>
+      <ul class="cluster" role="list">
+        {years.map((y) => <li><a class="chip" href={`#y-${y}`}>{y} <span class="n">{byYear.get(y)!.length}</span></a></li>)}
+      </ul>
+    </nav>
+  )}
+
+  {years.map((y) => (
+    <section class="section wrap" aria-labelledby={`y-${y}`}>
+      <h2 id={`y-${y}`} class="sub-h">{y}</h2>
+      <ul class="video-grid" role="list">
+        {byYear.get(y)!.map((v) => (
+          <li>
+            <VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} duration={v.duration_s} lang={lang} />
+            <p class="v-title">{v.title}</p>
+            {when(v) && <p class="v-date meta">{formatShort(when(v)!, lang)}</p>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>
+<style>
+  .ph-meta { margin-block-start: var(--space-xs); font-weight: 600; }
+  .year-nav { margin-block-start: var(--space-m); }
+  .year-nav ul { padding: 0; margin: 0; gap: 0.5rem; }
+  .chip { display: inline-block; padding: 0.35rem 0.9rem; border: 1px solid currentColor; border-radius: 999px; text-decoration: none; font-weight: 600; }
+  .chip .n { font-weight: 400; opacity: 0.75; font-size: var(--step--1); }
+  .sub-h { font-size: var(--step-2); margin-block-end: var(--space-s); scroll-margin-block-start: 6rem; }
+  .video-grid { padding: 0; display: grid; gap: var(--space-m); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); }
+  .v-title { font-weight: 700; margin-block-start: 0.5rem; line-height: 1.4; }
+  .v-date { font-size: var(--step--1); }
+</style>

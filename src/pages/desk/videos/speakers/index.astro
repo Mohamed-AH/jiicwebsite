@@ -1,0 +1,76 @@
+---
+import Desk from "../../../../layouts/Desk.astro";
+import { getDB } from "../../../../lib/db";
+import { can } from "../../../../lib/desk/auth";
+import { FormErrors, slugify, text } from "../../../../lib/desk/form";
+import { audit, purge } from "../../../../lib/desk/log";
+import { ensureSpeakers, listSpeakers, speakerRows, speakersChanged } from "../../../../lib/videos/speakers";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "videos")) return Astro.redirect("/desk/");
+const db = await getDB();
+const errors = new FormErrors();
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const name = text(form, "name", 120);
+  const nameMl = text(form, "name_ml", 120);
+  const spellings = text(form, "spellings", 4000);
+  if (!name) errors.add("name", "Type the speaker's name in English.");
+  let slug = slugify(name ?? "") || "speaker";
+  if (await db.prepare(`SELECT 1 FROM speakers WHERE slug = ?1`).bind(slug).first()) slug = `${slug}-${Date.now() % 100000}`;
+  if (errors.ok) {
+    const r = await db.prepare(`INSERT INTO speakers (slug, name, name_ml, spellings, edited) VALUES (?1, ?2, ?3, ?4, 1)`).bind(slug, name, nameMl, spellings).run();
+    await audit(db, editor, "added", "speaker", r.meta.last_row_id, name ?? "");
+    await speakersChanged(db);
+    await purge(Astro, ["videos"]);
+    return Astro.redirect(`/desk/videos/speakers/${r.meta.last_row_id}?saved=1`, 303);
+  }
+}
+
+await ensureSpeakers(db);
+const [rows, counted] = await Promise.all([speakerRows(db), listSpeakers({ includeHidden: true })]);
+const byId = new Map(counted.map((c) => [c.id, c]));
+const list = rows.map((r) => ({ ...r, c: byId.get(r.id) })).sort((a, b) => (b.c?.n ?? 0) - (a.c?.n ?? 0) || a.name.localeCompare(b.name));
+const saved = Astro.url.searchParams.get("saved");
+---
+<Desk title="Speakers" area="videos">
+  <p class="meta"><a href="/desk/videos/">Videos</a></p>
+  <h1>Speakers</h1>
+  <p class="meta">The site finds who gives each talk from the names in video titles. Each speaker has a list of spellings: the ways titles write the name. Spaces, dots, capitals and old or new Malayalam letters don't matter. Open a speaker to change the names, add a spelling, hide them or merge two that are really one person. To set the speaker of a single video, use Find a video on the Videos page.</p>
+  {saved === "merged" && <p class="flash" role="status">Merged. The old page now leads to the speaker you kept.</p>}
+  <ul class="list">
+    {list.map((s) => (
+      <li>
+        <span class="main"><a href={`/desk/videos/speakers/${s.id}`}>{s.name}</a> {s.name_ml && <span lang="ml">{s.name_ml}</span>}
+          {s.hidden ? <span class="tag draft">Hidden</span> : null}
+        </span>
+        <span class="meta">{s.c ? `${s.c.n} talk${s.c.n === 1 ? "" : "s"}, ${s.c.first === s.c.last ? s.c.first : `${s.c.first}–${s.c.last}`}` : "No talks found"}</span>
+      </li>
+    ))}
+  </ul>
+
+  <section>
+    <h2>Add a speaker</h2>
+    <form method="post" class="form">
+      <div class="row2">
+        <div class="field">
+          <label for="name">Name in English</label>
+          <input id="name" name="name" maxlength="120" required />
+          {errors.for("name") && <p class="err">{errors.for("name")}</p>}
+        </div>
+        <div class="field">
+          <label for="name_ml">Name in Malayalam</label>
+          <input id="name_ml" name="name_ml" maxlength="120" lang="ml" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="spellings">Other spellings in titles (one a line)</label>
+        <textarea id="spellings" name="spellings" rows="4" lang="ml"></textarea>
+        <p class="hint">Both names above count already. A spelling needs at least seven letters, so a bare "Madani" never matches.</p>
+      </div>
+      <div class="actions"><button class="btn">Add speaker</button></div>
+    </form>
+  </section>
+</Desk>

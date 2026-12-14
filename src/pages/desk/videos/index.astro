@@ -11,6 +11,8 @@ import { ui } from "../../../lib/i18n";
 import { site } from "../../../lib/site";
 import { readState, runSync, videoIdOf } from "../../../lib/youtube/sync";
 import { formatShort } from "../../../lib/dates";
+import { ensureSpeakers, speakerRows } from "../../../lib/videos/speakers";
+import { unpackIds } from "../../../lib/videos/speakers-core";
 
 export const prerender = false;
 const editor = Astro.locals.editor!;
@@ -66,8 +68,9 @@ if (Astro.request.method === "POST") {
       const max = await db.prepare(`SELECT COALESCE(max(sort), 0) AS n FROM shelves`).first<{ n: number }>();
       let slug = slugify(title) || "collection";
       if (await db.prepare(`SELECT 1 FROM shelves WHERE slug = ?1`).bind(slug).first()) slug = `${slug}-${Date.now() % 100000}`;
-      const r = await db.prepare(`INSERT INTO shelves (kind, slug, title, sort, visible, series_page, grp) VALUES ('collection', ?1, ?2, ?3, ?4, ?5, ?6)`)
-        .bind(slug, title, (max?.n ?? 0) + 10, asSeries ? 0 : 1, asSeries, asSeries ? "other" : null).run();
+      const asTheme = flag(form, "as_theme");
+      const r = await db.prepare(`INSERT INTO shelves (kind, slug, title, sort, visible, series_page, grp, theme, part_order) VALUES ('collection', ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`)
+        .bind(slug, title, (max?.n ?? 0) + 10, asSeries ? 0 : 1, asSeries, asSeries ? "other" : null, asTheme, asTheme ? "newest" : "oldest").run();
       await audit(db, editor, "added", "shelf", r.meta.last_row_id, title);
       return Astro.redirect(`/desk/videos/shelf/${r.meta.last_row_id}`, 303);
     } else errors.add("playlist", "Pick a playlist, or type a name for a hand-picked shelf.");
@@ -79,9 +82,13 @@ if (Astro.request.method === "POST") {
     const t1 = oneOf(form, "topic1", ["", "none", ...TOPICS], "");
     const t2 = oneOf(form, "topic2", ["", ...TOPICS], "");
     const topicsSet = t1 === "" ? null : t1 === "none" ? "" : packTopics([...new Set([t1, t2].filter(isTopic))]);
-    await db.prepare(`UPDATE videos SET hidden = CASE WHEN hidden = 2 THEN 2 ELSE ?2 END, programme_set = ?3, topics_set = ?4 WHERE id = ?1`)
-      .bind(id, hidden, programme || null, topicsSet).run();
-    await audit(db, editor, "changed", "video", id, `${hidden ? "hidden" : "shown"} ${programme || "auto"} ${topicsSet ?? "auto"}`);
+    // Speaker: empty means "go by the title", "none" means nobody; otherwise a speaker's id.
+    const spRaw = String(form.get("speaker") ?? "");
+    const spId = /^\d{1,9}$/.test(spRaw) ? Number(spRaw) : 0;
+    const speakersSet = spRaw === "none" ? "" : spId && (await db.prepare(`SELECT 1 FROM speakers WHERE id = ?1 AND merged_into IS NULL`).bind(spId).first()) ? `,${spId},` : null;
+    await db.prepare(`UPDATE videos SET hidden = CASE WHEN hidden = 2 THEN 2 ELSE ?2 END, programme_set = ?3, topics_set = ?4, speakers_set = ?5 WHERE id = ?1`)
+      .bind(id, hidden, programme || null, topicsSet, speakersSet).run();
+    await audit(db, editor, "changed", "video", id, `${hidden ? "hidden" : "shown"} ${programme || "auto"} ${topicsSet ?? "auto"} speaker ${speakersSet ?? "auto"}`);
     await purge(Astro, ["videos", "home"]);
     const back = new URLSearchParams();
     for (const k of ["q", "p", "need"]) if (form.get(k)) back.set(k, String(form.get(k)));
@@ -96,14 +103,15 @@ if (Astro.request.method === "POST") {
 }
 
 await ensureSorted(db);
+await ensureSpeakers(db);
 const q = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, 100);
 const pFilter = Astro.url.searchParams.get("p");
 const progFilter = isProgramme(pFilter) ? pFilter : null;
 const need = Astro.url.searchParams.get("need") === "1";
 // "Needs sorting": talks that no rule placed and that have no topic, and that no editor has looked at.
 const NEED = `programme_set IS NULL AND topics_set IS NULL AND sort_how = 'fallback' AND COALESCE(topics, '') = '' AND hidden != 2`;
-const COLS = `id, title, published_at, actual_start, hidden, is_short, programme, programme_set, topics, topics_set, sort_how, season`;
-type Row = { id: string; title: string; published_at: string | null; actual_start: string | null; hidden: number; is_short: number; programme: string | null; programme_set: string | null; topics: string | null; topics_set: string | null; sort_how: string | null; season: string | null };
+const COLS = `id, title, published_at, actual_start, hidden, is_short, programme, programme_set, topics, topics_set, sort_how, season, speakers_auto, speakers_set`;
+type Row = { id: string; title: string; published_at: string | null; actual_start: string | null; hidden: number; is_short: number; programme: string | null; programme_set: string | null; topics: string | null; topics_set: string | null; sort_how: string | null; season: string | null; speakers_auto: string | null; speakers_set: string | null };
 const findSql = q
   ? `SELECT ${COLS} FROM videos WHERE (title LIKE ?1 ESCAPE '\\' OR id = ?2) ORDER BY published_at DESC LIMIT 30`
   : need
@@ -112,18 +120,21 @@ const findSql = q
       ? `SELECT ${COLS} FROM videos WHERE COALESCE(programme_set, programme) = ?1 ORDER BY published_at DESC LIMIT 30`
       : `SELECT ${COLS} FROM videos ORDER BY hidden DESC, published_at DESC LIMIT 12`;
 const findArgs = q ? [`%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`, videoIdOf(q) ?? ""] : progFilter && !need ? [progFilter] : [];
-const [state, counts, settingsRows, shelfList, playlists, found, byProg, needN] = await Promise.all([
+const [state, counts, settingsRows, shelfList, playlists, found, byProg, needN, spList] = await Promise.all([
   readState(db),
   db.prepare(`SELECT count(*) AS total, sum(hidden = 1) AS hidden, sum(hidden = 2) AS gone, sum(is_short = 1 AND hidden = 0) AS shorts FROM videos`).first<{ total: number; hidden: number; gone: number; shorts: number }>(),
   db.prepare(`SELECT key, value FROM settings WHERE key IN ('videos_featured','videos_shorts')`).all<{ key: string; value: string }>(),
   db.prepare(`SELECT s.*, p.title AS playlist_title, CASE s.kind WHEN 'collection' THEN (SELECT count(*) FROM collection_items c WHERE c.shelf_id = s.id) ELSE (SELECT count(*) FROM playlist_items i WHERE i.playlist_id = s.playlist_id) END AS n
-    FROM shelves s LEFT JOIN playlists p ON p.id = s.playlist_id ORDER BY s.series_page DESC, s.sort, s.id`).all<{ id: number; kind: string; title: string; title_ml: string | null; filter: string | null; visible: number; series_page: number; grp: string | null; playlist_title: string | null; n: number }>(),
+    FROM shelves s LEFT JOIN playlists p ON p.id = s.playlist_id ORDER BY s.series_page DESC, s.sort, s.id`).all<{ id: number; kind: string; title: string; title_ml: string | null; filter: string | null; visible: number; series_page: number; theme: number; grp: string | null; playlist_title: string | null; n: number }>(),
   db.prepare(`SELECT id, title, item_count FROM playlists WHERE id NOT IN (SELECT playlist_id FROM shelves WHERE playlist_id IS NOT NULL) ORDER BY title`).all<{ id: string; title: string; item_count: number | null }>(),
   db.prepare(findSql).bind(...findArgs).all<Row>(),
   db.prepare(`SELECT COALESCE(programme_set, programme) AS k, count(*) AS n, sum(programme_set IS NOT NULL) AS chosen, sum(sort_how = 'friday' AND programme_set IS NULL) AS friday
     FROM videos WHERE hidden != 2 GROUP BY k`).all<{ k: string | null; n: number; chosen: number; friday: number }>(),
   db.prepare(`SELECT count(*) AS n FROM videos WHERE ${NEED}`).first<{ n: number }>(),
+  speakerRows(db),
 ]);
+const spName = new Map(spList.map((x) => [x.id, x.name]));
+const SN = (packed: string | null) => unpackIds(packed).map((x) => spName.get(x)).filter(Boolean).join(", ");
 const progCounts = new Map(byProg.results.map((r) => [r.k ?? "", r]));
 const HOW: Record<string, string> = { title: "from its title", friday: "Friday after Maghrib", shelf: "from its shelf", clip: "short clip", ramadan: "given in Ramadan", fallback: "no rule matched" };
 const s = new Map(settingsRows.results.map((r) => [r.key, r.value]));
@@ -176,7 +187,7 @@ const when = (t?: string | null) => (t ? formatShort(t.replace(" ", "T") + "Z") 
               {!sh.series_page && !sh.visible ? <span class="tag draft">Hidden</span> : null}
               {(sh as any).programme && <span class="tag">{PL((sh as any).programme)}</span>}
             </span>
-            <span class="meta">{sh.kind === "collection" ? "Hand-picked" : `Playlist${sh.playlist_title && sh.playlist_title !== sh.title ? `: ${sh.playlist_title}` : ""}`} · {sh.n} videos</span>
+            <span class="meta">{sh.theme ? "Theme: talks found by words in their titles" : <>{sh.kind === "collection" ? "Hand-picked" : `Playlist${sh.playlist_title && sh.playlist_title !== sh.title ? `: ${sh.playlist_title}` : ""}`} · {sh.n} videos</>}</span>
           </li>
         ))}
       </ul>
@@ -186,7 +197,7 @@ const when = (t?: string | null) => (t ? formatShort(t.replace(" ", "T") + "Z") 
         <div class="field">
           <label for="playlist">YouTube playlist</label>
           <select id="playlist" name="playlist">
-            <option value="">Hand-picked videos instead</option>
+            <option value="">No playlist: a theme, or videos picked by hand</option>
             {playlists.results.map((p) => <option value={p.id}>{p.title}{p.item_count ? ` (${p.item_count})` : ""}</option>)}
           </select>
           {errors.for("playlist") && <p class="err">{errors.for("playlist")}</p>}
@@ -197,8 +208,15 @@ const when = (t?: string | null) => (t ? formatShort(t.replace(" ", "T") + "Z") 
         </div>
       </div>
       <label class="check"><input type="checkbox" name="as_series" checked /> Make it a series (its own page under Series, not a row on the Videos page)</label>
+      <label class="check"><input type="checkbox" name="as_theme" /> Without a playlist: gather talks by words in their titles (a theme, like Parenting)</label>
       <div class="actions"><button class="btn" name="action" value="add-shelf">Add</button></div>
     </form>
+  </section>
+
+  <section id="speakers">
+    <h2>Speakers</h2>
+    <p class="meta">Each talk's speaker comes from the name in its title, and links to a page with all their talks. Fix a name, add a spelling, hide or merge speakers on the Speakers page. Set the speaker of a single video below, under Find a video.</p>
+    <p class="actions"><a class="btn btn-ghost" href="/desk/videos/speakers/">Speakers ({spList.length})</a></p>
   </section>
 
   <section id="sorting">
@@ -238,7 +256,7 @@ const when = (t?: string | null) => (t ? formatShort(t.replace(" ", "T") + "Z") 
               {v.is_short ? <span class="tag">Short</span> : null}
               {v.hidden === 1 && <span class="tag draft">Hidden</span>}
               {v.hidden === 2 && <span class="tag warn">Gone from YouTube</span>}
-              <span class="meta"> {(v.actual_start ?? v.published_at ?? "").slice(0, 10)}{v.season ? ` · ${v.season}` : ""} · {PL(v.programme_set ?? v.programme)}{v.programme_set ? " (your choice)" : v.sort_how ? ` (${HOW[v.sort_how] ?? v.sort_how})` : ""}{(set ?? auto).length ? ` · ${(set ?? auto).map(TL).join(", ")}` : ""}</span>
+              <span class="meta"> {(v.actual_start ?? v.published_at ?? "").slice(0, 10)}{v.season ? ` · ${v.season}` : ""} · {PL(v.programme_set ?? v.programme)}{v.programme_set ? " (your choice)" : v.sort_how ? ` (${HOW[v.sort_how] ?? v.sort_how})` : ""}{(set ?? auto).length ? ` · ${(set ?? auto).map(TL).join(", ")}` : ""}{SN(v.speakers_set ?? v.speakers_auto) ? ` · ${SN(v.speakers_set ?? v.speakers_auto)}${v.speakers_set != null ? " (your choice)" : ""}` : ""}</span>
             </span>
             <form method="post" class="actions">
               <input type="hidden" name="id" value={v.id} /><input type="hidden" name="q" value={q} />
@@ -258,6 +276,12 @@ const when = (t?: string | null) => (t ? formatShort(t.replace(" ", "T") + "Z") 
               <select id={`t2-${v.id}`} name="topic2">
                 <option value="">No second topic</option>
                 {TOPICS.map((x) => <option value={x} selected={set?.[1] === x}>{TL(x)}</option>)}
+              </select>
+              <label class="sr-only" for={`s-${v.id}`}>Speaker</label>
+              <select id={`s-${v.id}`} name="speaker">
+                <option value="">By the title ({SN(v.speakers_auto) || "nobody found"})</option>
+                <option value="none" selected={v.speakers_set === ""}>No speaker</option>
+                {spList.filter((x) => !x.hidden || unpackIds(v.speakers_set).includes(x.id)).map((x) => <option value={x.id} selected={v.speakers_set === `,${x.id},`}>{x.name}</option>)}
               </select>
               {v.hidden !== 2 && <label class="check"><input type="checkbox" name="hidden" checked={v.hidden === 1} /> Hide</label>}
               <button class="btn btn-ghost" name="action" value="video">Save</button>

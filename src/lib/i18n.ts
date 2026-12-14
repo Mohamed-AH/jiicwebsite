@@ -293,7 +293,7 @@ const en = {
   seriesEyebrow: "Series",
   seriesLede: "Lessons that run over many parts, kept together and in order. Start from part one, or carry on where you stopped.",
   seriesAll: "All series",
-  seriesGroups: { ramadan: "Ramadan", daily: "Daily life", family: "Family", talks: "Talks and dialogue", other: "More series" } as Record<string, string>,
+  seriesGroups: { ramadan: "Ramadan", daily: "Daily life", family: "Family", faith: "Faith and worship", seerah: "The Prophet and his Companions", talks: "Talks and dialogue", other: "More series" } as Record<string, string>,
   seriesParts: (n: number) => (n === 1 ? "1 part" : `${n} parts`),
   seriesTime: (h: number, m: number) => (h ? `${h} hr${m ? ` ${m} min` : ""}` : `${m} min`),
   seriesStart: "Start from part 1",
@@ -307,6 +307,17 @@ const en = {
   seriesNewestFirst: "Newest first",
   seriesHomeEyebrow: "Series",
   seriesHomeTitle: "Learn step by step",
+
+  // Speakers
+  speakersTitle: "Speakers",
+  speakersDesc: "Talks and classes from JIIC Jeddah, by speaker.",
+  speakersLede: "Everyone who has taught or spoken at JIIC, each with all their talks on our channel.",
+  speakersAll: "All speakers",
+  speakersMore: "More speakers",
+  speakersEmpty: "Speakers will show here once the channel's videos are in.",
+  speakerTalks: (n: number) => (n === 1 ? "1 talk" : `${n} talks`),
+  vSpeaker: "Speaker",
+  anySpeaker: "Any speaker",
 
   // Results
   resultsTitle: "Exam results",
@@ -640,7 +651,7 @@ const ml: Dict = {
   seriesEyebrow: "പരമ്പരകൾ",
   seriesLede: "പല ഭാഗങ്ങളായുള്ള ക്ലാസുകൾ ഒന്നിച്ച്, ക്രമത്തിൽ. ഒന്നാം ഭാഗം മുതൽ തുടങ്ങാം, അല്ലെങ്കിൽ നിർത്തിയിടത്തുനിന്ന് തുടരാം.",
   seriesAll: "എല്ലാ പരമ്പരകളും",
-  seriesGroups: { ramadan: "റമദാൻ", daily: "ദൈനംദിന ജീവിതം", family: "കുടുംബം", talks: "പ്രഭാഷണങ്ങളും സംവാദങ്ങളും", other: "മറ്റ് പരമ്പരകൾ" },
+  seriesGroups: { ramadan: "റമദാൻ", daily: "ദൈനംദിന ജീവിതം", family: "കുടുംബം", faith: "വിശ്വാസവും ആരാധനയും", seerah: "പ്രവാചകനും സ്വഹാബികളും", talks: "പ്രഭാഷണങ്ങളും സംവാദങ്ങളും", other: "മറ്റ് പരമ്പരകൾ" },
   seriesParts: (n) => (n === 1 ? "1 ഭാഗം" : `${n} ഭാഗങ്ങൾ`),
   seriesTime: (h, m) => (h ? `${h} മണിക്കൂർ${m ? ` ${m} മിനിറ്റ്` : ""}` : `${m} മിനിറ്റ്`),
   seriesStart: "ഒന്നാം ഭാഗം മുതൽ കാണുക",
@@ -654,6 +665,16 @@ const ml: Dict = {
   seriesNewestFirst: "പുതിയത് ആദ്യം",
   seriesHomeEyebrow: "പരമ്പരകൾ",
   seriesHomeTitle: "പടിപടിയായി പഠിക്കാം",
+
+  speakersTitle: "പ്രഭാഷകർ",
+  speakersDesc: "JIIC ജിദ്ദയിലെ പ്രഭാഷണങ്ങളും ക്ലാസുകളും, പ്രഭാഷകർ തിരിച്ച്.",
+  speakersLede: "JIIC-യിൽ ക്ലാസെടുത്തവരും പ്രസംഗിച്ചവരും. ഓരോരുത്തരുടെയും പ്രഭാഷണങ്ങൾ ഒരിടത്ത്.",
+  speakersAll: "എല്ലാ പ്രഭാഷകരും",
+  speakersMore: "മറ്റ് പ്രഭാഷകർ",
+  speakersEmpty: "ചാനലിലെ വീഡിയോകൾ എത്തിയാൽ പ്രഭാഷകരെ ഇവിടെ കാണാം.",
+  speakerTalks: (n) => (n === 1 ? "1 പ്രഭാഷണം" : `${n} പ്രഭാഷണങ്ങൾ`),
+  vSpeaker: "പ്രഭാഷകർ",
+  anySpeaker: "എല്ലാ പ്രഭാഷകരും",
 
   resultsTitle: "പരീക്ഷാഫലം",
   resultsDesc: "JIIC ജിദ്ദയിലെ മദ്രസ, ഖുർആൻ പരീക്ഷകളുടെ ഫലം.",
