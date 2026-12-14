@@ -54,7 +54,7 @@ const words = t.heroWords;
   .hero-title .w { display: inline-block; margin-inline-end: 0.24em; animation: rise 700ms var(--ease-out) both; animation-delay: calc(120ms + var(--i) * 60ms); }
   .hero-title .w:nth-child(3) { color: var(--accent); }
   .hero-title:lang(ml), :global(html:lang(ml)) .hero-title { font-size: clamp(2rem, 1.45rem + 2.4vw, 2.875rem); line-height: 1.38; letter-spacing: 0; }
-  .hero-ar { margin-block-start: 0.35rem; color: var(--label); font-size: 1.15rem; line-height: 1.8; }
+  .hero-ar { inline-size: fit-content; margin-block-start: 0.35rem; color: var(--label); font-size: 1.15rem; line-height: 1.8; }
   .hero-lede {
     margin-block-start: var(--space-s); max-inline-size: 46ch;
     font-size: var(--step-0); line-height: 1.75; color: var(--fg-muted);

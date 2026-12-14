@@ -106,7 +106,7 @@ const admissionsFor = new Set(notices.filter((n) => n.type === "admission").map(
 </Base>
 
 <style>
-  .notices { display: grid; gap: var(--space-m); padding: 0; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
+  .notices { display: grid; gap: var(--space-m); padding: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
   .notices > li { container-type: inline-size; }
   .lead-wide > li:first-child { grid-column: 1 / -1; }
   .empty-note { color: var(--fg-muted); padding: var(--space-m); border: 1px dashed var(--rule-strong); border-radius: var(--radius-l); }

@@ -182,6 +182,15 @@ const mobile = site.mobiles[0];
     .has-children > a { padding-inline-end: 1.4rem; }
     .header-row { gap: var(--space-s); }
   }
+  /* Malayalam menu labels are longer, so keep the compact header a little wider there */
+  @media (min-width: 1280px) and (max-width: 1439px) {
+    :global(html:lang(ml)) .lockup-text { max-inline-size: 11rem; }
+    :global(html:lang(ml)) .lockup-en { display: none; }
+    :global(html:lang(ml)) .nav-item > a { padding-inline: 0.7rem; }
+    :global(html:lang(ml)) .nav-item > a::after { inset-inline: 0.7rem; }
+    :global(html:lang(ml)) .has-children > a { padding-inline-end: 1.5rem; }
+    :global(html:lang(ml)) .header-row { gap: var(--space-s); }
+  }
   @media (max-width: 560px) {
     .lockup-text { max-inline-size: 11rem; }
     .lockup-en { display: none; }
