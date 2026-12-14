@@ -1,0 +1,118 @@
+---
+import Desk from "../../../../layouts/Desk.astro";
+import { getDB } from "../../../../lib/db";
+import { can } from "../../../../lib/desk/auth";
+import { FormErrors, flag, int, text } from "../../../../lib/desk/form";
+import { audit, purge } from "../../../../lib/desk/log";
+import { spellingsOf, spellingsText, speakerRows, speakersChanged, speakerVideos, type SpeakerRow } from "../../../../lib/videos/speakers";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "videos")) return Astro.redirect("/desk/");
+const db = await getDB();
+const id = Number(Astro.params.id);
+const row = Number.isInteger(id) ? await db.prepare(`SELECT id, slug, name, name_ml, spellings, hidden, merged_into, edited FROM speakers WHERE id = ?1`).bind(id).first<SpeakerRow>() : null;
+if (!row || row.merged_into) return Astro.redirect("/desk/videos/speakers/");
+const errors = new FormErrors();
+let values = { ...row, spellingsBox: spellingsText(row) };
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const action = String(form.get("action") ?? "save");
+  if (action === "merge") {
+    const into = int(form, "into", 0);
+    const target = into && into !== id ? await db.prepare(`SELECT id, slug, name, name_ml, spellings, hidden, merged_into, edited FROM speakers WHERE id = ?1 AND merged_into IS NULL`).bind(into).first<SpeakerRow>() : null;
+    if (!target) errors.add("into", "Pick the speaker to keep.");
+    else {
+      // The kept speaker takes this one's names and spellings, and any video an editor set to this one.
+      const spell = [...new Set([...spellingsText(target).split("\n"), ...spellingsText(row).split("\n"), row.name, row.name_ml ?? ""].map((x) => x.trim()).filter(Boolean))].join("\n");
+      await db.batch([
+        db.prepare(`UPDATE speakers SET spellings = ?2, updated_at = datetime('now') WHERE id = ?1`).bind(target.id, spell),
+        db.prepare(`UPDATE speakers SET merged_into = ?2, hidden = 1, updated_at = datetime('now') WHERE id = ?1`).bind(id, target.id),
+        db.prepare(`UPDATE speakers SET merged_into = ?2 WHERE merged_into = ?1`).bind(id, target.id),
+        db.prepare(`UPDATE videos SET speakers_set = REPLACE(speakers_set, ?1, ?2) WHERE speakers_set LIKE ?3`).bind(`,${id},`, `,${target.id},`, `%,${id},%`),
+      ]);
+      await audit(db, editor, "merged", "speaker", id, `${row.name} into ${target.name}`);
+      await speakersChanged(db);
+      await purge(Astro, ["videos"]);
+      return Astro.redirect(`/desk/videos/speakers/${target.id}?saved=merged`, 303);
+    }
+  } else {
+    values = {
+      ...row,
+      name: text(form, "name", 120) ?? "",
+      name_ml: text(form, "name_ml", 120),
+      hidden: flag(form, "hidden"),
+      spellingsBox: (text(form, "spellings", 4000) ?? "").replace(/\r/g, ""),
+    };
+    if (!values.name) errors.add("name", "Type the speaker's name in English.");
+    if (errors.ok) {
+      // Unchanged spellings stay tied to the starting list, so later improvements to it still reach this speaker.
+      const spellings = values.spellingsBox.trim() === spellingsText({ slug: row.slug, spellings: null }).trim() ? null : values.spellingsBox.trim();
+      await db.prepare(`UPDATE speakers SET name = ?2, name_ml = ?3, spellings = ?4, hidden = ?5, edited = 1, updated_at = datetime('now') WHERE id = ?1`)
+        .bind(id, values.name, values.name_ml, spellings, values.hidden).run();
+      await audit(db, editor, "changed", "speaker", id, values.name);
+      await speakersChanged(db);
+      await purge(Astro, ["videos"]);
+      return Astro.redirect(`/desk/videos/speakers/${id}?saved=1`, 303);
+    }
+  }
+}
+
+const [talks, others] = await Promise.all([speakerVideos(id), speakerRows(db)]);
+const saved = Astro.url.searchParams.get("saved");
+const used = spellingsOf(row).length;
+---
+<Desk title={row.name} area="videos">
+  <p class="meta"><a href="/desk/videos/">Videos</a> / <a href="/desk/videos/speakers/">Speakers</a></p>
+  <h1>{row.name}</h1>
+  {saved === "1" && <p class="flash" role="status">Saved. The site has read every title again.</p>}
+  {saved === "merged" && <p class="flash" role="status">Merged into this speaker.</p>}
+  <p class="meta">Page on the site: <a href={`/videos/speakers/${row.slug}/`}>/videos/speakers/{row.slug}/</a></p>
+
+  <form method="post" class="form">
+    <div class="row2">
+      <div class="field">
+        <label for="name">Name in English</label>
+        <input id="name" name="name" maxlength="120" value={values.name} required />
+        {errors.for("name") && <p class="err">{errors.for("name")}</p>}
+      </div>
+      <div class="field">
+        <label for="name_ml">Name in Malayalam</label>
+        <input id="name_ml" name="name_ml" maxlength="120" lang="ml" value={values.name_ml ?? ""} />
+      </div>
+    </div>
+    <div class="field">
+      <label for="spellings">Spellings in titles (one a line)</label>
+      <textarea id="spellings" name="spellings" rows="8" lang="ml">{values.spellingsBox}</textarea>
+      <p class="hint">A title that holds any of these belongs to this speaker. Both names above count too ({used} spellings in use). Each needs at least seven letters. If a talk lands with the wrong person, make the spelling longer, or set that video's speaker on the Videos page.</p>
+    </div>
+    <label class="check"><input type="checkbox" name="hidden" checked={Boolean(values.hidden)} /> Hide this speaker (no page, no name under videos, not in the Speaker filter)</label>
+    <div class="actions"><button class="btn" name="action" value="save">Save</button></div>
+  </form>
+
+  <section>
+    <h2>Merge</h2>
+    <p class="meta">When two speakers here are really one person, merge this one into the one to keep. Its names and spellings move across, and its page leads to the kept one.</p>
+    <form method="post" class="actions">
+      <label class="sr-only" for="into">Speaker to keep</label>
+      <select id="into" name="into">
+        <option value="">Pick the speaker to keep</option>
+        {others.filter((o) => o.id !== id).map((o) => <option value={o.id}>{o.name}{o.name_ml ? ` (${o.name_ml})` : ""}</option>)}
+      </select>
+      <button class="btn btn-ghost" name="action" value="merge" onclick="return confirm('Merge this speaker into the one you picked?')">Merge</button>
+      {errors.for("into") && <p class="err">{errors.for("into")}</p>}
+    </form>
+  </section>
+
+  <section>
+    <h2>Talks found ({talks.length})</h2>
+    {talks.length ? (
+      <ul class="list">
+        {talks.slice(0, 300).map((v) => (
+          <li><span class="main"><a href={`https://www.youtube.com/watch?v=${v.id}`} rel="noopener" target="_blank">{v.title}</a></span><span class="meta">{(v.actual_start ?? v.published_at ?? "").slice(0, 10)} · <a href={`/desk/videos/?q=${v.id}#find`}>Change speaker</a></span></li>
+        ))}
+      </ul>
+    ) : <p class="empty">No title names this speaker yet.</p>}
+  </section>
+</Desk>

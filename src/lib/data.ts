@@ -206,10 +206,10 @@ const PROG = `COALESCE(v.programme_set, v.programme)`;
 const TOPICS_SQL = `COALESCE(v.topics_set, v.topics)`;
 const LISTED = `v.hidden = 0 AND (v.live_state IS NULL OR v.live_state IN ('none','completed'))`;
 
-export type VideoQuery = { programme?: Programme | null; topic?: Topic | null; year?: string | null };
+export type VideoQuery = { programme?: Programme | null; topic?: Topic | null; year?: string | null; speaker?: number | null };
 
 /** The WHERE clause and its values for a programme, topic and year. Short clips stay out unless asked for by programme. */
-function videoWhere(q: VideoQuery): { sql: string; args: (string | number)[] } {
+export function videoWhere(q: VideoQuery): { sql: string; args: (string | number)[] } {
   const parts = [LISTED];
   const args: (string | number)[] = [];
   if (q.programme) {
@@ -219,6 +219,10 @@ function videoWhere(q: VideoQuery): { sql: string; args: (string | number)[] } {
   if (q.topic) {
     args.push(`%,${q.topic},%`);
     parts.push(`${TOPICS_SQL} LIKE ?${args.length}`);
+  }
+  if (q.speaker) {
+    args.push(`%,${q.speaker},%`);
+    parts.push(`COALESCE(v.speakers_set, v.speakers_auto) LIKE ?${args.length}`);
   }
   if (q.year) {
     args.push(q.programme === "madrasa" ? q.year : Number(q.year));
@@ -250,8 +254,8 @@ export type VideoFacets = { programmes: Map<string, number>; topics: Map<Topic, 
  */
 export async function videoFacets(q: VideoQuery): Promise<VideoFacets> {
   const db = await getDB();
-  const inProg = videoWhere({ programme: q.programme });
-  const inProgTopic = videoWhere({ programme: q.programme, topic: q.topic });
+  const inProg = videoWhere({ programme: q.programme, speaker: q.speaker });
+  const inProgTopic = videoWhere({ programme: q.programme, topic: q.topic, speaker: q.speaker });
   const yearCol = q.programme === "madrasa" ? "v.season" : "v.year";
   const [progs, tops, years] = await db.batch([
     db.prepare(`SELECT ${PROG} AS k, count(*) AS n FROM videos v WHERE ${LISTED} AND ${PROG} IS NOT NULL GROUP BY k`),

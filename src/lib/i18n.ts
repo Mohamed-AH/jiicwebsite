@@ -308,6 +308,17 @@ const en = {
   seriesHomeEyebrow: "Series",
   seriesHomeTitle: "Learn step by step",
 
+  // Speakers
+  speakersTitle: "Speakers",
+  speakersDesc: "Talks and classes from JIIC Jeddah, by speaker.",
+  speakersLede: "Everyone who has taught or spoken at JIIC, each with all their talks on our channel.",
+  speakersAll: "All speakers",
+  speakersMore: "More speakers",
+  speakersEmpty: "Speakers will show here once the channel's videos are in.",
+  speakerTalks: (n: number) => (n === 1 ? "1 talk" : `${n} talks`),
+  vSpeaker: "Speaker",
+  anySpeaker: "Any speaker",
+
   // Results
   resultsTitle: "Exam results",
   resultsDesc: "Madrasa and Quran exam results from JIIC Jeddah.",
@@ -654,6 +665,16 @@ const ml: Dict = {
   seriesNewestFirst: "പുതിയത് ആദ്യം",
   seriesHomeEyebrow: "പരമ്പരകൾ",
   seriesHomeTitle: "പടിപടിയായി പഠിക്കാം",
+
+  speakersTitle: "പ്രഭാഷകർ",
+  speakersDesc: "JIIC ജിദ്ദയിലെ പ്രഭാഷണങ്ങളും ക്ലാസുകളും, പ്രഭാഷകർ തിരിച്ച്.",
+  speakersLede: "JIIC-യിൽ ക്ലാസെടുത്തവരും പ്രസംഗിച്ചവരും. ഓരോരുത്തരുടെയും പ്രഭാഷണങ്ങൾ ഒരിടത്ത്.",
+  speakersAll: "എല്ലാ പ്രഭാഷകരും",
+  speakersMore: "മറ്റ് പ്രഭാഷകർ",
+  speakersEmpty: "ചാനലിലെ വീഡിയോകൾ എത്തിയാൽ പ്രഭാഷകരെ ഇവിടെ കാണാം.",
+  speakerTalks: (n) => (n === 1 ? "1 പ്രഭാഷണം" : `${n} പ്രഭാഷണങ്ങൾ`),
+  vSpeaker: "പ്രഭാഷകർ",
+  anySpeaker: "എല്ലാ പ്രഭാഷകരും",
 
   resultsTitle: "പരീക്ഷാഫലം",
   resultsDesc: "JIIC ജിദ്ദയിലെ മദ്രസ, ഖുർആൻ പരീക്ഷകളുടെ ഫലം.",

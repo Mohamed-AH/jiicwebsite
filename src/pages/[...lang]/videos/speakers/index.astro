@@ -1,0 +1,92 @@
+---
+import Base from "../../../../layouts/Base.astro";
+import PageHead from "../../../../components/PageHead.astro";
+import Icon from "../../../../components/Icon.astro";
+import { isDemo } from "../../../../lib/db";
+import { site } from "../../../../lib/site";
+import { ui, lp, pick, langFromParam } from "../../../../lib/i18n";
+import { listSpeakers } from "../../../../lib/videos/speakers";
+
+export const prerender = false;
+
+const lang = langFromParam(Astro.params.lang);
+if (!lang) return new Response(null, { status: 404 });
+const t = ui(lang);
+const all = await listSpeakers().catch(() => []);
+// Speakers with a few talks get a card with their newest talk's picture; the rest a plain list.
+const MANY = 3;
+const cards = all.filter((s) => s.n >= MANY);
+const more = all.filter((s) => s.n < MANY).sort((a, b) => pick(lang, a.name, a.name_ml).localeCompare(pick(lang, b.name, b.name_ml), lang === "ml" ? "ml" : "en"));
+const years = (a: string | null, b: string | null) => (!a ? "" : a === b || !b ? a : `${a}–${b}`);
+---
+<Base title={t.speakersTitle} description={t.speakersDesc} demo={isDemo()} lang={lang}>
+  <PageHead
+    eyebrow={t.ytEyebrow}
+    title={t.speakersTitle}
+    titleMl="പ്രഭാഷകർ"
+    lede={t.speakersLede}
+    crumbs={[{ label: t.videosTitle, href: "/videos/" }, { label: t.speakersTitle, href: "/videos/speakers/" }]}
+    lang={lang}
+  />
+
+  {all.length ? (
+    <section class="section wrap" aria-label={t.speakersTitle}>
+      <ul class="sp-grid" role="list">
+        {cards.map((s) => (
+          <li>
+            <article class="sp-card">
+              <div class="sp-cover">{s.latest && <img src={`https://i.ytimg.com/vi/${s.latest}/hqdefault.jpg`} alt="" loading="lazy" decoding="async" width="480" height="360" />}</div>
+              <div class="sp-body">
+                <h2 class="sp-name"><a href={lp(lang, `/videos/speakers/${s.slug}/`)}>{pick(lang, s.name, s.name_ml)}</a></h2>
+                <p class="sp-alt" lang={lang === "ml" ? "en" : "ml"}>{lang === "ml" ? s.name : s.name_ml}</p>
+                <p class="meta sp-meta">{t.speakerTalks(s.n)}{s.first && <> · {years(s.first, s.last)}</>}</p>
+              </div>
+            </article>
+          </li>
+        ))}
+      </ul>
+      {more.length > 0 && (
+        <>
+          <h2 class="sub-h more-h">{t.speakersMore}</h2>
+          <ul class="sp-more" role="list">
+            {more.map((s) => (
+              <li><a href={lp(lang, `/videos/speakers/${s.slug}/`)}>{pick(lang, s.name, s.name_ml)}</a> <span class="meta">{t.speakerTalks(s.n)}{s.first && <> · {years(s.first, s.last)}</>}</span></li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  ) : (
+    <section class="section wrap">
+      <div class="yt-cta">
+        <p>{t.speakersEmpty}</p>
+        <a class="btn" href={site.social.youtube}><Icon name="youtube" /> {t.watchOnYoutube}</a>
+      </div>
+    </section>
+  )}
+</Base>
+<style>
+  .sub-h { font-size: var(--step-2); margin-block-end: var(--space-s); }
+  .more-h { margin-block-start: var(--space-l); }
+  .sp-grid { padding: 0; display: grid; gap: var(--space-m); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+  .sp-grid > li { display: grid; }
+  .sp-card {
+    position: relative; display: grid; grid-template-rows: auto 1fr; border-radius: var(--radius-l); overflow: hidden;
+    background: var(--bg-raised); border: 1px solid var(--rule); box-shadow: var(--shadow-1);
+    transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+  }
+  .sp-card:hover, .sp-card:focus-within { transform: translateY(-2px); box-shadow: var(--shadow-2); }
+  .sp-cover { aspect-ratio: 16 / 9; background: var(--green-950); overflow: hidden; }
+  .sp-cover img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .sp-body { display: grid; align-content: start; gap: 0.2rem; padding: var(--space-s) var(--space-s) var(--space-m); }
+  .sp-name { font-size: var(--step-1); line-height: 1.35; }
+  .sp-name a { color: inherit; text-decoration: none; }
+  .sp-name a::after { content: ""; position: absolute; inset: 0; z-index: 2; }
+  .sp-name a:focus-visible { outline: none; }
+  .sp-card:has(.sp-name a:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+  .sp-alt, .sp-meta { font-size: var(--step--1); }
+  .sp-more { padding: 0; display: grid; gap: 0.35rem var(--space-m); grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+  .sp-more a { font-weight: 600; }
+  .sp-more .meta { font-size: var(--step--1); }
+  .yt-cta { display: grid; gap: var(--space-s); justify-items: start; max-inline-size: 40rem; }
+</style>
