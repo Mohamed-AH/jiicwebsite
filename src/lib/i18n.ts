@@ -409,7 +409,7 @@ const ml: Dict = {
   dockClasses: "ക്ലാസുകൾ",
   dockLearn: "പഠനം",
   dockMore: "കൂടുതൽ",
-  fAbout: "JIIC-യെക്കുറിച്ച്",
+  fAbout: "ഇസ്‌ലാഹി സെന്ററിനെക്കുറിച്ച്",
   fQuick: "പ്രധാന ലിങ്കുകൾ",
   fEducation: "വിദ്യാഭ്യാസം",
   fContact: "ബന്ധപ്പെടാം",
@@ -497,7 +497,7 @@ const ml: Dict = {
   audiences: { Men: "പുരുഷന്മാർക്ക്", Women: "സ്ത്രീകൾക്ക് മാത്രം", WomenWelcome: "സ്ത്രീകൾക്ക് പ്രത്യേക സൗകര്യം", Families: "കുടുംബങ്ങൾക്ക്", Children: "കുട്ടികൾക്ക്", Everyone: "എല്ലാവർക്കും" },
   play: (t) => `പ്ലേ ചെയ്യുക: ${t}`,
 
-  aboutEyebrow: "ഞങ്ങളെക്കുറിച്ച്",
+  aboutEyebrow: "ഇസ്‌ലാഹി സെന്ററിനെക്കുറിച്ച്",
   onThisPage: "ഈ പേജിൽ",
   wings: "ഞങ്ങളുടെ ഘടകങ്ങളും പങ്കാളികളും",
   visitUs: "ഞങ്ങളെ സന്ദർശിക്കുക",

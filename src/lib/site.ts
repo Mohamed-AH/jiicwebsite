@@ -65,10 +65,10 @@ export const mainNav: NavItem[] = [
   },
   {
     label: "About",
-    ml: "ഞങ്ങളെക്കുറിച്ച്",
+    ml: "ഇസ്‌ലാഹി സെന്റർ",
     href: "/about/",
     children: [
-      { label: "About JIIC", ml: "JIIC-യെക്കുറിച്ച്", href: "/about/" },
+      { label: "About JIIC", ml: "ഇസ്‌ലാഹി സെന്ററിനെക്കുറിച്ച്", href: "/about/" },
       { label: "Contact", ml: "ബന്ധപ്പെടുക", href: "/contact/" },
     ],
   },
