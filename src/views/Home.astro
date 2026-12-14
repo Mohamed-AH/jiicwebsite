@@ -14,86 +14,103 @@ import { isDemo } from "../lib/db";
 import { site } from "../lib/site";
 import { formatLong, formatShort } from "../lib/dates";
 import { ui, lp, type Lang } from "../lib/i18n";
+import { contentOf, pickText, type SectionId } from "../lib/content";
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = ui(lang);
 
+const home = contentOf(Astro.locals).home;
+const shown = home.sections.filter((s) => s.show);
+const count = (id: SectionId) => home.sections.find((s) => s.id === id)?.count ?? 3;
+const sec = (id: SectionId) => {
+  const s = home.sections.find((x) => x.id === id)!;
+  return { eyebrow: pickText(lang, s.eyebrow, s.eyebrow_ml), title: pickText(lang, s.title, s.title_ml) };
+};
+const num = (id: SectionId) => shown.findIndex((s) => s.id === id) + 1;
+const on = (id: SectionId) => shown.some((s) => s.id === id);
+
 const [notices, week, news, videos, live] = await Promise.all([
-  activeNotices(3), weekPlan(), latestNews(3, undefined, 12), latestVideos(4), liveOrNext(),
+  activeNotices(Math.max(3, count("notices"))), on("classes") ? weekPlan() : Promise.resolve([]),
+  on("news") ? latestNews(count("news"), undefined, 12) : Promise.resolve([]),
+  on("videos") ? latestVideos(count("videos")) : Promise.resolve([]), on("videos") ? liveOrNext() : Promise.resolve(null),
 ]);
+const homeNotices = notices.slice(0, count("notices"));
 const todayIdx = week.findIndex((d) => d.isToday);
 const next = week.slice(Math.max(0, todayIdx), Math.max(0, todayIdx) + 2);
-const upcoming = next.length === 2 ? next : week.slice(0, 2);
+const upcoming = (next.length === 2 ? next : week.slice(0, 2)).slice(0, count("classes"));
 const admissionsFor = new Set(notices.filter((n) => n.type === "admission").map((n) => n.programme));
 ---
 <Base title={t.homeTitle} demo={isDemo()} lang={lang}>
   <Hero lang={lang} />
   <Highlights lang={lang} open={admissionsFor} />
 
-  <section class="section wrap" aria-labelledby="now-title">
-    <SectionHead n={1} eyebrow={t.nowEyebrow} title={t.nowTitle} id="now-title" href={lp(lang, "/activities/")} linkLabel={t.nowLink} />
-    {notices.length ? (
-      <ul class:list={["notices", { "lead-wide": notices.length % 2 === 1 }]} role="list">
-        {notices.map((n, i) => <li><NoticeCard notice={n} index={i} lang={lang} /></li>)}
-      </ul>
-    ) : (
-      <p class="empty-note">{t.nowEmpty}</p>
-    )}
-  </section>
-
-  <section class="section week-band" aria-labelledby="week-title">
-    <div class="wrap">
-      <SectionHead n={2} eyebrow={t.weekEyebrow} title={t.weekTitle} id="week-title" href={lp(lang, "/classes/")} linkLabel={t.weekLink} />
-      <div class="two-days">
-        {upcoming.map((d, i) => <DayClasses day={d} lang={lang} label={d.isToday ? t.today : i === 1 && next.length === 2 ? t.tomorrow : undefined} />)}
-      </div>
-    </div>
-  </section>
-
-  <section class="section wrap" aria-labelledby="videos-title">
-    <SectionHead n={3} eyebrow={t.ytEyebrow} title={t.ytTitle} id="videos-title" href={lp(lang, "/videos/")} linkLabel={t.ytLink} />
-    {live && (
-      <article class="live-card on-green" aria-labelledby="live-title">
-        <div class="live-media"><VideoFacade id={live.id} title={live.title} thumb={live.thumb_url} live={live.live_state} eager lang={lang} /></div>
-        <div class="live-text">
-          <p class="eyebrow">{live.live_state === "live" ? t.liveNow : t.nextLive}</p>
-          <h3 id="live-title">{live.title}</h3>
-          {live.scheduled_start && live.live_state !== "live" && <p class="meta">{formatLong(live.scheduled_start, lang)}</p>}
+  {shown.map((s) => (
+    s.id === "notices" ? (
+      <section class="section wrap" aria-labelledby="now-title">
+        <SectionHead n={num("notices")} eyebrow={sec("notices").eyebrow} title={sec("notices").title} id="now-title" href={lp(lang, "/activities/")} linkLabel={t.nowLink} />
+        {homeNotices.length ? (
+          <ul class:list={["notices", { "lead-wide": homeNotices.length % 2 === 1 }]} role="list">
+            {homeNotices.map((n, i) => <li><NoticeCard notice={n} index={i} lang={lang} /></li>)}
+          </ul>
+        ) : (
+          <p class="empty-note">{t.nowEmpty}</p>
+        )}
+      </section>
+    ) :
+    s.id === "classes" ? (
+      <section class="section week-band" aria-labelledby="week-title">
+        <div class="wrap">
+          <SectionHead n={num("classes")} eyebrow={sec("classes").eyebrow} title={sec("classes").title} id="week-title" href={lp(lang, "/classes/")} linkLabel={t.weekLink} />
+          <div class="two-days">
+            {upcoming.map((d, i) => <DayClasses day={d} lang={lang} label={d.isToday ? t.today : i === 1 && next.length === 2 ? t.tomorrow : undefined} />)}
+          </div>
         </div>
-      </article>
-    )}
-    {videos.length ? (
-      <ul class="video-grid" role="list">
-        {videos.map((v) => (
-          <li class="v-card">
-            <VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} duration={v.duration_s} lang={lang} />
-            <div class="v-body">
-              {v.published_at && <p class="v-meta"><time datetime={v.published_at}>{formatShort(v.published_at, lang)}</time></p>}
-              <p class="v-title">{v.title}</p>
+      </section>
+    ) :
+    s.id === "videos" ? (
+      <section class="section wrap" aria-labelledby="videos-title">
+        <SectionHead n={num("videos")} eyebrow={sec("videos").eyebrow} title={sec("videos").title} id="videos-title" href={lp(lang, "/videos/")} linkLabel={t.ytLink} />
+        {live && (
+          <article class="live-card on-green" aria-labelledby="live-title">
+            <div class="live-media"><VideoFacade id={live.id} title={live.title} thumb={live.thumb_url} live={live.live_state} eager lang={lang} /></div>
+            <div class="live-text">
+              <p class="eyebrow">{live.live_state === "live" ? t.liveNow : t.nextLive}</p>
+              <h3 id="live-title">{live.title}</h3>
+              {live.scheduled_start && live.live_state !== "live" && <p class="meta">{formatLong(live.scheduled_start, lang)}</p>}
             </div>
-          </li>
-        ))}
-      </ul>
-    ) : (
-      <div class="yt-cta">
-        <p>{t.ytCta}</p>
-        <a class="btn" href={site.social.youtube}><Icon name="youtube" /> {t.openChannel}</a>
-      </div>
-    )}
-  </section>
-
-  {/* Only stories from the last 12 months count as current; older ones stay in the year-by-year archive */}
-  {news.length > 0 && (
-    <section class="section band-ivory" aria-labelledby="news-title">
-      <div class="wrap">
-        <SectionHead n={4} eyebrow={t.newsEyebrow} title={t.newsTitle} id="news-title" href={lp(lang, "/news/")} linkLabel={t.newsLink} />
-        <div class="news-grid">
-          {news.map((n, i) => <NewsCard item={n} index={i} lang={lang} />)}
-        </div>
-      </div>
-    </section>
-  )}
+          </article>
+        )}
+        {videos.length ? (
+          <ul class="video-grid" role="list">
+            {videos.map((v) => (
+              <li class="v-card">
+                <VideoFacade id={v.id} title={v.title} thumb={v.thumb_url} duration={v.duration_s} lang={lang} />
+                <div class="v-body">
+                  {v.published_at && <p class="v-meta"><time datetime={v.published_at}>{formatShort(v.published_at, lang)}</time></p>}
+                  <p class="v-title">{v.title}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div class="yt-cta">
+            <p>{t.ytCta}</p>
+            <a class="btn" href={site.social.youtube}><Icon name="youtube" /> {t.openChannel}</a>
+          </div>
+        )}
+      </section>
+    ) : news.length > 0 ? (
+        <section class="section band-ivory" aria-labelledby="news-title">
+          <div class="wrap">
+            <SectionHead n={num("news")} eyebrow={sec("news").eyebrow} title={sec("news").title} id="news-title" href={lp(lang, "/news/")} linkLabel={t.newsLink} />
+            <div class="news-grid">
+              {news.map((n, i) => <NewsCard item={n} index={i} lang={lang} />)}
+            </div>
+          </div>
+        </section>
+    ) : null
+  ))}
 
 </Base>
 

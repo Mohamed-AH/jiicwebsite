@@ -2,31 +2,32 @@
 /** Four quick doorways under the hero: Quran, madrasa, preschool and the weekly classes. */
 import Icon from "./Icon.astro";
 import { ui, lp, type Lang } from "../lib/i18n";
+import { contentOf, pickText } from "../lib/content";
 interface Props { lang?: Lang; open?: Set<string | null> }
 const { lang = "ml", open = new Set<string | null>() } = Astro.props;
 const t = ui(lang);
-const items = [
-  { href: "/learn/tahfeez/", icon: "book", title: t.hlQuran, sub: t.hlQuranSub, slug: "tahfeez" },
-  { href: "/learn/madrasa/", icon: "award", title: t.hlMadrasa, sub: t.hlMadrasaSub, slug: "madrasa" },
-  { href: "/learn/al-fitrah/", icon: "home", title: t.hlFitrah, sub: t.hlFitrahSub, slug: "al-fitrah" },
-  { href: "/classes/", icon: "calendar", title: t.hlWeekly, sub: t.hlWeeklySub, slug: "" },
-];
+const home = contentOf(Astro.locals).home;
+const items = home.cards.map((c) => ({
+  href: c.href || "/", icon: c.icon || "book", slug: c.programme,
+  title: pickText(lang, c.title, c.title_ml), sub: pickText(lang, c.sub, c.sub_ml),
+}));
+const label = pickText(lang, home.cardsLabel, home.cardsLabel_ml) || t.hlLabel;
 ---
-<section class="highlights" aria-label={t.hlLabel}>
+{home.showCards && items.length > 0 && <section class="highlights" aria-label={label}>
   <ul class="wrap hl-grid" role="list">
     {items.map((it, i) => (
       <li class="hl" style={`--d:${i}`}>
         <span class="hl-icon" aria-hidden="true"><Icon name={it.icon} size={24} /></span>
         <div class="hl-text">
           <a class="hl-title" href={lp(lang, it.href)}>{it.title}</a>
-          <p class="hl-sub">{it.sub}</p>
+          {it.sub && <p class="hl-sub">{it.sub}</p>}
           {it.slug && open.has(it.slug) && <span class="hl-open">{t.admissionsOpen}</span>}
         </div>
         <span class="hl-arr" aria-hidden="true">→</span>
       </li>
     ))}
   </ul>
-</section>
+</section>}
 <style>
   .highlights { position: relative; z-index: 2; background: linear-gradient(var(--bg-sunk) 50%, var(--bg) 50%); padding-block-end: var(--space-s); }
   .hl-grid { display: grid; gap: var(--space-s); padding-block: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }

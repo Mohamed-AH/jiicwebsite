@@ -1,4 +1,4 @@
-/** Site-wide facts. Long-lived values; editors change these through Sveltia CMS (src/content/settings). */
+/** Site-wide facts. The contact details here are the defaults; editors change them on the Desk (Contact), and the saved ones are copied over these on each server. */
 export const site = {
   name: "Jeddah Indian Islahi Center",
   shortName: "JIIC",

@@ -1,4 +1,5 @@
 ---
+import { addressFor, contentOf } from "../lib/content";
 import Emblem from "./Emblem.astro";
 import Icon from "./Icon.astro";
 import { mainNav, site } from "../lib/site";
@@ -50,7 +51,7 @@ const education = group("/learn/");
     <div class="footer-col">
       <h2 class="f-head">{t.fContact}</h2>
       <address>
-        {t.address.map((l) => <span>{l}</span>)}
+        {addressFor(contentOf(Astro.locals).contact, lang).map((l) => <span>{l}</span>)}
       </address>
       <a class="f-action" href={site.address.mapUrl}><Icon name="pin" /> {t.fGetDirections}</a>
       <ul role="list" class="f-list">

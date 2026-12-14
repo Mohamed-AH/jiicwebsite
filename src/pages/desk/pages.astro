@@ -1,0 +1,185 @@
+---
+import { getCollection, getEntry } from "astro:content";
+import Desk from "../../layouts/Desk.astro";
+import Pair from "../../components/desk/Pair.astro";
+import { getDB } from "../../lib/db";
+import { can } from "../../lib/desk/auth";
+import { FormErrors, slugify } from "../../lib/desk/form";
+import { audit, purge } from "../../lib/desk/log";
+import {
+  contentOf, mergeAbout, mergeProgrammes, resetContent, saveContent, ICONS,
+  type AboutPage, type Fact, type PageSection, type Programme, type ProgSection,
+} from "../../lib/content";
+import { joinParas, lines, paras, rowIndexes, str } from "../../lib/desk/content-form";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "site")) return Astro.redirect("/desk/");
+const db = await getDB();
+const errors = new FormErrors();
+const content = contentOf(Astro.locals);
+const entries = await getCollection("programmes");
+const progs = mergeProgrammes(entries, content, { includeHidden: true });
+const aboutEntry = await getEntry("pages", "about");
+const which = Astro.url.searchParams.get("p") ?? "";
+const prog = progs.find((p) => p.id === which);
+const isAbout = which === "about" && !!aboutEntry;
+
+/** Facts as "Label | Value | Malayalam label | Malayalam value", one per line. */
+const factsText = (fs: Fact[]) => fs.map((f) => [f.label, f.value, f.label_ml ?? "", f.value_ml ?? ""].join(" | ").replace(/( \| )+$/, "")).join("\n");
+const factsFrom = (v: string[]): Fact[] =>
+  v.map((l) => l.split("|").map((x) => x.trim())).filter((p) => p[0] && p[1])
+    .map(([label, value, label_ml, value_ml]) => ({ label, value, ...(label_ml ? { label_ml } : {}), ...(value_ml ? { value_ml } : {}) }));
+
+let about: AboutPage | null = isAbout ? mergeAbout(aboutEntry!.data, content) : null;
+let p: Programme | null = prog ? prog.data : null;
+
+if (Astro.request.method === "POST" && (isAbout || prog)) {
+  const form = await Astro.request.formData();
+  const action = String(form.get("action") ?? "");
+  const key = isAbout ? "about" : `programme.${prog!.id}`;
+  const back = `/desk/pages/?p=${encodeURIComponent(which)}`;
+  if (action === "reset") {
+    await resetContent(db, key);
+    await audit(db, editor, "reset", "content", key);
+    await purge(Astro, ["about", "learn"]);
+    return Astro.redirect(`${back}&saved=1`, 303);
+  }
+  const pair = (n: string, max = 300) => [str(form, n, max), str(form, `${n}_ml`, max)] as const;
+  const [title, title_ml] = pair("title", 160);
+  if (!title) errors.add("title", "The page needs an English title.");
+  if (!title_ml) errors.add("title_ml", "The page needs a Malayalam title.");
+
+  if (isAbout) {
+    const [lede, lede_ml] = pair("lede", 800);
+    const used = new Set<string>();
+    const sections: PageSection[] = rowIndexes(form, "s").map((i) => {
+      const [heading, heading_ml] = pair(`s${i}_heading`, 160);
+      let id = str(form, `s${i}_id`, 60) || slugify(heading) || `part-${i + 1}`;
+      while (used.has(id)) id += "-2";
+      used.add(id);
+      return { id, heading, heading_ml, paragraphs: paras(form, `s${i}_body`), paragraphs_ml: paras(form, `s${i}_body_ml`) };
+    }).filter((s) => s.heading || s.heading_ml || s.paragraphs.length || s.paragraphs_ml.length);
+    sections.forEach((s, n) => { if (!s.heading) errors.add(`s${n}_heading`, `Part ${n + 1} needs an English heading; it is used in the page's list of contents.`); });
+    about = { title, title_ml, lede, lede_ml, sections };
+  } else {
+    const [summary, summary_ml] = pair("summary", 600);
+    const icon = str(form, "icon", 20);
+    const sections: ProgSection[] = rowIndexes(form, "s").map((i) => {
+      const [heading, heading_ml] = pair(`s${i}_heading`, 160);
+      const [intro, intro_ml] = pair(`s${i}_intro`, 2000);
+      return {
+        heading, heading_ml, intro, intro_ml,
+        points: lines(form, `s${i}_points`), points_ml: lines(form, `s${i}_points_ml`),
+        facts: factsFrom(lines(form, `s${i}_facts`)),
+      };
+    }).filter((s) => s.heading || s.heading_ml || s.intro || s.intro_ml || s.points.length || s.points_ml.length || s.facts.length);
+    sections.forEach((s, n) => { if (!s.heading) errors.add(`s${n}_heading`, `Part ${n + 1} needs an English heading.`); });
+    p = {
+      ...prog!.data,
+      title, title_ml, summary, summary_ml,
+      order: Number(form.get("order")) || prog!.data.order,
+      icon: (ICONS as readonly string[]).includes(icon) ? icon : prog!.data.icon,
+      hidden: form.has("hidden"),
+      sections,
+    };
+    if (!summary) errors.add("summary", "Please give a short English summary; it shows on the programme's card.");
+  }
+  if (errors.ok) {
+    const value = isAbout ? about : (({ title, title_ml, summary, summary_ml, order, icon, hidden, sections }) => ({ title, title_ml, summary, summary_ml, order, icon, hidden, sections }))(p!);
+    await saveContent(db, key, value, editor.email);
+    await audit(db, editor, "changed", "content", key, title);
+    await purge(Astro, ["about", "learn"]);
+    return Astro.redirect(`${back}&saved=1`, 303);
+  }
+}
+
+const changed = isAbout ? !!content.about : prog ? !!content.programmes[prog.id] : false;
+const publicHref = isAbout ? "/about/" : prog ? `/learn/${prog.id}/` : "/";
+const blankAbout: PageSection = { id: "", heading: "", heading_ml: "", paragraphs: [], paragraphs_ml: [] };
+const blankProg: ProgSection = { heading: "", heading_ml: "", intro: "", intro_ml: "", points: [], points_ml: [], facts: [] };
+---
+<Desk title={about?.title ?? p?.title ?? "Pages"} area="site" current="/desk/pages/">
+  {!about && !p ? (
+    <>
+      <h1>Pages</h1>
+      <p class="meta">The longer pages of the site. Pick one to change its words. Changes show on the site within a minute.</p>
+      <ul class="list">
+        {aboutEntry && <li><span class="main"><a href="/desk/pages/?p=about">About JIIC</a></span>{content.about && <span class="tag">Changed</span>}</li>}
+        {progs.map((x) => (
+          <li><span class="main"><a href={`/desk/pages/?p=${x.id}`}>{x.data.title}</a> <span lang="ml">{x.data.title_ml}</span></span>
+            {x.data.hidden && <span class="tag draft">Hidden</span>}{content.programmes[x.id] && <span class="tag">Changed</span>}</li>
+        ))}
+      </ul>
+      <p class="meta">The menu at the top of the site stays as it is; ask for a change there if a page is added or taken off.</p>
+    </>
+  ) : (
+    <>
+      <div class="head-row"><h1>{about?.title ?? p?.title}</h1><a href="/desk/pages/">All pages</a></div>
+      {!errors.ok && <div class="errors" role="alert"><p>Please fix these:</p><ul>{errors.list.map((e) => <li><a href={`#${e.field}`}>{e.message}</a></li>)}</ul></div>}
+      <form method="post" class="form">
+        <fieldset>
+          <legend>Page</legend>
+          <Pair name="title" label="Title" en={(about ?? p)!.title} ml={(about ?? p)!.title_ml ?? ""} errors={errors} />
+          {about && <Pair name="lede" label="Text under the title" en={about.lede ?? ""} ml={about.lede_ml ?? ""} rows={3} max={800} />}
+          {p && (
+            <>
+              <Pair name="summary" label="Summary" en={p.summary} ml={p.summary_ml ?? ""} rows={2} max={600} hint="Shows under the title and on the programme's card." errors={errors} />
+              <div class="row3">
+                <div class="field"><label for="order">Place in the list</label><input id="order" name="order" type="number" min="1" max="99" value={p.order} /></div>
+                <div class="field"><label for="icon">Icon</label><select id="icon" name="icon">{ICONS.map((ic) => <option value={ic} selected={ic === p!.icon}>{ic}</option>)}</select></div>
+                <label class="check"><input type="checkbox" name="hidden" checked={!!p.hidden} /> Hide from the lists</label>
+              </div>
+              <p class="hint">A hidden programme leaves the Learning page and the admission form, but its own page still opens for anyone with the link.</p>
+            </>
+          )}
+        </fieldset>
+
+        {about && [...about.sections, blankAbout].map((s, i) => (
+          <fieldset>
+            <legend>{s.heading || s.heading_ml ? `Part ${i + 1}` : "New part"}</legend>
+            <input type="hidden" name={`s${i}__row`} value="1" />
+            <input type="hidden" name={`s${i}_id`} value={s.id} />
+            <Pair name={`s${i}_heading`} label="Heading" en={s.heading} ml={s.heading_ml ?? ""} errors={errors} />
+            <Pair name={`s${i}_body`} label="Text" en={joinParas(s.paragraphs)} ml={joinParas(s.paragraphs_ml)} rows={8} max={20000} hint="Leave an empty line between paragraphs." />
+            <div class="part-foot">
+              <div class="field"><label for={`s${i}_order`}>Order</label><input id={`s${i}_order`} name={`s${i}_order`} type="number" min="1" max="60" value={i + 1} /></div>
+              {(s.heading || s.heading_ml) && <label class="check"><input type="checkbox" name={`s${i}_remove`} /> Remove this part</label>}
+            </div>
+          </fieldset>
+        ))}
+
+        {p && [...p.sections, blankProg].map((s, i) => (
+          <fieldset>
+            <legend>{s.heading || s.heading_ml ? `Part ${i + 1}` : "New part"}</legend>
+            <input type="hidden" name={`s${i}__row`} value="1" />
+            <Pair name={`s${i}_heading`} label="Heading" en={s.heading} ml={s.heading_ml ?? ""} errors={errors} />
+            <Pair name={`s${i}_intro`} label="Opening text" en={s.intro ?? ""} ml={s.intro_ml ?? ""} rows={3} max={2000} />
+            <Pair name={`s${i}_points`} label="Points" en={s.points.join("\n")} ml={s.points_ml.join("\n")} rows={5} max={8000} hint="One point per line." />
+            <div class="field">
+              <label for={`s${i}_facts`}>Facts (optional)</label>
+              <textarea id={`s${i}_facts`} name={`s${i}_facts`} rows="3">{factsText(s.facts)}</textarea>
+              <p class="hint">One per line: Label | Value | Malayalam label | Malayalam value. For example: Age | 3 to 5 years | പ്രായം | 3 മുതൽ 5 വയസ്സ് വരെ</p>
+            </div>
+            <div class="part-foot">
+              <div class="field"><label for={`s${i}_order`}>Order</label><input id={`s${i}_order`} name={`s${i}_order`} type="number" min="1" max="60" value={i + 1} /></div>
+              {(s.heading || s.heading_ml) && <label class="check"><input type="checkbox" name={`s${i}_remove`} /> Remove this part</label>}
+            </div>
+          </fieldset>
+        ))}
+
+        <div class="actions">
+          <button class="btn" name="action" value="save">Save</button>
+          {changed && <button class="btn btn-danger" name="action" value="reset" formnovalidate onclick="return confirm('Go back to the words this page started with? Your changes to it will be lost.')">Go back to the original</button>}
+          <a href={publicHref} target="_blank" rel="noopener">Open the page</a>
+        </div>
+      </form>
+    </>
+  )}
+</Desk>
+<style>
+  .row3 { display: grid; gap: var(--space-xs) var(--space-s); align-items: end; }
+  @media (min-width: 640px) { .row3 { grid-template-columns: 1fr 1fr 1.5fr; } }
+  .part-foot { display: flex; flex-wrap: wrap; gap: var(--space-s); align-items: end; }
+  .part-foot .field { max-inline-size: 6rem; }
+</style>

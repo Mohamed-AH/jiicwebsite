@@ -13,12 +13,12 @@ the bucket or Cloudflare's secret settings.
 | Path | What it holds |
 | --- | --- |
 | `src/pages/` | Pages: home, classes, learn, about, contact, admissions, results, news, activities, videos. Malayalam is the main language at the plain addresses; English is under `/en/`. The site remembers each reader's language and day or night choice in their browser. |
-| `src/content/` | Programme pages and the About page, in Malayalam and English. Editors change these in Sveltia CMS at `/admin`. |
+| `src/content/` | Programme pages and the About page as first written, in Malayalam and English. Editors change them on the Desk (Pages); the Desk's copy wins. |
 | `src/pages/desk/` | The JIIC Desk at `/desk`: notices, classes, news, results, videos, groups, settings and people. |
 | `src/lib/desk/` | Desk sign-in (Cloudflare Access) and roles, form checks, uploads, the change log. |
 | `src/lib/news/` | The news import: reading WhatsApp forwards, fetching articles, cleaning their HTML. |
 | `src/lib/youtube/sync.ts`, `src/worker.ts` | The YouTube mirror, refreshed from the Desk. |
-| `public/admin/` | Sveltia CMS, the editor for the pages in `src/content`. |
+| `public/admin/` | A page pointing to the Desk, where the old Sveltia CMS editor was. |
 | `src/middleware.ts`, `src/lib/legacy.ts` | Old WordPress addresses: permanent redirects to the new pages, and "gone" for old result pages. |
 | `src/layouts/Base.astro` | The page frame: head tags, header, footer, phone menu. |
 | `src/components/` | Header, footer, phone dock and menu, hero, notice cards, timetable, video and news cards. |
@@ -155,18 +155,18 @@ On the Desk's Settings page, admins open or close the admission form, choose whi
 programmes take applications, set a last day, and set the address applications go
 to. A new address only works after it is added and verified in Email Routing.
 
-### Pages editor (Sveltia CMS)
+### Home page, pages and contact details
 
-`/admin` edits the About page and the programme pages. Each save is a commit to
-`main` on GitHub, and Cloudflare deploys it in a few minutes. Editors need a GitHub
-account with write access to this repository.
+Admins change these on the Desk:
 
-- Quickest start: on the sign-in screen choose **Sign in with Token** and paste a
-  GitHub fine-grained personal access token limited to this repository, with
-  read and write access to **Contents**.
-- For a sign-in button instead: deploy the
-  [Sveltia CMS Authenticator](https://github.com/sveltia/sveltia-cms-auth) Worker
-  with a GitHub OAuth app, then set `base_url` in `public/admin/config.yml` to its
-  address.
+- **Home page**: the top heading, text and buttons, the cards under it, and which
+  sections show (notices, classes, videos, news), in what order and how many items.
+- **Pages**: About JIIC and each programme page, in English and Malayalam. A
+  programme can be hidden from the lists while its own page stays up.
+- **Contact**: phone numbers (which one is main, which take WhatsApp), email,
+  address, map link and social links.
 
-`/admin` sits behind the same Cloudflare Access application as the Desk.
+Each is saved in D1 (`settings` rows starting `content.`) over the words in
+`src/content` and `src/lib`, which stay as the originals. "Go back to the original"
+removes the saved copy. The menu at the top is still in `src/lib/site.ts`.
+`/admin`, the old Sveltia CMS editor, now points to the Desk.

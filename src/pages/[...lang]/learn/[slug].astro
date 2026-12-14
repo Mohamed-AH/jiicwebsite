@@ -1,20 +1,20 @@
 ---
-import { getCollection, type CollectionEntry } from "astro:content";
+import { getCollection } from "astro:content";
 import Base from "../../../layouts/Base.astro";
 import PageHead from "../../../components/PageHead.astro";
 import Icon from "../../../components/Icon.astro";
 import { site } from "../../../lib/site";
-import { ui, lp, pick, langFromParam, langPaths, type Lang } from "../../../lib/i18n";
+import { ui, lp, pick, langFromParam, type Lang } from "../../../lib/i18n";
+import { contentOf, mergeProgrammes } from "../../../lib/content";
 
-export async function getStaticPaths() {
-  const progs = await getCollection("programmes");
-  return langPaths().flatMap(({ params }) =>
-    progs.map((p) => ({ params: { ...params, slug: p.id }, props: { prog: p, others: progs.filter((o) => o.id !== p.id).sort((a, b) => a.data.order - b.data.order) } })),
-  );
-}
-interface Props { prog: CollectionEntry<"programmes">; others: CollectionEntry<"programmes">[] }
-const { prog, others } = Astro.props;
+export const prerender = false;
 const lang = langFromParam(Astro.params.lang) as Lang;
+if (!lang) return new Response(null, { status: 404 });
+// Hidden programmes keep their page, so old links still work; they only leave the lists.
+const all = mergeProgrammes(await getCollection("programmes"), contentOf(Astro.locals), { includeHidden: true });
+const prog = all.find((p) => p.id === Astro.params.slug);
+if (!prog) return Astro.rewrite("/404");
+const others = all.filter((o) => o.id !== prog.id && !o.data.hidden);
 const t = ui(lang);
 const ml = lang === "ml";
 const d = prog.data;

@@ -3,13 +3,15 @@ import { getCollection } from "astro:content";
 import Base from "../../../layouts/Base.astro";
 import PageHead from "../../../components/PageHead.astro";
 import ProgrammeCard from "../../../components/ProgrammeCard.astro";
-import { ui, lp, langFromParam, langPaths, type Lang } from "../../../lib/i18n";
+import { ui, lp, langFromParam, type Lang } from "../../../lib/i18n";
+import { contentOf, mergeProgrammes } from "../../../lib/content";
 
-export const getStaticPaths = langPaths;
+export const prerender = false;
 const lang = langFromParam(Astro.params.lang) as Lang;
+if (!lang) return new Response(null, { status: 404 });
 const t = ui(lang);
 
-const progs = (await getCollection("programmes")).sort((a, b) => a.data.order - b.data.order);
+const progs = mergeProgrammes(await getCollection("programmes"), contentOf(Astro.locals));
 ---
 <Base title={t.learnEyebrow} description={t.learnDesc} lang={lang}>
   <PageHead

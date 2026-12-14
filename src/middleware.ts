@@ -3,6 +3,7 @@ import { waitUntil } from "cloudflare:workers";
 import { getDB } from "./lib/db";
 import { fillPressStories } from "./lib/news/fill";
 import { matchLegacy } from "./lib/legacy";
+import { loadContent } from "./lib/content";
 import { accessConfigured, editorFor, isLocalRequest, signedInEmail } from "./lib/desk/auth";
 
 const gonePage = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -66,6 +67,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (context.url.hostname.startsWith("desk.") && !/^\/(desk|_astro|media|_server-islands)(\/|$)/.test(path)) {
     return context.redirect(`/desk${path === "/" ? "/" : path}`, 302);
   }
+  try { context.locals.content = await loadContent(await getDB()); } catch { /* defaults are used */ }
   if (path === "/desk" || path.startsWith("/desk/")) return desk(context, next);
   const hit = matchLegacy(context.url);
   if (hit?.status === 301) return context.redirect(hit.location, 301);

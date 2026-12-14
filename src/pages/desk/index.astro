@@ -51,6 +51,18 @@ const greeting = editor.name ? `Assalamu alaikum, ${editor.name.split(" ")[0]}` 
       <li><span class="main"><a href="/desk/videos/">Videos page</a></span>
         <span class="meta">Shelves, featured video and hidden videos</span></li>
     )}
+    {can(editor, "site") && (
+      <li><span class="main"><a href="/desk/home-page/">Home page</a></span>
+        <span class="meta">Top heading and buttons, cards, and which sections show in what order</span></li>
+    )}
+    {can(editor, "site") && (
+      <li><span class="main"><a href="/desk/pages/">Pages</a></span>
+        <span class="meta">About JIIC and the Madrasa, Al-Fitrah, Tahfeez and Summer Class pages</span></li>
+    )}
+    {can(editor, "site") && (
+      <li><span class="main"><a href="/desk/contact/">Contact details</a></span>
+        <span class="meta">Phone numbers, WhatsApp, email, address and social links</span></li>
+    )}
   </ul>
 
   {recent.length > 0 && (

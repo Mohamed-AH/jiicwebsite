@@ -1,0 +1,162 @@
+---
+import { getCollection } from "astro:content";
+import Desk from "../../layouts/Desk.astro";
+import Pair from "../../components/desk/Pair.astro";
+import { getDB } from "../../lib/db";
+import { can } from "../../lib/desk/auth";
+import { FormErrors } from "../../lib/desk/form";
+import { audit, purge } from "../../lib/desk/log";
+import {
+  contentOf, defaultHome, resetContent, saveContent, ICONS, SECTION_MAX, SECTION_NAMES,
+  type Card, type Home, type HomeSection, type SectionId,
+} from "../../lib/content";
+import { href, rowIndexes, str } from "../../lib/desk/content-form";
+
+export const prerender = false;
+const editor = Astro.locals.editor!;
+if (!can(editor, "site")) return Astro.redirect("/desk/");
+const db = await getDB();
+const errors = new FormErrors();
+let h: Home = contentOf(Astro.locals).home;
+const progs = (await getCollection("programmes")).sort((a, b) => a.data.order - b.data.order);
+const MAX_CARDS = 8;
+
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData();
+  const action = String(form.get("action") ?? "");
+  if (action === "reset") {
+    await resetContent(db, "home");
+    await audit(db, editor, "reset", "content", "home");
+    await purge(Astro, ["home"]);
+    return Astro.redirect("/desk/home-page/?saved=1", 303);
+  }
+  const pair = (n: string, max = 300) => [str(form, n, max), str(form, `${n}_ml`, max)] as const;
+  const [place, place_ml] = pair("place", 120);
+  const [title, title_ml] = pair("title", 160);
+  const [lede, lede_ml] = pair("lede", 600);
+  const [btn1, btn1_ml] = pair("btn1", 60);
+  const [btn2, btn2_ml] = pair("btn2", 60);
+  if (!title && !title_ml) errors.add("title", "The big heading can't be empty.");
+  const btn1_href = href(form, "btn1_href", errors, "The first button", Boolean(btn1 || btn1_ml));
+  const btn2_href = href(form, "btn2_href", errors, "The second button", Boolean(btn2 || btn2_ml));
+
+  const cards: Card[] = [];
+  for (const i of rowIndexes(form, "c")) {
+    const [ct, ct_ml] = pair(`c${i}_title`, 80);
+    const [cs, cs_ml] = pair(`c${i}_sub`, 160);
+    if (!ct && !ct_ml) continue;
+    const icon = str(form, `c${i}_icon`, 20);
+    const programme = str(form, `c${i}_programme`, 60);
+    cards.push({
+      title: ct, title_ml: ct_ml, sub: cs, sub_ml: cs_ml,
+      href: href(form, `c${i}_href`, errors, `The card "${ct || ct_ml}"`, true),
+      icon: (ICONS as readonly string[]).includes(icon) ? icon : "book",
+      programme: progs.some((p) => p.id === programme) ? programme : "",
+    });
+  }
+  if (cards.length > MAX_CARDS) errors.add("cards", `Please keep to ${MAX_CARDS} cards at most.`);
+
+  const sections: HomeSection[] = rowIndexes(form, "s").map((i) => {
+    const id = str(form, `s${i}_id`, 20) as SectionId;
+    const [eyebrow, eyebrow_ml] = pair(`s${i}_eyebrow`, 80);
+    const [stitle, stitle_ml] = pair(`s${i}_title`, 120);
+    return { id, show: form.has(`s${i}_show`), count: Number(form.get(`s${i}_count`)) || 1, eyebrow, eyebrow_ml, title: stitle, title_ml: stitle_ml };
+  }).filter((s) => s.id in SECTION_NAMES);
+
+  h = {
+    hero: { place, place_ml, title, title_ml, lede, lede_ml, btn1, btn1_ml, btn1_href, btn2, btn2_ml, btn2_href, arabic: form.has("arabic") },
+    cardsLabel: str(form, "cardsLabel", 80), cardsLabel_ml: str(form, "cardsLabel_ml", 80),
+    showCards: form.has("showCards"),
+    cards,
+    sections,
+  };
+  if (errors.ok) {
+    await saveContent(db, "home", h, editor.email);
+    await audit(db, editor, "changed", "content", "home", `${cards.length} cards; sections: ${sections.filter((s) => s.show).map((s) => s.id).join(", ")}`);
+    await purge(Astro, ["home"]);
+    return Astro.redirect("/desk/home-page/?saved=1", 303);
+  }
+}
+
+const blankCard: Card = { title: "", title_ml: "", sub: "", sub_ml: "", href: "", icon: "book", programme: "" };
+const cardRows = [...h.cards, ...Array.from({ length: Math.max(1, Math.min(2, MAX_CARDS - h.cards.length)) }, () => blankCard)];
+const changed = JSON.stringify(contentOf(Astro.locals).home) !== JSON.stringify(defaultHome);
+---
+<Desk title="Home page" area="site" current="/desk/home-page/">
+  <h1>Home page</h1>
+  <p class="meta">Everything on the home page except the notices, classes, videos and news themselves, which have their own pages here. Changes show on the site within a minute. Where a Malayalam box is empty, the Malayalam site shows the English words.</p>
+  {!errors.ok && <div class="errors" role="alert"><p>Please fix these:</p><ul>{errors.list.map((e) => <li><a href={`#${e.field}`}>{e.message}</a></li>)}</ul></div>}
+
+  <form method="post" class="form">
+    <fieldset>
+      <legend>Top of the page</legend>
+      <Pair name="place" label="Small line above the heading" en={h.hero.place} ml={h.hero.place_ml} errors={errors} />
+      <Pair name="title" label="Big heading" en={h.hero.title} ml={h.hero.title_ml} errors={errors} />
+      <Pair name="lede" label="Text under the heading" en={h.hero.lede} ml={h.hero.lede_ml} rows={3} max={600} hint="Leave both empty to show no text." />
+      <label class="check"><input type="checkbox" name="arabic" checked={h.hero.arabic} /> Show the centre's Arabic name under the heading</label>
+      <div class="btn-row">
+        <Pair name="btn1" label="First button" en={h.hero.btn1} ml={h.hero.btn1_ml} hint="Leave both empty to hide this button." />
+        <div class="field"><label for="btn1_href">First button goes to</label><input id="btn1_href" name="btn1_href" value={h.hero.btn1_href} placeholder="/classes/" />{errors.for("btn1_href") && <p class="err">{errors.for("btn1_href")}</p>}</div>
+      </div>
+      <div class="btn-row">
+        <Pair name="btn2" label="Second button" en={h.hero.btn2} ml={h.hero.btn2_ml} />
+        <div class="field"><label for="btn2_href">Second button goes to</label><input id="btn2_href" name="btn2_href" value={h.hero.btn2_href} placeholder="/learn/" />{errors.for("btn2_href") && <p class="err">{errors.for("btn2_href")}</p>}</div>
+      </div>
+    </fieldset>
+
+    <fieldset id="cards">
+      <legend>Cards under the top</legend>
+      <label class="check"><input type="checkbox" name="showCards" checked={h.showCards} /> Show the cards</label>
+      <Pair name="cardsLabel" label="Heading for screen readers" en={h.cardsLabel} ml={h.cardsLabel_ml} hint="Not shown on screen; read aloud to people who use a screen reader." />
+      <p class="hint">Use an empty card to add one; tick Remove to take one off. "Admissions badge" shows "Admissions open" on the card while that programme's admission notice is up.</p>
+      {errors.for("cards") && <p class="err">{errors.for("cards")}</p>}
+      {cardRows.map((c, i) => (
+        <div class="item">
+          <input type="hidden" name={`c${i}__row`} value="1" />
+          <p class="item-head">{c.title || c.title_ml ? `Card ${i + 1}` : "New card"}</p>
+          <Pair name={`c${i}_title`} label="Title" en={c.title} ml={c.title_ml} />
+          <Pair name={`c${i}_sub`} label="Short line" en={c.sub} ml={c.sub_ml} />
+          <div class="row4">
+            <div class="field"><label for={`c${i}_href`}>Goes to</label><input id={`c${i}_href`} name={`c${i}_href`} value={c.href} placeholder="/learn/madrasa/" />{errors.for(`c${i}_href`) && <p class="err">{errors.for(`c${i}_href`)}</p>}</div>
+            <div class="field"><label for={`c${i}_icon`}>Icon</label><select id={`c${i}_icon`} name={`c${i}_icon`}>{ICONS.map((ic) => <option value={ic} selected={ic === c.icon}>{ic}</option>)}</select></div>
+            <div class="field"><label for={`c${i}_programme`}>Admissions badge</label><select id={`c${i}_programme`} name={`c${i}_programme`}><option value="">None</option>{progs.map((p) => <option value={p.id} selected={p.id === c.programme}>{p.data.title}</option>)}</select></div>
+            <div class="field"><label for={`c${i}_order`}>Order</label><input id={`c${i}_order`} name={`c${i}_order`} type="number" min="1" max="60" value={i + 1} /></div>
+          </div>
+          {(c.title || c.title_ml) && <label class="check"><input type="checkbox" name={`c${i}_remove`} /> Remove this card</label>}
+        </div>
+      ))}
+    </fieldset>
+
+    <fieldset>
+      <legend>Sections, in order</legend>
+      <p class="hint">Change the order numbers to move a section up or down. Untick Show to hide it.</p>
+      {h.sections.map((s, i) => (
+        <div class="item">
+          <input type="hidden" name={`s${i}__row`} value="1" />
+          <input type="hidden" name={`s${i}_id`} value={s.id} />
+          <p class="item-head">{SECTION_NAMES[s.id]}</p>
+          <div class="row4">
+            <label class="check"><input type="checkbox" name={`s${i}_show`} checked={s.show} /> Show</label>
+            <div class="field"><label for={`s${i}_order`}>Order</label><input id={`s${i}_order`} name={`s${i}_order`} type="number" min="1" max="10" value={i + 1} /></div>
+            <div class="field"><label for={`s${i}_count`}>How many {s.id === "classes" ? "days" : "items"}</label><input id={`s${i}_count`} name={`s${i}_count`} type="number" min="1" max={SECTION_MAX[s.id]} value={s.count} /><p class="hint">Up to {SECTION_MAX[s.id]}.</p></div>
+          </div>
+          <Pair name={`s${i}_eyebrow`} label="Small line" en={s.eyebrow} ml={s.eyebrow_ml} />
+          <Pair name={`s${i}_title`} label="Heading" en={s.title} ml={s.title_ml} />
+        </div>
+      ))}
+    </fieldset>
+
+    <div class="actions">
+      <button class="btn" name="action" value="save">Save</button>
+      {changed && <button class="btn btn-danger" name="action" value="reset" formnovalidate onclick="return confirm('Go back to the home page the site started with? Your changes here will be lost.')">Go back to the original</button>}
+      <a href="/" target="_blank" rel="noopener">Open the home page</a>
+    </div>
+  </form>
+</Desk>
+<style>
+  .item { display: grid; gap: var(--space-xs); padding-block: var(--space-s); border-block-start: 1px solid var(--rule); }
+  .item-head { margin: 0; font-weight: 700; }
+  .row4 { display: grid; gap: var(--space-xs) var(--space-s); align-items: end; }
+  @media (min-width: 720px) { .row4 { grid-template-columns: 2fr 1fr 1.5fr 5rem; } }
+  .btn-row { display: grid; gap: var(--space-xs); }
+</style>

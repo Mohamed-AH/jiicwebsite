@@ -1,4 +1,5 @@
 ---
+import { addressFor, contentOf, mergeAbout } from "../../lib/content";
 import { getEntry } from "astro:content";
 import Base from "../../layouts/Base.astro";
 import PageHead from "../../components/PageHead.astro";
@@ -16,7 +17,7 @@ if (!lang) return new Response(null, { status: 404 });
 if (!page) return Astro.rewrite("/404");
 const t = ui(lang);
 const ml = lang === "ml";
-const d = page.data;
+const d = mergeAbout(page.data, contentOf(Astro.locals));
 const title = pick(lang, d.title, d.title_ml);
 const lede = pick(lang, d.lede, d.lede_ml);
 let groups: Affiliation[] = [];
@@ -73,7 +74,7 @@ const rel = t.relations;
       <section id="visit" aria-labelledby="visit-h" class="ab-section">
         <h2 id="visit-h">{t.visitUs}</h2>
         <address class="visit">
-          {t.address.map((l) => <span>{l}</span>)}
+          {addressFor(contentOf(Astro.locals).contact, lang).map((l) => <span>{l}</span>)}
         </address>
         <div class="cluster">
           <a class="btn" href={site.address.mapUrl}><Icon name="pin" /> {t.openMaps}</a>
