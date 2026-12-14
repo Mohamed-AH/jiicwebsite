@@ -16,7 +16,7 @@ const cover = s.cover ?? (s.first ? `https://i.ytimg.com/vi/${s.first.id}/hqdefa
   <div class="sc-body">
     <H class="sc-title"><a href={lp(lang, `/videos/series/${s.slug}/`)}>{pick(lang, s.title, s.titleMl)}</a></H>
     {lang !== "ml" && s.titleMl && <p class="sc-ml" lang="ml">{s.titleMl}</p>}
-    <p class="sc-meta meta">{t.seriesParts(s.count)}{(s.time.h > 0 || s.time.m > 0) && <> · {t.seriesTime(s.time.h, s.time.m)}</>}</p>
+    <p class="sc-meta meta">{s.order === "newest" ? t.videoCount(s.count) : t.seriesParts(s.count)}{(s.time.h > 0 || s.time.m > 0) && <> · {t.seriesTime(s.time.h, s.time.m)}</>}</p>
     <p class="sc-resume meta" hidden></p>
   </div>
 </article>
@@ -55,5 +55,6 @@ const cover = s.cover ?? (s.first ? `https://i.ytimg.com/vi/${s.first.id}/hqdefa
   .series-card:has(.sc-title a:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
   .sc-ml { font-size: var(--step--1); }
   .sc-meta, .sc-resume { font-size: var(--step--1); }
+  .sc-resume[hidden] { display: none; }
   .sc-resume { color: var(--green-700); font-weight: 700; }
 </style>
