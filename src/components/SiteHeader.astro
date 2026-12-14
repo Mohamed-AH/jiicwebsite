@@ -100,10 +100,10 @@ const mobile = site.mobiles[0];
     view-transition-name: site-header;
   }
   .header-row { display: flex; align-items: center; gap: var(--space-m); min-block-size: 4.5rem; padding-block: 0.5rem; }
-  .lockup { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: var(--heading); flex: none; min-block-size: 44px; }
+  .lockup { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: var(--heading); flex: 0 1 auto; min-inline-size: 0; min-block-size: 44px; }
   .lockup:hover { color: var(--heading); }
   .lockup :global(.lockup-emblem) { inline-size: 48px; block-size: 48px; }
-  .lockup-text { display: grid; line-height: 1.2; }
+  .lockup-text { display: grid; line-height: 1.2; min-inline-size: 0; }
   .lockup-ml { font-family: var(--font-ml-display); font-weight: 700; font-size: clamp(0.98rem, 0.9rem + 0.35vw, 1.15rem); color: var(--heading); line-height: 1.4; }
   .lockup-en { font-family: var(--font-body); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--label); }
   .nobr { white-space: nowrap; }
@@ -146,7 +146,7 @@ const mobile = site.mobiles[0];
   }
   .submenu a:hover, .submenu a[aria-current="page"] { background: var(--green-100); color: var(--accent); }
 
-  .header-actions { display: flex; align-items: center; gap: 0.5rem; margin-inline-start: auto; }
+  .header-actions { display: flex; align-items: center; gap: 0.5rem; margin-inline-start: auto; flex: none; }
   .theme-toggle {
     display: grid; place-items: center; inline-size: 42px; block-size: 42px;
     border-radius: 50%; border: 1px solid var(--rule); background: transparent; color: var(--heading);
@@ -203,9 +203,15 @@ const mobile = site.mobiles[0];
     .lockup-ml { font-size: 0.9rem; }
     .lang-switch { padding-inline: 0.6rem; font-size: 0.85rem; }
   }
+  /* Phones: the header must fit with room to spare, because older iPhones widen the whole page
+     when anything sticks out, and the page then slides sideways */
   @media (max-width: 560px) {
-    .lockup-text { max-inline-size: 11rem; }
+    .header-row { gap: 0.6rem; }
+    .lockup-text { max-inline-size: 10rem; }
+    .lockup .nobr { white-space: normal; }
+    .lockup-ml { overflow-wrap: anywhere; }
     .lockup-en { display: none; }
-    .lang-switch { padding-inline: 0.75rem; }
+    .header-actions { gap: 0.4rem; }
+    .lang-switch { padding-inline: 0.7rem; }
   }
 </style>

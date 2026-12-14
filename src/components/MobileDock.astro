@@ -111,7 +111,7 @@ const isCurrent = (href: string) => {
     box-shadow: 0 -8px 24px -12px rgb(var(--green-950-rgb) / 25%);
     view-transition-name: dock;
   }
-  .dock ul { display: grid; grid-template-columns: repeat(5, 1fr); padding: 0; }
+  .dock ul { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0; }
   .dock a, .dock button {
     position: relative; display: grid; justify-items: center; gap: 3px; min-block-size: var(--dock-bar, 60px); padding: 9px 2px 7px;
     color: var(--fg-muted); text-decoration: none; background: none; border: 0;
@@ -161,7 +161,7 @@ const isCurrent = (href: string) => {
     color: var(--on-green); text-decoration: none; font-size: var(--step--1); font-weight: 550;
   }
   .sheet-list ul a:hover, .sheet-list ul a:focus-visible { background: var(--brass); border-color: var(--brass); color: var(--green-950); }
-  .sheet-contact { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-block-start: 1rem; }
+  .sheet-contact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin-block-start: 1rem; }
   .sheet-contact a {
     display: grid; justify-items: center; gap: 4px; padding: 0.7rem 0.25rem; min-block-size: 60px;
     border-radius: var(--radius); background: var(--green-950); border: 1px solid rgb(var(--on-green-rgb) / 12%);

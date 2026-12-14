@@ -80,7 +80,7 @@ const onlyOnlineWord = (place?: string | null) => /^\s*(online|ഓൺലൈൻ)\
   :global([data-theme="isha"]) .today-badge { color: #f0b49a; }
   .rows { padding: 0; margin: 0; }
   .row {
-    display: grid; grid-template-columns: 5.6rem 1fr auto; gap: 0.85rem; align-items: start;
+    display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) auto; gap: 0.85rem; align-items: start;
     padding-block: 0.85rem; border-block-end: 1px solid var(--line);
   }
   .row:last-child { border-block-end: 0; padding-block-end: 0; }
@@ -108,7 +108,7 @@ const onlyOnlineWord = (place?: string | null) => /^\s*(online|ഓൺലൈൻ)\
   }
   .mini:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .empty { color: var(--fg-muted); padding-block: 0.75rem; font-size: var(--step--1); }
-  .compact .row { grid-template-columns: 5.2rem 1fr; }
+  .compact .row { grid-template-columns: 5.2rem minmax(0, 1fr); }
   /* A day with no classes is one slim line, not a tall empty card */
   .day.is-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.9rem; padding-block: 0.85rem; box-shadow: none; background: var(--bg-sunk); }
   .is-empty .day-head { padding-block-end: 0; border-block-end: 0; }
