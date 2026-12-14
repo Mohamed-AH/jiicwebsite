@@ -16,7 +16,7 @@ const isOnline = (c: { online_url?: string | null; place?: string | null; change
 // a place that only says "online" is already shown by the Online badge
 const onlyOnlineWord = (place?: string | null) => /^\s*(online|ഓൺലൈൻ)\s*$/i.test(place ?? "");
 ---
-<section class:list={["day", { today: day.isToday, past: day.isPast, compact }]} aria-label={`${name}, ${date}`}>
+<section class:list={["day", { today: day.isToday, past: day.isPast, compact, "is-empty": day.items.length === 0 }]} aria-label={`${name}, ${date}`}>
   <header class="day-head">
     <H class="day-name">{name}</H>
     <span class="day-date">{date}</span>
@@ -109,4 +109,12 @@ const onlyOnlineWord = (place?: string | null) => /^\s*(online|ഓൺലൈൻ)\
   .mini:hover { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .empty { color: var(--fg-muted); padding-block: 0.75rem; font-size: var(--step--1); }
   .compact .row { grid-template-columns: 5.2rem 1fr; }
+  /* A day with no classes is one slim line, not a tall empty card */
+  .day.is-empty { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.9rem; padding-block: 0.85rem; box-shadow: none; background: var(--bg-sunk); }
+  .is-empty .day-head { padding-block-end: 0; border-block-end: 0; }
+  .is-empty .day-name { font-size: var(--step-0); }
+  .is-empty .empty { padding-block: 0; margin-inline-start: auto; }
+  .is-empty.today .empty { margin-inline-start: 0; }
+  /* Time chips, labels and the add buttons keep the same size on every row */
+  .time { min-block-size: 2.25rem; display: grid; align-content: center; }
 </style>

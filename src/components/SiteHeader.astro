@@ -87,7 +87,8 @@ const mobile = site.mobiles[0];
     transition: background-color 160ms, color 160ms;
   }
   .tb-social a:hover { background: var(--brass); color: var(--green-950); }
-  @media (max-width: 640px) { .tb-date { display: none; } .topbar-row { justify-content: center; } }
+  /* Phones: no top strip at all; the number, WhatsApp and socials live in the More menu and the footer */
+  @media (max-width: 700px) { .topbar { display: none; } }
 
   /* White header, stuck to the top while reading */
   .site-header {
@@ -190,6 +191,17 @@ const mobile = site.mobiles[0];
     :global(html:lang(ml)) .nav-item > a::after { inset-inline: 0.7rem; }
     :global(html:lang(ml)) .has-children > a { padding-inline-end: 1.5rem; }
     :global(html:lang(ml)) .header-row { gap: var(--space-s); }
+  }
+  @media (max-width: 700px) {
+    .header-row { min-block-size: 4rem; padding-block: 0.35rem; gap: var(--space-s); }
+    .lockup :global(.lockup-emblem) { inline-size: 42px; block-size: 42px; }
+    .lockup { gap: 0.6rem; }
+    .theme-toggle { inline-size: 40px; block-size: 40px; }
+    .lang-switch { min-block-size: 40px; }
+  }
+  @media (max-width: 380px) {
+    .lockup-ml { font-size: 0.9rem; }
+    .lang-switch { padding-inline: 0.6rem; font-size: 0.85rem; }
   }
   @media (max-width: 560px) {
     .lockup-text { max-inline-size: 11rem; }

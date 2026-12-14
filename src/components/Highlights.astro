@@ -37,6 +37,8 @@ const items = [
     animation: fade-up 600ms var(--ease-out) both; animation-delay: calc(150ms + var(--d) * 70ms);
   }
   .hl:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); border-color: color-mix(in oklab, var(--accent) 40%, transparent); }
+  .hl:has(a:focus-visible) { box-shadow: 0 0 0 3px var(--focus), var(--shadow-1); }
+  .hl-title:focus-visible { outline: none; }
   .hl-icon { display: grid; place-items: center; inline-size: 50px; block-size: 50px; border-radius: 14px; background: var(--green-900); color: var(--brass); }
   .hl-text { display: grid; gap: 0.2rem; min-inline-size: 0; padding-inline-end: 1rem; }
   .hl-title { font-weight: 700; font-size: var(--step-0); color: var(--heading); text-decoration: none; line-height: 1.35; }
@@ -54,5 +56,7 @@ const items = [
     .hl-text { padding-inline-end: 0; }
     .hl-arr { inset-block-start: 0.9rem; inset-inline-end: 0.9rem; }
   }
+  /* The smallest phones get one card to a row so the Malayalam text stays readable */
+  @media (max-width: 340px) { .hl-grid { grid-template-columns: 1fr; } }
   @media (prefers-reduced-motion: reduce) { .hl { animation: none; } }
 </style>

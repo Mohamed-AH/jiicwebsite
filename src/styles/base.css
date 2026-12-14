@@ -6,6 +6,7 @@ html {
   text-size-adjust: 100%;
   hanging-punctuation: first last;
   scroll-padding-block-start: 5rem;
+  scroll-padding-block-end: calc(var(--dock-h) + 16px);
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
@@ -20,6 +21,7 @@ body {
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* the last footer line always scrolls clear of the phone's bottom bar */
   padding-block-end: var(--dock-h);
 }
 img, picture, svg, video, canvas { display: block; max-inline-size: 100%; }

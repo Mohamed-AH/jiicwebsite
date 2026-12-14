@@ -65,7 +65,7 @@ const q = (o: { year?: number; kind?: string; page?: number }) => {
       <p class="empty">{t.nothingYet} <a href={lp(lang, "/news/")}>{t.seeAllNews}</a>.</p>
     ) : (
       <ul class="news-grid" role="list">
-        {shown.map((n, i) => <li><NewsCard item={n} feature={i === 0 && page === 1 && !year && !kind} lang={lang} /></li>)}
+        {shown.map((n, i) => <li><NewsCard item={n} index={i} feature={i === 0 && page === 1 && !year && !kind} lang={lang} /></li>)}
       </ul>
     )}
     {(page > 1 || more) && (

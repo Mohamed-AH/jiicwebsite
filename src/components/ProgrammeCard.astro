@@ -25,6 +25,8 @@ const t = ui(lang);
     transition: transform 240ms var(--ease-out), box-shadow 240ms, border-color 240ms;
   }
   .prog:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); border-color: color-mix(in oklab, var(--accent) 40%, transparent); }
+  .prog:has(a:focus-visible) { box-shadow: 0 0 0 3px var(--focus), var(--shadow-1); }
+  .prog h3 a:focus-visible { outline: none; }
   .prog-top { display: flex; align-items: start; justify-content: space-between; gap: 0.5rem; margin-block-end: 0.5rem; }
   .prog-icon { display: grid; place-items: center; inline-size: 52px; block-size: 52px; border-radius: 14px; background: var(--green-100); color: var(--green-900); }
   :global([data-theme="isha"]) .prog-icon { color: var(--brass-ink); }

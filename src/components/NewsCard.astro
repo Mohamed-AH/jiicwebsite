@@ -3,16 +3,27 @@ import type { NewsItem } from "../lib/data";
 import { mediaUrl } from "../lib/db";
 import { formatShort } from "../lib/dates";
 import { ui, lp, type Lang } from "../lib/i18n";
-interface Props { item: NewsItem; feature?: boolean; lang?: Lang }
-const { item: n, feature = false, lang = "ml" } = Astro.props;
+import Icon from "./Icon.astro";
+interface Props { item: NewsItem; feature?: boolean; index?: number; lang?: Lang }
+const { item: n, feature = false, index = 0, lang = "ml" } = Astro.props;
 const href = lp(lang, `/news/${n.year}/${n.slug}/`);
 const img = mediaUrl(n.lead_image_key);
 const t = ui(lang);
 const kinds = t.newsKinds;
+// Stories without a photo get a cover of their own: the icon follows the kind of story, and the colourway
+// steps along with the card's place in the row, so two neighbours never show the same block
+const coverIcon: Record<string, string> = { press: "print", announcement: "mail", report: "award", activity: "calendar" };
+const tone = `tone-${index % 3}`;
+const year = (n.published_at ?? "").slice(0, 4);
 ---
 <article class:list={["news-card", { feature, "no-img": !img }]}>
   <div class="nc-media">
-    {img ? <img src={img} alt={n.lead_image_alt ?? ""} loading="lazy" decoding="async" width="640" height="360" /> : <span class="nc-pattern" aria-hidden="true"></span>}
+    {img ? <img src={img} alt={n.lead_image_alt ?? ""} loading="lazy" decoding="async" width="640" height="360" /> : (
+      <span class:list={["nc-cover", tone]} aria-hidden="true">
+        <span class="nc-cover-icon"><Icon name={coverIcon[n.kind] ?? "book"} size={30} /></span>
+        {year && <span class="nc-cover-year">{year}</span>}
+      </span>
+    )}
     <span class="kind">{kinds[n.kind] ?? n.kind}</span>
   </div>
   <div class="nc-body">
@@ -32,10 +43,21 @@ const kinds = t.newsKinds;
     box-shadow: var(--shadow-1); transition: box-shadow 240ms, transform 240ms var(--ease-out);
   }
   .news-card:hover { box-shadow: var(--shadow-2); transform: translateY(-3px); }
+  .news-card:has(a:focus-visible) { box-shadow: 0 0 0 3px var(--focus), var(--shadow-1); }
+  .news-card h3 a:focus-visible { outline: none; }
   .nc-media { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--green-900); }
   .nc-media img { inline-size: 100%; block-size: 100%; object-fit: cover; transition: transform 600ms var(--ease-out); }
   .news-card:hover .nc-media img { transform: scale(1.04); }
-  .nc-pattern { position: absolute; inset: 0; background: radial-gradient(60% 90% at 100% 0%, color-mix(in oklab, var(--brass) 30%, transparent), transparent 70%), url("/patterns/star-tile.svg") 0 0 / 48px 48px; }
+  .nc-cover { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 0.6rem; overflow: hidden; }
+  .nc-cover::before { content: ""; position: absolute; inset: 0; background: url("/patterns/star-tile.svg") 0 0 / 48px 48px; opacity: var(--pat, 0.45); }
+  .nc-cover > * { position: relative; }
+  .nc-cover-icon { display: grid; place-items: center; inline-size: 64px; block-size: 64px; border-radius: 50%; border: 1.5px solid currentColor; }
+  .nc-cover-year { font-weight: 700; font-size: var(--step--1); letter-spacing: 0.18em; font-variant-numeric: tabular-nums; }
+  /* forest, soft green and ivory with gold: three colourways that alternate along a row */
+  .tone-0 { background: radial-gradient(70% 90% at 100% 0%, color-mix(in oklab, var(--brass) 28%, transparent), transparent 70%), var(--green-900); color: var(--brass-200); }
+  .tone-1 { --pat: 0.18; background: linear-gradient(160deg, var(--green-100), color-mix(in oklab, var(--green-200) 70%, var(--paper))); color: var(--green-900); }
+  .tone-2 { --pat: 0.14; background: linear-gradient(160deg, var(--paper-3), color-mix(in oklab, var(--brass) 22%, var(--paper-3))); color: var(--brass-ink); }
+  :global([data-theme="isha"]) .tone-1, :global([data-theme="isha"]) .tone-2 { color: var(--brass-ink); }
   .kind {
     position: absolute; inset-block-start: 12px; inset-inline-start: 12px;
     background: var(--paper); color: var(--green-900); padding: 0.3rem 0.7rem; border-radius: var(--radius-pill);
@@ -55,6 +77,8 @@ const kinds = t.newsKinds;
   :global([dir="rtl"]) .arr { transform: scaleX(-1); }
   /* On phones a card with no photo gets a slim pattern band, not a tall empty box */
   @media (max-width: 559px) {
-    .news-card.no-img .nc-media { aspect-ratio: auto; block-size: 64px; }
+    .news-card.no-img .nc-media { aspect-ratio: 32 / 9; }
+    .nc-cover { grid-auto-flow: column; gap: 0.8rem; }
+    .nc-cover-icon { inline-size: 46px; block-size: 46px; }
   }
 </style>

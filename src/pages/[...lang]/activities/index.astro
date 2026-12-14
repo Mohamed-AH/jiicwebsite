@@ -38,7 +38,7 @@ const [notices, reports] = await Promise.all([activeNotices(24), newsList({ kind
       <a class="link-arrow" href={lp(lang, "/news/?kind=activity")}>{t.allActivities}</a>
     </div>
     {reports.length ? (
-      <ul class="news-grid" role="list">{reports.map((n) => <li><NewsCard item={n} lang={lang} /></li>)}</ul>
+      <ul class="news-grid" role="list">{reports.map((n, i) => <li><NewsCard item={n} index={i} lang={lang} /></li>)}</ul>
     ) : (
       <p class="empty">{t.reportsEmpty}</p>
     )}
