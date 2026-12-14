@@ -28,7 +28,7 @@ const wa = site.mobiles.find((m) => m.whatsapp);
     title={title}
     titleMl={d.title_ml}
     lede={summary}
-    crumbs={[{ label: t.learnCrumb, href: "/learn/" }, { label: title, href: `/learn/${prog.id}/` }]}
+    crumbs={[{ label: t.learnCrumb, href: "/learn/" }]}
     lang={lang}
   >
     <div class="cluster ph-actions">
@@ -43,8 +43,9 @@ const wa = site.mobiles.find((m) => m.whatsapp);
     )}
     {d.sections.map((s) => (
       <section class="prog-section" aria-labelledby={`s-${s.heading.replace(/\W+/g, "-").toLowerCase()}`}>
-        <h2 id={`s-${s.heading.replace(/\W+/g, "-").toLowerCase()}`}>{pick(lang, s.heading, s.heading_ml)}</h2>
-        {s.heading_ml && !ml && <p class="h-ml" lang="ml">{s.heading_ml}</p>}
+        {/* A section named the same as the page needs no second heading */}
+        <h2 id={`s-${s.heading.replace(/\W+/g, "-").toLowerCase()}`} class:list={{ "sr-only": pick(lang, s.heading, s.heading_ml) === title }}>{pick(lang, s.heading, s.heading_ml)}</h2>
+        {s.heading_ml && !ml && s.heading_ml !== d.title_ml && <p class="h-ml" lang="ml">{s.heading_ml}</p>}
         {s.facts.length > 0 && (
           <dl class="facts">
             {s.facts.map((f) => <div><dt>{pick(lang, f.label, f.label_ml)}</dt><dd>{pick(lang, f.value, f.value_ml)}</dd></div>)}
@@ -65,7 +66,7 @@ const wa = site.mobiles.find((m) => m.whatsapp);
       <h2 id="others-title" class="others-title">{t.otherProgs}</h2>
       <ul class="others" role="list">
         {others.map((o) => (
-          <li><a href={lp(lang, `/learn/${o.id}/`)}><span>{ml ? o.data.title_ml : o.data.title}</span><span class="o-ml" lang={ml ? "en" : "ml"}>{ml ? o.data.title : o.data.title_ml}</span></a></li>
+          <li><a href={lp(lang, `/learn/${o.id}/`)}><span>{ml ? o.data.title_ml : o.data.title}</span>{!ml && <span class="o-ml" lang="ml">{o.data.title_ml}</span>}</a></li>
         ))}
       </ul>
     </div>

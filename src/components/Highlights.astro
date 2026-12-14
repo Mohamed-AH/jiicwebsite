@@ -36,7 +36,7 @@ const items = [
     box-shadow: var(--shadow-1); transition: transform 240ms var(--ease-out), box-shadow 240ms, border-color 240ms;
     animation: fade-up 600ms var(--ease-out) both; animation-delay: calc(150ms + var(--d) * 70ms);
   }
-  .hl:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); border-color: color-mix(in oklab, var(--accent) 40%, transparent); }
+  .hl:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); border-color: rgb(var(--accent-rgb) / 40%); }
   .hl:has(a:focus-visible) { box-shadow: 0 0 0 3px var(--focus), var(--shadow-1); }
   .hl-title:focus-visible { outline: none; }
   .hl-icon { display: grid; place-items: center; inline-size: 50px; block-size: 50px; border-radius: 14px; background: var(--green-900); color: var(--brass); }
@@ -44,7 +44,7 @@ const items = [
   .hl-title { font-weight: 700; font-size: var(--step-0); color: var(--heading); text-decoration: none; line-height: 1.35; }
   .hl-title::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
   .hl-sub { font-size: var(--step--1); color: var(--fg-muted); line-height: 1.5; }
-  .hl-open { justify-self: start; margin-block-start: 0.3rem; font-size: var(--step--2); font-weight: 700; padding: 0.2rem 0.6rem; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--laterite) 14%, transparent); color: var(--laterite-700); }
+  .hl-open { justify-self: start; margin-block-start: 0.3rem; font-size: var(--step--2); font-weight: 700; padding: 0.2rem 0.6rem; border-radius: var(--radius-pill); background: rgb(var(--laterite-rgb) / 14%); color: var(--laterite-700); }
   .hl-arr { position: absolute; inset-block-start: 1.1rem; inset-inline-end: 1.2rem; color: var(--accent); font-weight: 700; transition: transform 200ms var(--ease-out); }
   .hl:hover .hl-arr { transform: translateX(3px); }
   :global([dir="rtl"]) .hl-arr { transform: scaleX(-1); }

@@ -66,7 +66,7 @@ const onlyOnlineWord = (place?: string | null) => /^\s*(online|ഓൺലൈൻ)\
 </section>
 <style>
   .day { background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius-l); padding: var(--space-m); position: relative; box-shadow: var(--shadow-1); }
-  .day.today { border-color: color-mix(in oklab, var(--accent) 45%, transparent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 12%, transparent), var(--shadow-1); }
+  .day.today { border-color: rgb(var(--accent-rgb) / 45%); box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 12%), var(--shadow-1); }
   .day.past { opacity: 0.62; }
   .day-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; padding-block-end: 0.75rem; border-block-end: 1px solid var(--line); }
   .day-name { font-size: var(--step-1); }
@@ -74,7 +74,7 @@ const onlyOnlineWord = (place?: string | null) => /^\s*(online|ഓൺലൈൻ)\
   .today-badge {
     margin-inline-start: auto; display: inline-flex; align-items: center; gap: 0.4rem;
     font-size: var(--step--2); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
-    background: color-mix(in oklab, var(--laterite) 14%, transparent); color: var(--laterite-700); padding: 0.3rem 0.7rem; border-radius: var(--radius-pill);
+    background: rgb(var(--laterite-rgb) / 14%); color: var(--laterite-700); padding: 0.3rem 0.7rem; border-radius: var(--radius-pill);
   }
   .today-badge::before { content: ""; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--laterite); animation: lamp 2.8s var(--ease-lamp) infinite; }
   :global([data-theme="isha"]) .today-badge { color: #f0b49a; }
@@ -97,7 +97,7 @@ const onlyOnlineWord = (place?: string | null) => /^\s*(online|ഓൺലൈൻ)\
   .badges { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-block-start: 0.4rem; }
   .badge { display: inline-flex; align-items: center; gap: 0.3rem; font-size: var(--step--2); font-weight: 700; padding: 0.2rem 0.6rem; border-radius: var(--radius-pill); }
   .b-online { background: var(--green-100); color: var(--green-700); }
-  .b-women { background: color-mix(in oklab, var(--brass) 22%, transparent); color: var(--brass-ink); }
+  .b-women { background: rgb(var(--brass-rgb) / 22%); color: var(--brass-ink); }
   .change { font-size: var(--step--1); font-weight: 700; color: var(--laterite-700); }
   .cancelled .title { text-decoration: line-through; text-decoration-color: var(--laterite); }
   .actions { display: flex; gap: 0.3rem; }

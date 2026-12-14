@@ -11,7 +11,7 @@ const words = t.heroWords;
 <section class="hero" aria-labelledby="hero-title">
   <div class="wrap hero-inner">
     <div class="hero-text">
-      <p class="eyebrow label-orn hero-label">{lang === "ml" ? site.name : site.nameMl}</p>
+      <p class="eyebrow label-orn hero-label">{t.heroPlace}</p>
       <h1 id="hero-title" class="hero-title">
         {words.map((w, i) => <span class="w" style={`--i:${i}`}>{w}</span>)}
       </h1>
@@ -32,14 +32,14 @@ const words = t.heroWords;
   .hero {
     position: relative; isolation: isolate; overflow: hidden;
     background:
-      radial-gradient(55% 80% at 85% 40%, color-mix(in oklab, var(--brass) 16%, transparent), transparent 70%),
+      radial-gradient(55% 80% at 85% 40%, rgb(var(--brass-rgb) / 16%), transparent 70%),
       var(--bg-sunk);
   }
   /* faint eight-point-star lattice, fading out toward the text */
   .hero::before {
     content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.55;
     background: url("/patterns/star-tile.svg") 0 0 / 64px 64px;
-    mask-image: linear-gradient(90deg, transparent 0%, #000 55%, #000 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 55%, #000 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 55%, #000 100%);
   }
   .hero-inner {
     display: grid; align-items: center; gap: var(--space-l);

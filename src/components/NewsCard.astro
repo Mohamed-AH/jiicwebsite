@@ -24,7 +24,8 @@ const year = (n.published_at ?? "").slice(0, 4);
         {year && <span class="nc-cover-year">{year}</span>}
       </span>
     )}
-    <span class="kind">{kinds[n.kind] ?? n.kind}</span>
+    {/* A press story already names its paper beside the date, so it needs no "In the press" tag */}
+    {!(n.kind === "press" && n.publisher) && <span class="kind">{kinds[n.kind] ?? n.kind}</span>}
   </div>
   <div class="nc-body">
     <p class="nc-meta">
@@ -33,7 +34,7 @@ const year = (n.published_at ?? "").slice(0, 4);
     </p>
     <h3 lang={n.title_lang !== lang ? n.title_lang : undefined}><a href={href}>{n.title}</a></h3>
     {n.excerpt && <p class="nc-ex">{n.excerpt}</p>}
-    <span class="nc-more" aria-hidden="true">{t.readMore} <span class="arr">→</span></span>
+    <span class="nc-more" aria-hidden="true"><span class="arr">→</span></span>
   </div>
 </article>
 <style>
@@ -54,9 +55,9 @@ const year = (n.published_at ?? "").slice(0, 4);
   .nc-cover-icon { display: grid; place-items: center; inline-size: 64px; block-size: 64px; border-radius: 50%; border: 1.5px solid currentColor; }
   .nc-cover-year { font-weight: 700; font-size: var(--step--1); letter-spacing: 0.18em; font-variant-numeric: tabular-nums; }
   /* forest, soft green and ivory with gold: three colourways that alternate along a row */
-  .tone-0 { background: radial-gradient(70% 90% at 100% 0%, color-mix(in oklab, var(--brass) 28%, transparent), transparent 70%), var(--green-900); color: var(--brass-200); }
-  .tone-1 { --pat: 0.18; background: linear-gradient(160deg, var(--green-100), color-mix(in oklab, var(--green-200) 70%, var(--paper))); color: var(--green-900); }
-  .tone-2 { --pat: 0.14; background: linear-gradient(160deg, var(--paper-3), color-mix(in oklab, var(--brass) 22%, var(--paper-3))); color: var(--brass-ink); }
+  .tone-0 { background: radial-gradient(70% 90% at 100% 0%, rgb(var(--brass-rgb) / 28%), transparent 70%), var(--green-900); color: var(--brass-200); }
+  .tone-1 { --pat: 0.18; background: linear-gradient(160deg, var(--green-100), var(--mix-green-paper)); color: var(--green-900); }
+  .tone-2 { --pat: 0.14; background: linear-gradient(160deg, var(--paper-3), var(--mix-brass-paper)); color: var(--brass-ink); }
   :global([data-theme="isha"]) .tone-1, :global([data-theme="isha"]) .tone-2 { color: var(--brass-ink); }
   .kind {
     position: absolute; inset-block-start: 12px; inset-inline-start: 12px;

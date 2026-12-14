@@ -7,12 +7,10 @@ import NoticeCard from "../components/NoticeCard.astro";
 import DayClasses from "../components/DayClasses.astro";
 import VideoFacade from "../components/VideoFacade.astro";
 import NewsCard from "../components/NewsCard.astro";
-import ProgrammeCard from "../components/ProgrammeCard.astro";
 import Highlights from "../components/Highlights.astro";
 import Icon from "../components/Icon.astro";
 import { activeNotices, weekPlan, latestNews, latestVideos, liveOrNext } from "../lib/data";
 import { isDemo } from "../lib/db";
-import { programmes } from "../lib/programmes";
 import { site } from "../lib/site";
 import { formatLong, formatShort } from "../lib/dates";
 import { ui, lp, type Lang } from "../lib/i18n";
@@ -97,14 +95,6 @@ const admissionsFor = new Set(notices.filter((n) => n.type === "admission").map(
     </section>
   )}
 
-  <section class="section learn-band" aria-labelledby="learn-title">
-    <div class="wrap">
-      <SectionHead n={5} eyebrow={t.learnEyebrow} title={t.learnTitle} id="learn-title" href={lp(lang, "/learn/")} linkLabel={t.learnLink} />
-      <div class="prog-grid">
-        {programmes.map((p, i) => <ProgrammeCard {...p} index={i} lang={lang} status={admissionsFor.has(p.slug) ? "open" : null} />)}
-      </div>
-    </div>
-  </section>
 </Base>
 
 <style>
@@ -120,7 +110,7 @@ const admissionsFor = new Set(notices.filter((n) => n.type === "admission").map(
   .live-card {
     display: grid; gap: var(--space-m); padding: var(--space-s); border-radius: var(--radius-l); margin-block-end: var(--space-l);
     background:
-      radial-gradient(60% 100% at 100% 0%, color-mix(in oklab, var(--brass) 25%, transparent), transparent 70%),
+      radial-gradient(60% 100% at 100% 0%, rgb(var(--brass-rgb) / 25%), transparent 70%),
       var(--green-900);
     box-shadow: var(--shadow-2);
   }
@@ -147,6 +137,4 @@ const admissionsFor = new Set(notices.filter((n) => n.type === "admission").map(
   .news-grid { display: grid; gap: var(--space-m); grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); }
   @media (min-width: 960px) { .news-grid { grid-template-columns: repeat(3, 1fr); } }
 
-  .section.learn-band { padding-block: var(--space-xl) var(--space-2xl); margin-block-end: calc(-1 * var(--space-2xl)); }
-  .prog-grid { display: grid; gap: var(--space-m); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 </style>

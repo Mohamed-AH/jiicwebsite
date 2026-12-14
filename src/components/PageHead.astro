@@ -4,14 +4,16 @@ import { ui, lp, type Lang } from "../lib/i18n";
 interface Props { eyebrow?: string; title?: string; titleMl?: string; lede?: string; crumbs?: { label: string; href: string }[]; lang?: Lang }
 const { eyebrow, title, titleMl, lede, crumbs = [], lang = "ml" } = Astro.props;
 const t = ui(lang);
+// The trail leads back up: it leaves out the page itself, whose title sits right below it
+const here = Astro.url.pathname.replace(/\/$/, "");
+const trail = crumbs.filter((c) => lp(lang, c.href).replace(/\/$/, "") !== here);
 ---
 <header class:list={["page-head", "on-green", { slim: !title }]}>
   <div class="wrap ph-inner">
     <nav aria-label={t.breadcrumb} class="crumbs">
       <ol role="list">
         <li><a href={lp(lang, "/")}>{t.home}</a></li>
-        {crumbs.map((c) => <li><a href={lp(lang, c.href)}>{c.label}</a></li>)}
-        {title && <li aria-current="page"><span>{title}</span></li>}
+        {trail.map((c) => <li><a href={lp(lang, c.href)}>{c.label}</a></li>)}
       </ol>
     </nav>
     {eyebrow && <p class="eyebrow ph-eyebrow">{eyebrow}</p>}
@@ -23,16 +25,16 @@ const t = ui(lang);
 </header>
 <style>
   .page-head {
-    position: relative; overflow: clip; isolation: isolate;
+    position: relative; overflow: hidden; isolation: isolate;
     padding-block: clamp(2.25rem, 1.8rem + 2.5vw, 3.75rem) clamp(2rem, 1.6rem + 2vw, 3.25rem);
     background:
-      radial-gradient(50% 140% at 100% 0%, color-mix(in oklab, var(--brass) 22%, transparent), transparent 65%),
+      radial-gradient(50% 140% at 100% 0%, rgb(var(--brass-rgb) / 22%), transparent 65%),
       linear-gradient(120deg, var(--green-950), var(--green-900) 60%, var(--green-800));
   }
   .page-head::before {
     content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.35;
     background: url("/patterns/star-tile.svg") 0 0 / 56px 56px;
-    mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 25%, #000 100%); mask-image: linear-gradient(90deg, transparent 25%, #000 100%);
   }
   .page-head.slim { padding-block: var(--space-m); }
   .ph-inner { position: relative; display: grid; gap: 0.55rem; }

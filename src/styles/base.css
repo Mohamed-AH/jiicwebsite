@@ -121,7 +121,7 @@ a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
   outline-offset: 3px;
   border-radius: 4px;
 }
-::selection { background: color-mix(in oklab, var(--brass) 40%, transparent); color: var(--fg); }
+::selection { background: rgb(var(--brass-rgb) / 40%); color: var(--fg); }
 
 /* ---------- Layout ---------- */
 .wrap {
@@ -162,8 +162,8 @@ a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
 .btn svg { inline-size: 1.15em; block-size: 1.15em; flex: none; }
 .btn-ghost { --btn-bg: transparent; --btn-fg: var(--heading); border-color: var(--rule-strong); box-shadow: none; }
 .btn-ghost:hover { --btn-bg: var(--green-100); --btn-fg: var(--heading); border-color: var(--accent); }
-.on-green .btn-ghost, .btn-ghost.on-green { --btn-fg: var(--on-green); border-color: color-mix(in oklab, var(--brass) 70%, transparent); }
-.on-green .btn-ghost:hover { --btn-bg: color-mix(in oklab, var(--brass) 18%, transparent); --btn-fg: var(--on-green); }
+.on-green .btn-ghost, .btn-ghost.on-green { --btn-fg: var(--on-green); border-color: rgb(var(--brass-rgb) / 70%); }
+.on-green .btn-ghost:hover { --btn-bg: rgb(var(--brass-rgb) / 18%); --btn-fg: var(--on-green); }
 .btn-brass { --btn-bg: var(--brass); --btn-fg: var(--green-950); }
 .btn-brass:hover { --btn-bg: var(--brass-200); }
 
@@ -181,7 +181,7 @@ a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
   --fg-muted: var(--on-green-muted);
   --link: var(--brass-200);
   --link-hover: #fff;
-  --rule: color-mix(in oklab, var(--brass) 35%, transparent);
+  --rule: rgb(var(--brass-rgb) / 35%);
   --heading: var(--on-green);
   --label: var(--brass);
   background-color: var(--green-900);
@@ -204,7 +204,7 @@ a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
 }
 .paper-grain {
   background-image:
-    radial-gradient(130% 90% at 20% 0%, color-mix(in oklab, var(--bg) 70%, white) 0%, transparent 55%),
+    radial-gradient(130% 90% at 20% 0%, rgb(255 255 255 / 30%) 0%, transparent 55%),
     url("/patterns/grain.svg");
 }
 
@@ -230,8 +230,8 @@ a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
 }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes lamp {
-  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--brass) 55%, transparent), 0 0 18px 2px color-mix(in oklab, var(--brass) 35%, transparent); }
-  50% { box-shadow: 0 0 0 6px color-mix(in oklab, var(--brass) 0%, transparent), 0 0 30px 8px color-mix(in oklab, var(--brass) 45%, transparent); }
+  0%, 100% { box-shadow: 0 0 0 0 rgb(var(--brass-rgb) / 55%), 0 0 18px 2px rgb(var(--brass-rgb) / 35%); }
+  50% { box-shadow: 0 0 0 6px rgb(var(--brass-rgb) / 0%), 0 0 30px 8px rgb(var(--brass-rgb) / 45%); }
 }
 
 @supports (animation-timeline: view()) {

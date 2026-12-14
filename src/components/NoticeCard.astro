@@ -3,6 +3,7 @@ import type { Notice } from "../lib/data";
 import { mediaUrl } from "../lib/db";
 import { formatShort } from "../lib/dates";
 import Icon from "./Icon.astro";
+import Emblem from "./Emblem.astro";
 import { ui, lp, type Lang } from "../lib/i18n";
 interface Props { notice: Notice; index?: number; lang?: Lang }
 const { notice: n, index = 0, lang = "ml" } = Astro.props;
@@ -22,7 +23,7 @@ const titleId = `notice-${n.id}`;
     {img ? (
       <img src={img} alt={n.image_alt ?? ""} width={n.image_w ?? 800} height={n.image_h ?? 1000} loading={index > 0 ? "lazy" : "eager"} decoding="async" />
     ) : (
-      <div class="poster-text" aria-hidden="true"><span class="display">{mainTitle}</span></div>
+      <div class="poster-text" aria-hidden="true"><Emblem variant="mark" size={84} title="" class="poster-mark" /></div>
     )}
     <span class="chip">{labels[n.type]}</span>
   </div>
@@ -59,7 +60,7 @@ const titleId = `notice-${n.id}`;
   .notice:hover .poster-frame img { transform: scale(1.03); }
   /* Without a real poster, a shorter band keeps the card from filling a whole phone screen */
   .poster-frame.no-img { aspect-ratio: 16 / 9; }
-  .poster-text { display: grid; place-items: center; block-size: 100%; text-align: center; padding: 1.5rem; background: radial-gradient(70% 60% at 50% 50%, color-mix(in oklab, var(--green-900) 92%, transparent), transparent); }
+  .poster-text { display: grid; place-items: center; block-size: 100%; text-align: center; padding: 1.5rem; background: radial-gradient(70% 60% at 50% 50%, rgb(var(--green-900-rgb) / 92%), transparent); }
   .poster-text .display { color: var(--brass-200); font-size: var(--step-2); font-weight: 700; line-height: 1.4; text-wrap: balance; }
   .chip {
     position: absolute; inset-block-start: 14px; inset-inline-start: 14px;
