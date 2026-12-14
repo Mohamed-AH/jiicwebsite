@@ -182,8 +182,8 @@ const mobile = site.mobiles[0];
     .has-children > a { padding-inline-end: 1.4rem; }
     .header-row { gap: var(--space-s); }
   }
-  /* Malayalam menu labels are longer, so keep the compact header a little wider there */
-  @media (min-width: 1280px) and (max-width: 1439px) {
+  /* Malayalam menu labels are longer and the page width is capped, so Malayalam keeps the compact header on every wide screen */
+  @media (min-width: 1280px) {
     :global(html:lang(ml)) .lockup-text { max-inline-size: 11rem; }
     :global(html:lang(ml)) .lockup-en { display: none; }
     :global(html:lang(ml)) .nav-item > a { padding-inline: 0.7rem; }
