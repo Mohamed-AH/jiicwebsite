@@ -1,7 +1,7 @@
 // Series: playlists (or hand-made collections) shown on /videos/series/ with their parts in order.
 import { getDB } from "../db";
 import type { Video } from "../data";
-import { GROUPS, THEME_MIN_PARTS, THEME_MIN_SECONDS, THEME_SKIP_PROGRAMMES, THEME_WORDS, cleanDescription, isGroup, isPartOrder, orderParts, parseWords, themeMatcher, totalTime, type Group, type PartOrder } from "./series-core";
+import { GROUPS, THEME_MIN_PARTS, THEME_MIN_SECONDS, THEME_SKIP_PROGRAMMES, THEME_WORDS, cleanDescription, isGroup, isPartOrder, orderParts, parseWords, themeMatcher, themeSkipWords, totalTime, type Group, type PartOrder } from "./series-core";
 import { videoIdOf } from "../youtube/sync";
 
 export { GROUPS, type Group } from "./series-core";
@@ -75,7 +75,7 @@ async function partsFor(rows: SeriesRow[]): Promise<Part[][]> {
     let list = (res[i].results ?? []) as (Video & { position: number })[];
     if (s.theme) {
       const skip = themeSkip(s.theme_skip);
-      const match = themeMatcher(themeWords(s), skip.words);
+      const match = themeMatcher(themeWords(s), themeSkipWords(s.slug, skip.words));
       const seen = new Set(list.map((v) => v.id));
       const found = pool.filter((v) => !seen.has(v.id) && match(v.title)).map((v) => ({ ...v, position: 0 }));
       list = [...list, ...found].filter((v) => !skip.ids.has(v.id));

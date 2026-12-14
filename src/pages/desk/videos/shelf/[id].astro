@@ -137,7 +137,7 @@ const ORDER_LABEL: Record<string, string> = { oldest: "Oldest first: part 1 is t
           <p class="hint">A part of a word is enough: “മക്കൾ” also finds “മക്കളുടെ”, however the letters were typed.{THEME_WORDS[shelf.slug] ? " Empty the box to go back to the suggested words." : ""}</p></div>
         <div class="field"><label for="theme_skip">Leave out, one per line</label>
           <textarea id="theme_skip" name="theme_skip" rows="10">{values.theme_skip ?? ""}</textarea>
-          <p class="hint">A YouTube link leaves out that one video. A word leaves out every title that holds it.</p></div>
+          <p class="hint">A YouTube link leaves out that one video. A word leaves out every title that holds it. Prize days, Arts Days and graduations are already left out.</p></div>
       </div>
     )}
     {shelf.kind === "collection" && (

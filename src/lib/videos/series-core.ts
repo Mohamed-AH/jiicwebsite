@@ -70,7 +70,7 @@ export const THEME_WORDS: Record<string, string[]> = {
   parenting: ["parenting", "പാരന്റി", "പാരൻ്റി", "മക്കൾ", "മക്കളെ", "മക്കളു", "കുട്ടികൾ", "കുട്ടികളെ", "കുട്ടികളു", "children", "kids",
     "കൗമാര", "adolescen", "teen", "തർബിയ", "tarbiy", "സന്താന", "രക്ഷിതാ", "പേരന്റ", "സന്തതി"],
   "marriage-and-family": ["വിവാഹ", "ദാമ്പത്യ", "ദമ്പതി", "marriage", "nikah", "നികാഹ", "കുടുംബ", "family", "husband", "wife", "ഭാര്യ", "ഭർത്താ", "ബന്ധങ്ങൾ"],
-  women: ["സ്ത്രീ", "women", "woman", "വനിത", "ഹിജാബ", "hijab", "പർദ", "മുസ്‌ലിമ", "മഹിള"],
+  women: ["സ്ത്രീ", "women", "woman", "വനിത", "ഹിജാബ", "hijab", "പർദ്ദ", "മഹിള"],
   "tawheed-and-belief": ["തൗഹീദ", "tawheed", "tawhid", "ശിർക്ക", "shirk", "ഈമാൻ", "ഈമാനി", "eeman", "iman ", "അഖീദ", "aqeed", "aqida", "ബിദ്അ", "bid'a",
     "വിശ്വാസ"],
   "death-and-hereafter": ["മരണ", "death", "ഖബ്ർ", "ഖബറ", "ഖബ്റ", "qabr", "grave", "ആഖിറ", "പരലോക", "hereafter", "akhira", "സ്വർഗ", "jannah", "paradise",
@@ -78,11 +78,24 @@ export const THEME_WORDS: Record<string, string[]> = {
   "prayer-and-worship": ["നമസ്കാര", "നിസ്കാര", "salah", "salat", "prayer", "ആരാധന", "ibadah", "ഇബാദത്", "വുദു", "wudu", "ജുമുഅ", "jumu",
     "സുജൂദ", "തഹജ്ജു", "ദിക്ർ", "ദിക്റ", "dhikr", "ദുആ", "പ്രാർത്ഥന", "സകാത", "zakat", "ഹജ്ജ", "hajj", "ഉംറ", "umra"],
   "understanding-the-quran": ["ഖുർആ", "ഖുര്ആ", "quran", "qur'an", "തഫ്സീ", "tafs", "സൂറത്", "സൂറ:", "surah", "ആയത്"],
-  "life-of-the-prophet": ["പ്രവാചക", "prophet", "നബി (സ", "നബി(സ", "നബിയുടെ", "റസൂൽ", "rasool", "സീറ", "seerah", "ﷺ"],
-  companions: ["(റ)", "( റ )", "(റ.)", "സ്വഹാബ", "സഹാബ", "sahab", "companion", "അബൂബക്ക", "ഉമർ (", "ഖലീഫ", "caliph"],
+  "life-of-the-prophet": ["പ്രവാചക", "prophet", "നബി (സ", "നബി(സ", "നബിയുടെ", "റസൂൽ", "rasool", "സീറത്", "സീറാ", "seerah", "ﷺ"],
+  companions: ["(റ)", "( റ )", "(റ.)", "സ്വഹാബ", "സഹാബ", "sahab", "companion", "അബൂബക്കർ സിദ്ദീ", "ഉമർ (", "ഖലീഫ", "caliph"],
   "heart-and-character": ["ഖൽബ", "heart", "ഹൃദയ", "ഇഖ്ലാസ", "ikhlas", "സ്വഭാവ", "character", "akhlaq", "അഖ്ലാഖ", "ക്ഷമ", "സബ്ർ", "patience",
     "തഖ്വ", "taqwa", "തവക്കുൽ", "ശുക്ർ", "നന്ദി", "അസൂയ", "അഹങ്കാര", "സകീന", "സക്കീന"],
 };
+
+/**
+ * Words that a theme always leaves out, on top of what an editor types on the Desk: events that only mention a theme word
+ * (a prize day for the Quran course), and longer words that happen to hold one ("ശാസ്ത്രീയ" holds "സ്ത്രീ", "സ്മരണ" holds "മരണ").
+ */
+export const THEME_SKIP_WORDS: Record<string, string[]> = {
+  "*": ["സമ്മാന", "പ്രചരണോദ്ഘാടന", "graduation", "arts day"],
+  women: ["ശാസ്ത്രീ"],
+  "death-and-hereafter": ["ചരിത്ര സ്മരണ", "ദൈവസ്മരണ"],
+  "understanding-the-quran": ["യൗമുൽ ഖുർആൻ", "learn the quran program", "ഒമ്പതാം ഘട്ടം സിലബസ്"],
+};
+/** Every word a theme leaves out: the editor's and the built-in ones. */
+export const themeSkipWords = (slug: string, editor: string[]) => [...editor, ...THEME_SKIP_WORDS["*"], ...(THEME_SKIP_WORDS[slug] ?? [])];
 
 /** Programmes that hold events rather than teaching, left out of every theme. */
 export const THEME_SKIP_PROGRAMMES = ["madrasa", "al_fitrah", "campaign", "inauguration", "clips"];

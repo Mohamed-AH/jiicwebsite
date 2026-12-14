@@ -40,7 +40,7 @@ test("total time", () => {
   assert.deepEqual(totalTime([{ duration_s: 3600 }, { duration_s: 1500 }, { duration_s: null }]), { h: 1, m: 25 });
 });
 
-import { THEME_WORDS, parseWords, themeMatcher } from "../src/lib/videos/series-core.ts";
+import { THEME_WORDS, parseWords, themeMatcher, themeSkipWords } from "../src/lib/videos/series-core.ts";
 
 test("themes match parts of words, either Malayalam spelling, any case, and honour words to leave out", () => {
   const m = themeMatcher(["മക്കൾ", "Parenting"], ["promo"]);
@@ -56,4 +56,17 @@ test("parseWords splits lines and commas, drops one-letter words and repeats, an
   assert.deepEqual(parseWords(" മരണ \nഖബ്ർ, death\nx\nമരണ"), ["മരണ", "ഖബ്ർ", "death"]);
   assert.equal(parseWords("  \n "), null);
   assert.ok(Object.values(THEME_WORDS).every((w) => w.length > 0));
+});
+
+test("themes leave out titles that only hold a theme word inside another word or a speaker's name", () => {
+  const theme = (slug: string) => themeMatcher(THEME_WORDS[slug], themeSkipWords(slug, []));
+  assert.equal(theme("women")("SLEEP & WIN - ഉറക്കിന്റെ ശാസ്ത്രീയതയും"), false);
+  assert.equal(theme("women")("ഇസ്‌ലാം മുസ്‌ലിമിന്റെ അഭിമാനം"), false);
+  assert.equal(theme("women")("പീസ് സ്‌കൂൾ പാഠ്യ പദ്ധതിയിൽ മത സ്പർദ്ധയോ ?"), false);
+  assert.equal(theme("women")("സ്ത്രീ കുടുംബത്തിലും സമൂഹത്തിലും"), true);
+  assert.equal(theme("life-of-the-prophet")("അടങ്ങി ഇരിക്കുക ആരാധനകളുമായി : നസീറുദ്ദീൻ റഹ്‌മാനി"), false);
+  assert.equal(theme("companions")("റമദാനിനോടൊപ്പം പാപരഹിതരാവാം - അബൂബക്കർ ഫാറൂഖി"), false);
+  assert.equal(theme("death-and-hereafter")("ദൈവസ്മരണ പ്രാധാന്യവും പ്രസക്തിയും"), false);
+  assert.equal(theme("death-and-hereafter")("മരണ സ്‌മരണ - മമ്മുട്ടി മുസ്‌ലിയാർ"), true);
+  assert.equal(theme("understanding-the-quran")("ലേൺ ദി ഖുർആൻ: സംഗമവും സമ്മാന ദാനവും"), false);
 });
