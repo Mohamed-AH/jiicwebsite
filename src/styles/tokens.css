@@ -1,45 +1,47 @@
 /*
- * JIIC design tokens: "Forest and Ivory" (14 Dec 2026).
- * White pages and ivory bands, forest green for the brand and headings, a softer green for
- * buttons and links, and gold kept for small highlights and dividers only.
- * Contrast (light): green-600 on white 5.2:1, forest on white 12.1:1, gold on forest 5.2:1.
+ * JIIC design tokens: "Navy and Gold" preview (17 Dec 2026).
+ * The variable names still say green and brass so every component follows without changes:
+ * green-* now holds navy and blue, brass holds gold.
+ * Gold is used only on navy, or as a gold fill with navy text, never as text on white (1.5:1).
+ * Contrast (light): white on navy 13:1, gold on navy 8.6:1, navy on gold 8.6:1,
+ * link blue on white 6.0:1, captions on white 6.3:1, light-blue arrows on navy 5.4:1.
  */
 :root {
   color-scheme: light;
 
   /* Core palette */
-  --ink: #1b2a24;          /* body text */
-  --green-950: #0f2a22;
-  --green-900: #183c32;    /* forest: brand, headings, footer, top bar */
-  --green-800: #1f4a3d;
-  --green-700: #2f5d4a;
-  --green-600: #47775d;    /* buttons and links, 5.2:1 on white */
-  --green-200: #cfe0d5;
-  --green-100: #e6efe9;
+  --ink: #1c2333;          /* body text */
+  --green-950: #121b3d;
+  --green-900: #1f2f5c;    /* navy: brand, header, headings, footer */
+  --green-800: #273a6e;
+  --green-700: #174a99;
+  --green-600: #1d5fc4;    /* blue: buttons and links, 6.0:1 on white */
+  --green-200: #cdd8f0;
+  --green-100: #e8eef9;
   --laterite: #b4532f;     /* live and today markers only */
   --laterite-700: #96421f;
   --laterite-300: #e58a63;
-  --brass: #c7a566;        /* gold: dividers, ornaments, icons on forest */
-  --brass-200: #ead9b0;
-  --brass-ink: #8a6a2c;    /* gold as small text on white, 5:1 */
+  --brass: #ffcd00;        /* gold: on navy only, or as a fill with navy text */
+  --brass-200: #ffe680;
+  --brass-ink: #1d5fc4;    /* small labels on white are blue, never gold */
   --paper: #ffffff;        /* page */
   --paper-2: #ffffff;      /* cards */
-  --paper-3: #f5f3eb;      /* ivory bands */
-  --dust: #5b6660;         /* captions and meta, 6:1 on white */
-  --on-green: #f7f5ee;
-  --on-green-muted: #c3d3c9;
+  --paper-3: #f3f5f9;      /* light grey-blue bands */
+  --dust: #566079;         /* captions and meta, 6.3:1 on white */
+  --on-green: #ffffff;
+  --on-green-muted: #c9d1e6;
 
   /* The same colours as red-green-blue channels, so tints work on older phones too
      (iOS 15 has no color-mix): rgb(var(--brass-rgb) / 20%) */
-  --brass-rgb: 199 165 102;
-  --green-950-rgb: 15 42 34;
-  --green-900-rgb: 24 60 50;
-  --on-green-rgb: 247 245 238;
+  --brass-rgb: 255 205 0;
+  --green-950-rgb: 18 27 61;
+  --green-900-rgb: 31 47 92;
+  --on-green-rgb: 255 255 255;
   --laterite-rgb: 180 83 47;
-  --accent-rgb: 71 119 93;
+  --accent-rgb: 29 95 196;
   --bg-rgb: 255 255 255;
-  --mix-green-paper: #dde9e1;
-  --mix-brass-paper: #ebe2ce;
+  --mix-green-paper: #dbe2f0;
+  --mix-brass-paper: #fff3c4;
 
   /* Semantic aliases: components use these, themes swap them */
   --bg: var(--paper);
@@ -107,48 +109,48 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="day"]) {
     color-scheme: dark;
-    --ink: #e8e4d8;
-    --paper: #0e1a16;
-    --paper-2: #14241f;
-    --paper-3: #112019;
-    --green-600: #7fb497;
-    --green-700: #9cc7ae;
-    --green-100: #1a2f28;
-    --brass-ink: #d4b678;
-    --dust: #a9b3ad;
-    --heading: #f1ede2;
-    --link-hover: #c4e0cf;
-    --on-accent: #0b1712;
-    --line: rgb(232 228 216 / 12%);
-    --rule: rgb(232 228 216 / 16%);
-    --rule-strong: rgb(232 228 216 / 34%);
-    --accent-rgb: 127 180 151;
-    --bg-rgb: 14 26 22;
-    --mix-green-paper: #95a59c;
-    --mix-brass-paper: #393d2a;
-    --field: #14241f;
+    --ink: #e6e9f2;
+    --paper: #0d1430;
+    --paper-2: #141d40;
+    --paper-3: #10183a;
+    --green-600: #8fb4ff;
+    --green-700: #b3ccff;
+    --green-100: #1b2650;
+    --brass-ink: #ffd84d;
+    --dust: #a9b1c8;
+    --heading: #f2f4fa;
+    --link-hover: #cfe0ff;
+    --on-accent: #0d1430;
+    --line: rgb(230 233 242 / 12%);
+    --rule: rgb(230 233 242 / 16%);
+    --rule-strong: rgb(230 233 242 / 34%);
+    --accent-rgb: 143 180 255;
+    --bg-rgb: 13 20 48;
+    --mix-green-paper: #8d9bbf;
+    --mix-brass-paper: #3a3a22;
+    --field: #141d40;
   }
 }
 :root[data-theme="isha"] {
   color-scheme: dark;
-  --ink: #e8e4d8;
-  --paper: #0e1a16;
-  --paper-2: #14241f;
-  --paper-3: #112019;
-  --green-600: #7fb497;
-  --green-700: #9cc7ae;
-  --green-100: #1a2f28;
-  --brass-ink: #d4b678;
-  --dust: #a9b3ad;
-  --heading: #f1ede2;
-  --link-hover: #c4e0cf;
-  --on-accent: #0b1712;
-  --line: rgb(232 228 216 / 12%);
-  --rule: rgb(232 228 216 / 16%);
-  --rule-strong: rgb(232 228 216 / 34%);
-  --accent-rgb: 127 180 151;
-  --bg-rgb: 14 26 22;
-  --mix-green-paper: #95a59c;
-  --mix-brass-paper: #393d2a;
-  --field: #14241f;
+  --ink: #e6e9f2;
+  --paper: #0d1430;
+  --paper-2: #141d40;
+  --paper-3: #10183a;
+  --green-600: #8fb4ff;
+  --green-700: #b3ccff;
+  --green-100: #1b2650;
+  --brass-ink: #ffd84d;
+  --dust: #a9b1c8;
+  --heading: #f2f4fa;
+  --link-hover: #cfe0ff;
+  --on-accent: #0d1430;
+  --line: rgb(230 233 242 / 12%);
+  --rule: rgb(230 233 242 / 16%);
+  --rule-strong: rgb(230 233 242 / 34%);
+  --accent-rgb: 143 180 255;
+  --bg-rgb: 13 20 48;
+  --mix-green-paper: #8d9bbf;
+  --mix-brass-paper: #3a3a22;
+  --field: #141d40;
 }

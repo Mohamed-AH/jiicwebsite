@@ -4,16 +4,20 @@ import Icon from "./Icon.astro";
 import { mainNav, navGroupHas, site } from "../lib/site";
 import { formatLong, formatHijri } from "../lib/dates";
 import { ui, lp, otherLangHref, type Lang } from "../lib/i18n";
+import { CHROME, SITE, SINGLE_LANGUAGE } from "../lib/chrome";
 interface Props { path: string; lang: Lang }
-const { path, lang } = Astro.props;
+const { path, lang: pageLang } = Astro.props;
+// The header speaks CHROME (English) while its links open the site's pages
+const lang: Lang = SINGLE_LANGUAGE ? CHROME : pageLang;
+const linkLang: Lang = SINGLE_LANGUAGE ? SITE : pageLang;
 const t = ui(lang);
 const other: Lang = lang === "ml" ? "en" : "ml";
 const label = (item: { label: string; ml: string }) => (lang === "ml" ? item.ml : item.label);
-const inGroup = (item: (typeof mainNav)[number]) => navGroupHas(item, path, (h) => lp(lang, h));
+const inGroup = (item: (typeof mainNav)[number]) => navGroupHas(item, path, (h) => lp(linkLang, h));
 const now = new Date();
 const mobile = site.mobiles[0];
 ---
-<div class="topbar">
+<div class="topbar" lang={lang}>
   <div class="wrap topbar-row">
     <p class="tb-date">
       <time datetime={now.toISOString().slice(0, 10)}>{formatLong(now, lang)}</time>
@@ -30,9 +34,9 @@ const mobile = site.mobiles[0];
     </div>
   </div>
 </div>
-<header class="site-header">
+<header class="site-header" lang={lang}>
   <div class="wrap header-row">
-    <a class="lockup" href={lp(lang, "/")} aria-label={t.homeLink(lang === "ml" ? site.nameMl : site.name)}>
+    <a class="lockup" href={lp(linkLang, "/")} aria-label={t.homeLink(lang === "ml" ? site.nameMl : site.name)}>
       <Emblem variant="mark" size={52} title="" class="lockup-emblem" />
       <span class="lockup-text" aria-hidden="true">
         <span class="lockup-ml" lang="ml">ജിദ്ദ ഇന്ത്യൻ <span class="nobr">ഇസ്‌ലാഹി സെന്റർ</span></span>
@@ -44,11 +48,11 @@ const mobile = site.mobiles[0];
       <ul role="list">
         {mainNav.map((item) => (
           <li class:list={["nav-item", { "has-children": item.children }]}>
-            <a href={lp(lang, item.href)} aria-current={path === lp(lang, item.href) ? "page" : undefined} class:list={{ here: inGroup(item) }}>{label(item)}</a>
+            <a href={lp(linkLang, item.href)} aria-current={path === lp(linkLang, item.href) ? "page" : undefined} class:list={{ here: inGroup(item) }}>{label(item)}</a>
             {item.children && (
               <ul class="submenu" role="list">
                 {item.children.map((c) => (
-                  <li><a href={lp(lang, c.href)} aria-current={path === lp(lang, c.href) ? "page" : undefined}>{label(c)}</a></li>
+                  <li><a href={lp(linkLang, c.href)} aria-current={path === lp(linkLang, c.href) ? "page" : undefined}>{label(c)}</a></li>
                 ))}
               </ul>
             )}
@@ -59,9 +63,9 @@ const mobile = site.mobiles[0];
 
     <div class="header-actions">
       <slot name="actions" />
-      <a class="lang-switch" href={otherLangHref(Astro.url, other)} hreflang={other} lang={other} aria-label={t.langSwitchLabel} data-lang-switch>
+      {!SINGLE_LANGUAGE && <a class="lang-switch" href={otherLangHref(Astro.url, other)} hreflang={other} lang={other} aria-label={t.langSwitchLabel} data-lang-switch>
         {other === "ml" ? <span class="ls-ml">മലയാളം</span> : <span class="ls-en">English</span>}
-      </a>
+      </a>}
       <button class="theme-toggle" type="button" data-theme-toggle aria-label={t.themeToggle}>
         <Icon name="moon" class="i-moon" />
         <Icon name="sun" class="i-sun" />
@@ -107,9 +111,9 @@ const mobile = site.mobiles[0];
   .lockup-ml { font-family: var(--font-ml-display); font-weight: 700; font-size: clamp(0.98rem, 0.9rem + 0.35vw, 1.15rem); color: var(--heading); line-height: 1.4; }
   .lockup-en { font-family: var(--font-body); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--label); }
   .nobr { white-space: nowrap; }
-  :global(html:lang(en)) .lockup-text { display: flex; flex-direction: column-reverse; }
-  :global(html:lang(en)) .lockup-en { font-size: clamp(0.98rem, 0.9rem + 0.35vw, 1.12rem); text-transform: none; letter-spacing: -0.01em; font-weight: 700; color: var(--heading); }
-  :global(html:lang(en)) .lockup-ml { font-size: 0.82rem; font-weight: 600; color: var(--label); }
+  :global(.site-header:lang(en)) .lockup-text { display: flex; flex-direction: column-reverse; }
+  :global(.site-header:lang(en)) .lockup-en { font-size: clamp(0.98rem, 0.9rem + 0.35vw, 1.12rem); text-transform: none; letter-spacing: -0.01em; font-weight: 700; color: var(--heading); }
+  :global(.site-header:lang(en)) .lockup-ml { font-size: 0.82rem; font-weight: 600; color: var(--label); }
 
   .primary-nav { display: none; margin-inline-start: auto; }
   .primary-nav > ul { display: flex; gap: 0.25rem; padding: 0; }
@@ -185,12 +189,12 @@ const mobile = site.mobiles[0];
   }
   /* Malayalam menu labels are longer and the page width is capped, so Malayalam keeps the compact header on every wide screen */
   @media (min-width: 1280px) {
-    :global(html:lang(ml)) .lockup-text { max-inline-size: 11rem; }
-    :global(html:lang(ml)) .lockup-en { display: none; }
-    :global(html:lang(ml)) .nav-item > a { padding-inline: 0.7rem; }
-    :global(html:lang(ml)) .nav-item > a::after { inset-inline: 0.7rem; }
-    :global(html:lang(ml)) .has-children > a { padding-inline-end: 1.5rem; }
-    :global(html:lang(ml)) .header-row { gap: var(--space-s); }
+    :global(.site-header:lang(ml)) .lockup-text { max-inline-size: 11rem; }
+    :global(.site-header:lang(ml)) .lockup-en { display: none; }
+    :global(.site-header:lang(ml)) .nav-item > a { padding-inline: 0.7rem; }
+    :global(.site-header:lang(ml)) .nav-item > a::after { inset-inline: 0.7rem; }
+    :global(.site-header:lang(ml)) .has-children > a { padding-inline-end: 1.5rem; }
+    :global(.site-header:lang(ml)) .header-row { gap: var(--space-s); }
   }
   @media (max-width: 700px) {
     .header-row { min-block-size: 4rem; padding-block: 0.35rem; gap: var(--space-s); }
@@ -213,5 +217,42 @@ const mobile = site.mobiles[0];
     .lockup-en { display: none; }
     .header-actions { gap: 0.4rem; }
     .lang-switch { padding-inline: 0.7rem; }
+  }
+  /* Navy and Gold preview: a navy header with white capitals, a gold line under the current section,
+     and the English name first (the header speaks English, the pages Malayalam) */
+  .topbar { background: var(--green-950); border-block-end: 1px solid rgb(255 255 255 / 10%); }
+  .site-header {
+    background: var(--green-900); border-block-end: 0;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: 0 8px 24px -16px rgb(var(--green-950-rgb) / 60%);
+  }
+  .lockup, .lockup:hover { color: #fff; }
+  .lockup :global(.lockup-emblem) { background: #fff; border-radius: 50%; padding: 3px; }
+  :global(.site-header:lang(en)) .lockup-en { color: #fff; }
+  :global(.site-header:lang(en)) .lockup-ml { color: var(--on-green-muted); }
+  :global(.site-header:lang(ml)) .lockup-ml { color: #fff; }
+  :global(.site-header:lang(ml)) .lockup-en { color: var(--brass); }
+  .nav-item > a {
+    color: #fff; text-transform: uppercase; letter-spacing: 0.09em; font-size: 0.84rem; font-weight: 650;
+  }
+  .nav-item > a::after { block-size: 3px; inset-block-end: 6px; background: var(--brass); }
+  .nav-item > a:hover, .nav-item > a.here { color: #fff; }
+  .submenu { background: var(--green-950); border-color: rgb(255 255 255 / 12%); }
+  .submenu a { color: #fff; }
+  .submenu a:hover { background: rgb(255 255 255 / 8%); color: #fff; }
+  .submenu a[aria-current="page"] { background: rgb(255 255 255 / 8%); color: var(--brass); }
+  .theme-toggle { color: #fff; border-color: rgb(255 255 255 / 28%); }
+  .theme-toggle:hover { background: rgb(255 255 255 / 10%); border-color: var(--brass); }
+  .site-header :global(.admissions-btn) { --btn-bg: var(--brass); --btn-fg: var(--green-950); border-color: var(--brass); color: var(--green-950); }
+  .site-header :global(.admissions-btn:hover) { --btn-bg: var(--brass-200); background: var(--brass-200); }
+  .site-header :global(.admissions-btn .lamp) { background: var(--green-950); }
+  /* English header: on narrow screens keep the English name and drop the Malayalam line */
+  @media (min-width: 1080px) and (max-width: 1279px) {
+    :global(.site-header:lang(en)) .lockup-en { display: block; }
+    :global(.site-header:lang(en)) .lockup-ml { display: none; }
+  }
+  @media (max-width: 560px) {
+    :global(.site-header:lang(en)) .lockup-en { display: block; }
+    :global(.site-header:lang(en)) .lockup-ml { display: none; }
   }
 </style>
