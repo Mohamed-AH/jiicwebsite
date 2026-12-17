@@ -23,7 +23,7 @@ const titleId = `notice-${n.id}`;
     {img ? (
       <img src={img} alt={n.image_alt ?? ""} width={n.image_w ?? 800} height={n.image_h ?? 1000} loading={index > 0 ? "lazy" : "eager"} decoding="async" />
     ) : (
-      <div class="poster-text" aria-hidden="true"><Emblem variant="mark" size={84} title="" class="poster-mark" /></div>
+      <div class="poster-text" aria-hidden="true"><Emblem variant="mark" size={64} title="" class="poster-mark" /></div>
     )}
     <span class="chip">{labels[n.type]}</span>
   </div>
@@ -59,12 +59,14 @@ const titleId = `notice-${n.id}`;
   .poster-frame img { inline-size: 100%; block-size: 100%; object-fit: cover; view-transition-name: var(--vt, none); transition: transform 600ms var(--ease-out); }
   .notice:hover .poster-frame img { transform: scale(1.03); }
   /* Without a real poster, a shorter band keeps the card from filling a whole phone screen */
-  .poster-frame.no-img { aspect-ratio: 16 / 9; }
-  .poster-text { display: grid; place-items: center; block-size: 100%; text-align: center; padding: 1.5rem; background: radial-gradient(70% 60% at 50% 50%, rgb(var(--green-900-rgb) / 92%), transparent); }
+  .poster-frame.no-img { aspect-ratio: 2 / 1; background: var(--green-100); border-block-end: 1px solid var(--line); }
+  .poster-text { display: grid; place-items: center; block-size: 100%; text-align: center; padding: 1.5rem; }
+  .no-img .poster-text { opacity: 0.9; }
   .poster-text .display { color: var(--brass-200); font-size: var(--step-2); font-weight: 700; line-height: 1.4; text-wrap: balance; }
   .chip {
     position: absolute; inset-block-start: 14px; inset-inline-start: 14px;
-    background: var(--paper); color: var(--green-900); font-size: var(--step--2); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    background: var(--paper); color: var(--green-900); font-size: var(--step--2); font-weight: 600; letter-spacing: 0.04em;
+    border: 1px solid var(--line);
     padding: 0.35rem 0.75rem; border-radius: var(--radius-pill); box-shadow: var(--shadow-1);
   }
   .chip::before { content: ""; display: inline-block; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--laterite); margin-inline-end: 0.45rem; vertical-align: 0.1em; }
