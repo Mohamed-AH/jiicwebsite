@@ -8,6 +8,7 @@ import MobileDock from "../components/MobileDock.astro";
 import AdmissionsButton from "../components/AdmissionsButton.astro";
 import { site } from "../lib/site";
 import { ui, lp, stripLang, type Lang } from "../lib/i18n";
+import { CHROME, SITE, SINGLE_LANGUAGE } from "../lib/chrome";
 
 interface Props {
   title: string;
@@ -34,6 +35,9 @@ const {
   canonicalUrl,
 } = Astro.props;
 const t = ui(lang);
+// The header and footer language, and the language their links open
+const chromeLang: Lang = SINGLE_LANGUAGE ? CHROME : lang;
+const linkLang: Lang = SINGLE_LANGUAGE ? SITE : lang;
 const path = Astro.url.pathname;
 const bare = stripLang(path);
 const isHome = bare === "/";
@@ -66,7 +70,7 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
     <title>{fullTitle}</title>
     <meta name="description" content={desc} />
     <link rel="canonical" href={canonical} />
-    {!noindex && !canonicalUrl && (
+    {!noindex && !canonicalUrl && !SINGLE_LANGUAGE && (
       <>
         <link rel="alternate" hreflang="en" href={alternates.en} />
         <link rel="alternate" hreflang="ml" href={alternates.ml} />
@@ -74,7 +78,7 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
       </>
     )}
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    <meta name="theme-color" content="#0B3D2E" />
+    <meta name="theme-color" content="#1F2F5C" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -88,14 +92,15 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="alternate" type="application/rss+xml" title="JIIC news" href="/news/rss.xml" />
-    <script is:inline>
+    <script is:inline define:vars={{ SINGLE: SINGLE_LANGUAGE }}>
       // Before first paint: apply the saved day or night choice, and open the reader's saved language.
       // Malayalam lives at the plain addresses and English under /en; the switch links save the choice (below).
       try {
         const t = localStorage.getItem("jiic-theme");
         if (t === "day" || t === "isha") document.documentElement.dataset.theme = t;
         const want = localStorage.getItem("jiic-lang");
-        if ((want === "en" || want === "ml") && want !== document.documentElement.lang) {
+        if (SINGLE) localStorage.removeItem("jiic-lang");
+        else if ((want === "en" || want === "ml") && want !== document.documentElement.lang) {
           const bare = location.pathname.replace(/^\/en(?=\/|$)/, "") || "/";
           const to = want === "en" ? (bare === "/" ? "/en/" : "/en" + bare) : bare;
           if (to !== location.pathname) location.replace(to + location.search + location.hash);
@@ -109,15 +114,15 @@ const ld = [org, ...(Array.isArray(jsonLd) ? jsonLd : jsonLd ? [jsonLd] : [])];
     <a class="skip-link" href="#main">{t.skip}</a>
     {demo && <p class="demo-banner" role="note">{t.demo}</p>}
     <SiteHeader path={path} lang={lang}>
-      <AdmissionsButton slot="actions" server:defer variant="header" lang={lang} />
+      <AdmissionsButton slot="actions" server:defer variant="header" lang={chromeLang} />
     </SiteHeader>
     <main id="main" tabindex="-1">
       <slot />
     </main>
     <SiteFooter lang={lang} />
     <MobileDock path={path} lang={lang}>
-      <AdmissionsButton slot="pinned" server:defer variant="sheet" lang={lang}>
-        <a slot="fallback" class="btn btn-ghost" href={lp(lang, "/admissions/")}>{t.admissions}</a>
+      <AdmissionsButton slot="pinned" server:defer variant="sheet" lang={chromeLang}>
+        <a slot="fallback" class="btn btn-ghost" href={lp(linkLang, "/admissions/")}>{ui(chromeLang).admissions}</a>
       </AdmissionsButton>
     </MobileDock>
     <script is:inline>

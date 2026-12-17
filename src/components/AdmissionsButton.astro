@@ -3,10 +3,11 @@
 import { admissionNotice } from "../lib/data";
 import Icon from "./Icon.astro";
 import { ui, lp, type Lang } from "../lib/i18n";
+import { SITE, SINGLE_LANGUAGE } from "../lib/chrome";
 interface Props { variant?: "header" | "sheet"; lang?: Lang }
 const { variant = "header", lang = "ml" } = Astro.props;
 const t = ui(lang);
-const href = lp(lang, "/admissions/");
+const href = lp(SINGLE_LANGUAGE ? SITE : lang, "/admissions/");
 let open = false;
 try { open = Boolean(await admissionNotice()); } catch { open = false; }
 Astro.response.headers.set("Cache-Control", "public, max-age=0, s-maxage=60");

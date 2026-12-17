@@ -4,8 +4,11 @@ import Emblem from "./Emblem.astro";
 import Icon from "./Icon.astro";
 import { mainNav, site } from "../lib/site";
 import { ui, lp, otherLangHref, type Lang } from "../lib/i18n";
+import { CHROME, SITE, SINGLE_LANGUAGE } from "../lib/chrome";
 interface Props { lang?: Lang }
-const { lang = "ml" } = Astro.props;
+const { lang: pageLang = "ml" } = Astro.props;
+const lang: Lang = SINGLE_LANGUAGE ? CHROME : pageLang;
+const linkLang: Lang = SINGLE_LANGUAGE ? SITE : pageLang;
 const t = ui(lang);
 const other: Lang = lang === "ml" ? "en" : "ml";
 const year = new Date().getFullYear();
@@ -14,7 +17,7 @@ const group = (href: string) => mainNav.find((n) => n.href === href)?.children ?
 const quick = [...group("/classes/"), ...group("/videos/"), { label: t.admissions, ml: t.admissions, href: "/admissions/" }, ...group("/about/").filter((c) => c.href !== "/about/")];
 const education = group("/learn/");
 ---
-<footer class="site-footer on-green">
+<footer class="site-footer on-green" lang={lang}>
   <div class="wrap footer-grid">
     <div class="footer-brand">
       <div class="f-lockup">
@@ -30,21 +33,21 @@ const education = group("/learn/");
         <a href={site.social.youtube} aria-label={t.fYoutube}><Icon name="youtube" size={20} /></a>
         <a href={site.social.facebook} aria-label={t.fFacebook}><Icon name="facebook" size={20} /></a>
         <a href={site.social.instagram} aria-label={t.fInstagram}><Icon name="instagram" size={20} /></a>
-        <a class="f-lang" href={otherLangHref(Astro.url, other)} hreflang={other} lang={other} data-lang-switch>{other === "ml" ? "മലയാളം" : "English"}</a>
+        {!SINGLE_LANGUAGE && <a class="f-lang" href={otherLangHref(Astro.url, other)} hreflang={other} lang={other} data-lang-switch>{other === "ml" ? "മലയാളം" : "English"}</a>}
       </div>
     </div>
 
     <nav class="footer-col" aria-labelledby="f-quick">
       <h2 class="f-head" id="f-quick">{t.fQuick}</h2>
       <ul role="list" class="f-list f-links">
-        {quick.map((n) => <li><a href={lp(lang, n.href)}>{label(n)}</a></li>)}
+        {quick.map((n) => <li><a href={lp(linkLang, n.href)}>{label(n)}</a></li>)}
       </ul>
     </nav>
 
     <nav class="footer-col" aria-labelledby="f-edu">
       <h2 class="f-head" id="f-edu">{t.fEducation}</h2>
       <ul role="list" class="f-list f-links">
-        {education.map((n) => <li><a href={lp(lang, n.href)}>{label(n)}</a></li>)}
+        {education.map((n) => <li><a href={lp(linkLang, n.href)}>{label(n)}</a></li>)}
       </ul>
     </nav>
 
@@ -112,7 +115,7 @@ const education = group("/learn/");
     transition: color 160ms;
   }
   .f-list a:hover, .f-action:hover { color: var(--brass-200); }
-  .f-list a, address { color: #d3ddd4; }
+  .f-list a, address { color: #d9dfef; }
   .f-links a::before { content: ""; inline-size: 5px; block-size: 5px; border-radius: 50%; background: rgb(var(--brass-rgb) / 70%); flex: none; }
   .f-list :global(svg), .f-action :global(svg) { color: var(--brass); flex: none; }
   .f-action { margin-block: 0.3rem 0.4rem; font-weight: 700; color: var(--on-green); }
