@@ -154,10 +154,10 @@ a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
   min-block-size: 46px; padding: 0.7em 1.35em;
   border: 1.5px solid var(--btn-bg); border-radius: var(--radius-pill);
   background: var(--btn-bg); color: var(--btn-fg);
-  font-family: inherit; font-weight: 650; font-size: var(--step--1); letter-spacing: 0.005em;
+  font-family: inherit; font-weight: 600; font-size: var(--step--1); letter-spacing: 0;
   text-decoration: none; line-height: 1.2;
   transition: background-color 180ms var(--ease-out), color 180ms, transform 180ms var(--ease-out), box-shadow 180ms;
-  box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--btn-bg) 80%, transparent);
+  box-shadow: 0 4px 12px -6px color-mix(in oklab, var(--btn-bg) 60%, transparent);
 }
 .btn:hover { --btn-bg: var(--accent-hover); color: var(--btn-fg); transform: translateY(-1px); }
 .btn:active { transform: translateY(1px); box-shadow: none; }
