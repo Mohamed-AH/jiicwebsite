@@ -23,7 +23,7 @@ const label = pickText(lang, home.cardsLabel, home.cardsLabel_ml) || t.hlLabel;
           {it.sub && <p class="hl-sub">{it.sub}</p>}
           {it.slug && open.has(it.slug) && <span class="hl-open">{t.admissionsOpen}</span>}
         </div>
-        <span class="hl-arr" aria-hidden="true">→</span>
+        <span class="hl-arr" aria-hidden="true"><Icon name="arrow" size={18} /></span>
       </li>
     ))}
   </ul>

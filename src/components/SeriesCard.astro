@@ -2,6 +2,7 @@
 /** A series on the Series page, the Videos page and the home page: cover, name, parts and running time. The whole card is one link. */
 import { ui, lp, pick, type Lang } from "../lib/i18n";
 import type { Series } from "../lib/videos/series";
+import Icon from "./Icon.astro";
 interface Props { s: Series; lang?: Lang; heading?: "h2" | "h3" }
 const { s, lang = "ml", heading = "h3" } = Astro.props;
 const t = ui(lang);
@@ -11,7 +12,7 @@ const cover = s.cover ?? (s.first ? `https://i.ytimg.com/vi/${s.first.id}/hqdefa
 <article class="series-card" data-series={s.order === "newest" ? undefined : s.slug} data-continue={t.seriesContinue(999).replace("999", "{n}")}>
   <div class="sc-cover">
     {cover && <img src={cover} alt="" loading="lazy" decoding="async" width="480" height="360" />}
-    <span class="sc-count" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 6h12M4 11h12M4 16h8M17 14l5 3-5 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{s.count}</span>
+    <span class="sc-count" aria-hidden="true"><Icon name="list-video" size={16} stroke={2} />{s.count}</span>
   </div>
   <div class="sc-body">
     <H class="sc-title"><a href={lp(lang, `/videos/series/${s.slug}/`)}>{pick(lang, s.title, s.titleMl)}</a></H>

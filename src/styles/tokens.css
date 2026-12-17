@@ -63,10 +63,10 @@
   --field: #ffffff;
 
   /* Type families */
-  --font-display: "Inter Variable", "Inter", "Noto Sans Malayalam Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Inter Variable", "Inter", "Noto Sans Malayalam Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-ml: "Noto Sans Malayalam Variable", "Noto Sans Malayalam", "Manjari", "Inter Variable", sans-serif;
-  --font-ml-display: "Noto Sans Malayalam Variable", "Noto Sans Malayalam", "Manjari", sans-serif;
+  --font-display: "Poppins", "Manjari", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Poppins", "Manjari", ui-sans-serif, system-ui, sans-serif;
+  --font-ml: "Manjari", "Poppins", "Noto Sans Malayalam", sans-serif;
+  --font-ml-display: "Manjari", "Poppins", "Noto Sans Malayalam", sans-serif;
   --font-ar: "Amiri", "Noto Naskh Arabic", serif;
   --font-kufi: "Reem Kufi", "Amiri", sans-serif;
 

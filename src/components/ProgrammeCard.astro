@@ -14,7 +14,7 @@ const t = ui(lang);
   <h3><a href={lp(lang, `/learn/${slug}/`)}>{ml ? nameMl : name}</a></h3>
   {!ml && <p class="prog-alt" lang="ml">{nameMl}</p>}
   <p class="prog-sum">{ml && summaryMl ? summaryMl : summary}</p>
-  <span class="prog-more" aria-hidden="true"><span class="arr">→</span></span>
+  <span class="prog-more" aria-hidden="true"><span class="arr"><Icon name="arrow" size={18} /></span></span>
 </article>
 <style>
   .prog {
@@ -36,7 +36,7 @@ const t = ui(lang);
   .prog-alt { color: var(--label); font-weight: 600; font-size: var(--step--1); }
   .prog-sum { font-size: var(--step--1); color: var(--fg-muted); line-height: 1.7; }
   .prog-more { margin-block-start: auto; padding-block-start: 0.6rem; font-size: var(--step--1); font-weight: 700; color: var(--accent); }
-  .arr { display: inline-block; transition: transform 200ms var(--ease-out); }
+  .arr { display: inline-flex; transition: transform 200ms var(--ease-out); }
   .prog:hover .arr { transform: translateX(3px); }
   :global([dir="rtl"]) .arr { transform: scaleX(-1); }
   .state { font-size: var(--step--2); font-weight: 700; letter-spacing: 0.04em; padding: 0.3rem 0.7rem; border-radius: var(--radius-pill); white-space: nowrap; }
