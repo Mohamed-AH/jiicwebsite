@@ -12,7 +12,7 @@ const t = ui(lang);
 const kinds = t.newsKinds;
 // Stories without a photo get a cover of their own: the icon follows the kind of story, and the colourway
 // steps along with the card's place in the row, so two neighbours never show the same block
-const coverIcon: Record<string, string> = { press: "print", announcement: "mail", report: "award", activity: "calendar" };
+const coverIcon: Record<string, string> = { press: "newspaper", announcement: "megaphone", report: "file", activity: "calendar" };
 const tone = `tone-${index % 3}`;
 const year = (n.published_at ?? "").slice(0, 4);
 ---
@@ -34,7 +34,7 @@ const year = (n.published_at ?? "").slice(0, 4);
     </p>
     <h3 lang={n.title_lang !== lang ? n.title_lang : undefined}><a href={href}>{n.title}</a></h3>
     {n.excerpt && <p class="nc-ex">{n.excerpt}</p>}
-    <span class="nc-more" aria-hidden="true"><span class="arr">→</span></span>
+    <span class="nc-more" aria-hidden="true"><span class="arr"><Icon name="arrow" size={18} /></span></span>
   </div>
 </article>
 <style>
@@ -73,7 +73,7 @@ const year = (n.published_at ?? "").slice(0, 4);
   .news-card:hover h3 a { color: var(--accent); }
   .nc-ex { font-size: var(--step--1); color: var(--fg-muted); line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .nc-more { margin-block-start: auto; padding-block-start: 0.4rem; font-size: var(--step--1); font-weight: 700; color: var(--accent); }
-  .arr { display: inline-block; transition: transform 200ms var(--ease-out); }
+  .arr { display: inline-flex; transition: transform 200ms var(--ease-out); }
   .news-card:hover .arr { transform: translateX(3px); }
   :global([dir="rtl"]) .arr { transform: scaleX(-1); }
   /* A card with no photo gets a slim pattern band, not a tall empty box */

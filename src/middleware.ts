@@ -3,6 +3,7 @@ import { waitUntil } from "cloudflare:workers";
 import { getDB } from "./lib/db";
 import { fillPressStories } from "./lib/news/fill";
 import { matchLegacy } from "./lib/legacy";
+import { SINGLE_LANGUAGE } from "./lib/chrome";
 import { loadContent } from "./lib/content";
 import { accessConfigured, editorFor, isLocalRequest, signedInEmail } from "./lib/desk/auth";
 
@@ -69,6 +70,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   try { context.locals.content = await loadContent(await getDB()); } catch { /* defaults are used */ }
   if (path === "/desk" || path.startsWith("/desk/")) return desk(context, next);
+  // One Malayalam site: the old English addresses open the same page in Malayalam
+  if (SINGLE_LANGUAGE && (path === "/en" || path.startsWith("/en/"))) {
+    return context.redirect((path.slice(3) || "/") + context.url.search, 301);
+  }
   const hit = matchLegacy(context.url);
   if (hit?.status === 301) return context.redirect(hit.location, 301);
   if (hit?.status === 410) {

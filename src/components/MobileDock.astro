@@ -6,8 +6,11 @@
 import Icon from "./Icon.astro";
 import { mainNav, site } from "../lib/site";
 import { ui, lp, otherLangHref, type Lang } from "../lib/i18n";
+import { CHROME, SITE, SINGLE_LANGUAGE } from "../lib/chrome";
 interface Props { path: string; lang?: Lang }
-const { path, lang = "ml" } = Astro.props;
+const { path, lang: pageLang = "ml" } = Astro.props;
+const lang: Lang = SINGLE_LANGUAGE ? CHROME : pageLang;
+const linkLang: Lang = SINGLE_LANGUAGE ? SITE : pageLang;
 const t = ui(lang);
 const other: Lang = lang === "ml" ? "en" : "ml";
 const label = (item: { label: string; ml: string }) => (lang === "ml" ? item.ml : item.label);
@@ -18,15 +21,15 @@ const dock = [
   { label: t.dockVideos, href: "/videos/", icon: "video" },
 ];
 const isCurrent = (href: string) => {
-  const h = lp(lang, href);
+  const h = lp(linkLang, href);
   return href === "/" ? path === h || path === h.replace(/\/$/, "") : path.startsWith(h);
 };
 ---
-<nav class="dock" aria-label={t.quickLinks}>
+<nav class="dock" lang={lang} aria-label={t.quickLinks}>
   <ul role="list">
     {dock.map((d) => (
       <li>
-        <a href={lp(lang, d.href)} aria-current={isCurrent(d.href) ? "page" : undefined}>
+        <a href={lp(linkLang, d.href)} aria-current={isCurrent(d.href) ? "page" : undefined}>
           <Icon name={d.icon} size={22} />
           <span>{d.label}</span>
         </a>
@@ -42,27 +45,27 @@ const isCurrent = (href: string) => {
 </nav>
 
 <div class="sheet-scrim" data-sheet-scrim hidden></div>
-<div id="menu-sheet" class="sheet on-green" popover aria-label={t.siteMenu}>
+<div id="menu-sheet" lang={lang} class="sheet on-green" popover aria-label={t.siteMenu}>
   <div class="sheet-grip" aria-hidden="true"></div>
   <div class="sheet-head">
     <p class="eyebrow">{t.menu}</p>
-    <a class="sheet-lang" href={otherLangHref(Astro.url, other)} hreflang={other} lang={other} data-lang-switch>{other === "ml" ? "മലയാളം" : "English"}</a>
+    {!SINGLE_LANGUAGE && <a class="sheet-lang" href={otherLangHref(Astro.url, other)} hreflang={other} lang={other} data-lang-switch>{other === "ml" ? "മലയാളം" : "English"}</a>}
     <button type="button" class="sheet-close" popovertarget="menu-sheet" popovertargetaction="hide" aria-label={t.closeMenu}>
       <Icon name="close" size={22} />
     </button>
   </div>
   <div class="sheet-pinned">
     <slot name="pinned" />
-    <a class="btn btn-ghost" href={lp(lang, "/videos/#live")}><Icon name="live" /> {t.watchLive}</a>
+    <a class="btn btn-ghost" href={lp(linkLang, "/videos/#live")}><Icon name="live" /> {t.watchLive}</a>
   </div>
   <ul class="sheet-list" role="list">
     {mainNav.map((item) => (
       <li>
-        <a href={lp(lang, item.href)} aria-current={isCurrent(item.href) ? "page" : undefined}>{label(item)}</a>
+        <a href={lp(linkLang, item.href)} aria-current={isCurrent(item.href) ? "page" : undefined}>{label(item)}</a>
         {/* the heading already opens its own page, so that page is not repeated as a chip */}
         {item.children && (
           <ul role="list">
-            {item.children.filter((c) => c.href !== item.href).map((c) => <li><a href={lp(lang, c.href)}>{label(c)}</a></li>)}
+            {item.children.filter((c) => c.href !== item.href).map((c) => <li><a href={lp(linkLang, c.href)}>{label(c)}</a></li>)}
           </ul>
         )}
       </li>

@@ -1,3 +1,4 @@
+import { SINGLE_LANGUAGE } from "../lib/chrome";
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
 import { newsList } from "../lib/data";
@@ -25,7 +26,7 @@ export const GET: APIRoute = async () => {
     for (const s of await listSpeakers()) paths.push(`/videos/speakers/${s.slug}/`);
   } catch {}
   const url = (lang: "ml" | "en", p: string) => x(new URL(lp(lang, p), site.url).href);
-  const entries = paths.flatMap((p) =>
+  const entries = SINGLE_LANGUAGE ? paths.map((p) => `<url><loc>${url("ml", p)}</loc></url>`) : paths.flatMap((p) =>
     LANGS.map(
       (l) => `<url><loc>${url(l, p)}</loc>${LANGS.map((a) => `<xhtml:link rel="alternate" hreflang="${a}" href="${url(a, p)}"/>`).join("")}<xhtml:link rel="alternate" hreflang="x-default" href="${url("ml", p)}"/></url>`,
     ),

@@ -19,7 +19,7 @@ body {
   color: var(--fg);
   font-family: var(--font-body);
   font-size: var(--step-0);
-  line-height: 1.65;
+  line-height: 1.7;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -46,21 +46,21 @@ table { border-collapse: collapse; }
 :is(h1, h2, h3, .display):lang(ml), :lang(ml) :is(h1, h2, h3, .display) {
   font-family: var(--font-ml-display);
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.5;
   letter-spacing: 0;
 }
 
-/* The Malayalam site: Noto Sans Malayalam throughout, regular for reading and 600-700 for headings.
+/* The Malayalam site: Manjari throughout, regular for reading and bold for headings.
    Malayalam letters join up, so no tracking; lines open up for the tall vowel signs, and
    Malayalam sits a touch smaller than Latin at the same size, so body text steps down only slightly. */
 html:lang(ml) {
   --font-display: var(--font-ml-display);
 }
-html:lang(ml) :is(h1, h2, h3, .display) { font-weight: 700; line-height: 1.42; }
+html:lang(ml) :is(h1, h2, h3, .display) { font-weight: 700; line-height: 1.5; }
 html:lang(ml) body {
   font-family: var(--font-ml);
-  font-size: clamp(0.97rem, 0.93rem + 0.18vw, 1.0625rem);
-  line-height: 1.85;
+  font-size: clamp(1rem, 0.97rem + 0.15vw, 1.0625rem);
+  line-height: 1.95;
 }
 /* Malayalam letters must never be tracked apart, whatever a component sets */
 html:lang(ml) * { letter-spacing: 0 !important; }
@@ -76,22 +76,22 @@ html:lang(ml) b, html:lang(ml) strong { font-weight: 700; }
 /* ---------- Type ---------- */
 h1, h2, h3, h4, .display {
   font-family: var(--font-display);
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
   color: var(--heading);
 }
 h1 { font-size: var(--step-4); }
 h2 { font-size: var(--step-2); }
-h3 { font-size: var(--step-1); line-height: 1.35; font-weight: 650; }
-h4 { font-size: var(--step-0); font-weight: 650; letter-spacing: 0; }
+h3 { font-size: var(--step-1); line-height: 1.4; font-weight: 600; }
+h4 { font-size: var(--step-0); font-weight: 600; letter-spacing: 0; }
 small, .meta { font-size: var(--step--1); color: var(--fg-muted); }
 /* Small section label: gold-ink caps with a short rule and a dot either side */
 .eyebrow {
   font-family: var(--font-body);
   font-size: var(--step--2);
-  font-weight: 650;
-  letter-spacing: 0.14em;
+  font-weight: 600;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--label);
 }
@@ -106,7 +106,7 @@ small, .meta { font-size: var(--step--1); color: var(--fg-muted); }
   opacity: 0.85;
 }
 .label-orn::after { transform: scaleX(-1); }
-html:lang(ml) .eyebrow { font-family: var(--font-ml); font-size: 0.86rem; font-weight: 600; }
+html:lang(ml) .eyebrow { font-family: var(--font-ml); font-size: 0.95rem; font-weight: 700; }
 strong, b { font-weight: 700; }
 
 a {
@@ -154,10 +154,10 @@ a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
   min-block-size: 46px; padding: 0.7em 1.35em;
   border: 1.5px solid var(--btn-bg); border-radius: var(--radius-pill);
   background: var(--btn-bg); color: var(--btn-fg);
-  font-family: inherit; font-weight: 650; font-size: var(--step--1); letter-spacing: 0.005em;
+  font-family: inherit; font-weight: 600; font-size: var(--step--1); letter-spacing: 0;
   text-decoration: none; line-height: 1.2;
   transition: background-color 180ms var(--ease-out), color 180ms, transform 180ms var(--ease-out), box-shadow 180ms;
-  box-shadow: 0 8px 20px -10px color-mix(in oklab, var(--btn-bg) 80%, transparent);
+  box-shadow: 0 4px 12px -6px color-mix(in oklab, var(--btn-bg) 60%, transparent);
 }
 .btn:hover { --btn-bg: var(--accent-hover); color: var(--btn-fg); transform: translateY(-1px); }
 .btn:active { transform: translateY(1px); box-shadow: none; }
@@ -173,9 +173,16 @@ a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
   display: inline-flex; align-items: center; gap: 0.4em; font-weight: 600; text-decoration: none;
   min-block-size: 44px;
 }
-.link-arrow::after { content: "→"; transition: transform 200ms var(--ease-out); }
+/* Lucide arrow-right, drawn in the text colour */
+.link-arrow::after {
+  content: ""; inline-size: 1.05em; block-size: 1.05em; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14'/%3E%3Cpath d='m12 5 7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 200ms var(--ease-out);
+}
 .link-arrow:hover::after { transform: translateX(4px); }
-[dir="rtl"] .link-arrow::after { content: "←"; }
+[dir="rtl"] .link-arrow::after { transform: scaleX(-1); }
+[dir="rtl"] .link-arrow:hover::after { transform: scaleX(-1) translateX(4px); }
 
 /* ---------- Surfaces and texture ---------- */
 .on-green {

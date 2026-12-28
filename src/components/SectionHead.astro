@@ -1,4 +1,5 @@
 ---
+import Icon from "./Icon.astro";
 /** Section heading: a small gold label with a dot-and-rule either side, the title, and a "see all" link. */
 interface Props { n?: number; eyebrow?: string; title: string; id?: string; href?: string; linkLabel?: string; level?: 2 | 3; center?: boolean }
 const { eyebrow, title, id, href, linkLabel = "See all", level = 2, center = false } = Astro.props;
@@ -9,7 +10,7 @@ const H = `h${level}` as "h2" | "h3";
     {eyebrow && <p class="eyebrow label-orn">{eyebrow}</p>}
     <H id={id}>{title}</H>
   </div>
-  {href && <a class="more" href={href}>{linkLabel}<span aria-hidden="true" class="arr">→</span></a>}
+  {href && <a class="more" href={href}>{linkLabel}<span aria-hidden="true" class="arr"><Icon name="arrow" size={16} /></span></a>}
 </div>
 <style>
   .section-head {
@@ -27,7 +28,7 @@ const H = `h${level}` as "h2" | "h3";
     transition: border-color 160ms, background-color 160ms, color 160ms;
   }
   .more:hover { border-color: var(--accent); background: var(--green-100); color: var(--accent); }
-  .arr { transition: transform 200ms var(--ease-out); }
+  .arr { display: inline-flex; transition: transform 200ms var(--ease-out); }
   .more:hover .arr { transform: translateX(3px); }
   :global([dir="rtl"]) .arr { transform: scaleX(-1); }
 </style>

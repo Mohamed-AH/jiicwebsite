@@ -33,15 +33,13 @@ const words = tx(h.title, h.title_ml).split(/\s+/).filter(Boolean);
 <style>
   .hero {
     position: relative; isolation: isolate; overflow: hidden;
-    background:
-      radial-gradient(55% 80% at 85% 40%, rgb(var(--brass-rgb) / 16%), transparent 70%),
-      var(--bg-sunk);
+    background: var(--bg-sunk);
   }
   /* faint eight-point-star lattice, fading out toward the text */
   .hero::before {
-    content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.55;
+    content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.28;
     background: url("/patterns/star-tile.svg") 0 0 / 64px 64px;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 55%, #000 100%); mask-image: linear-gradient(90deg, transparent 0%, #000 55%, #000 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 50%, #000 85%); mask-image: linear-gradient(90deg, transparent 0%, transparent 50%, #000 85%);
   }
   .hero-inner {
     display: grid; align-items: center; gap: var(--space-l);
@@ -55,7 +53,7 @@ const words = tx(h.title, h.title_ml).split(/\s+/).filter(Boolean);
   }
   .hero-title .w { display: inline-block; margin-inline-end: 0.24em; animation: rise 700ms var(--ease-out) both; animation-delay: calc(120ms + var(--i) * 60ms); }
   .hero-title .w:nth-child(3) { color: var(--accent); }
-  .hero-title:lang(ml), :global(html:lang(ml)) .hero-title { font-size: clamp(2rem, 1.45rem + 2.4vw, 2.875rem); line-height: 1.38; letter-spacing: 0; }
+  .hero-title:lang(ml), :global(html:lang(ml)) .hero-title { font-size: clamp(1.9rem, 1.5rem + 1.8vw, 2.625rem); line-height: 1.45; letter-spacing: 0; }
   .hero-ar { inline-size: fit-content; margin-block-start: 0.35rem; color: var(--label); font-size: 1.15rem; line-height: 1.8; }
   .hero-lede {
     margin-block-start: var(--space-s); max-inline-size: 46ch;
