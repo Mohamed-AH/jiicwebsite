@@ -76,37 +76,28 @@ html:lang(ml) b, html:lang(ml) strong { font-weight: 700; }
 /* ---------- Type ---------- */
 h1, h2, h3, h4, .display {
   font-family: var(--font-display);
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   color: var(--heading);
 }
 h1 { font-size: var(--step-4); }
-h2 { font-size: var(--step-2); }
+h2 { font-size: var(--step-3); }
 h3 { font-size: var(--step-1); line-height: 1.4; font-weight: 600; }
 h4 { font-size: var(--step-0); font-weight: 600; letter-spacing: 0; }
 small, .meta { font-size: var(--step--1); color: var(--fg-muted); }
-/* Small section label: gold-ink caps with a short rule and a dot either side */
+/* Small section label: a soft teal pill above the heading */
 .eyebrow {
+  display: inline-flex; align-items: center; inline-size: fit-content;
+  padding: 0.3em 0.9em; border-radius: var(--radius-pill);
+  background: var(--green-100); color: var(--label);
   font-family: var(--font-body);
   font-size: var(--step--2);
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--label);
+  letter-spacing: 0.01em;
 }
-.label-orn {
-  display: inline-flex; align-items: center; gap: 0.55rem;
-}
-.label-orn::before, .label-orn::after {
-  content: ""; inline-size: 1.75rem; block-size: 7px; flex: none;
-  background:
-    radial-gradient(circle, currentColor 2.6px, transparent 3px) 100% 50% / 7px 7px no-repeat,
-    linear-gradient(currentColor, currentColor) 0 50% / calc(100% - 9px) 1px no-repeat;
-  opacity: 0.85;
-}
-.label-orn::after { transform: scaleX(-1); }
-html:lang(ml) .eyebrow { font-family: var(--font-ml); font-size: 0.95rem; font-weight: 700; }
+.label-orn { display: inline-flex; align-items: center; }
+html:lang(ml) .eyebrow { font-family: var(--font-ml); font-size: 0.9rem; font-weight: 700; padding: 0.25em 0.95em 0.15em; }
 strong, b { font-weight: 700; }
 
 a {
@@ -152,17 +143,17 @@ a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
   --btn-fg: var(--on-accent);
   display: inline-flex; align-items: center; justify-content: center; gap: 0.55em;
   min-block-size: 46px; padding: 0.7em 1.35em;
-  border: 1.5px solid var(--btn-bg); border-radius: var(--radius-pill);
+  border: 1px solid var(--btn-bg); border-radius: var(--radius-s);
   background: var(--btn-bg); color: var(--btn-fg);
   font-family: inherit; font-weight: 600; font-size: var(--step--1); letter-spacing: 0;
   text-decoration: none; line-height: 1.2;
   transition: background-color 180ms var(--ease-out), color 180ms, transform 180ms var(--ease-out), box-shadow 180ms;
-  box-shadow: 0 4px 12px -6px color-mix(in oklab, var(--btn-bg) 60%, transparent);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 8%), 0 6px 14px -8px color-mix(in oklab, var(--btn-bg) 70%, transparent);
 }
 .btn:hover { --btn-bg: var(--accent-hover); color: var(--btn-fg); transform: translateY(-1px); }
 .btn:active { transform: translateY(1px); box-shadow: none; }
 .btn svg { inline-size: 1.15em; block-size: 1.15em; flex: none; }
-.btn-ghost { --btn-bg: transparent; --btn-fg: var(--heading); border-color: var(--rule-strong); box-shadow: none; }
+.btn-ghost { --btn-bg: var(--bg-raised); --btn-fg: var(--heading); border-color: var(--line); box-shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 4px 10px -6px rgb(15 23 42 / 12%); }
 .btn-ghost:hover { --btn-bg: var(--green-100); --btn-fg: var(--heading); border-color: var(--accent); }
 .on-green .btn-ghost, .btn-ghost.on-green { --btn-fg: var(--on-green); border-color: rgb(var(--brass-rgb) / 70%); }
 .on-green .btn-ghost:hover { --btn-bg: rgb(var(--brass-rgb) / 18%); --btn-fg: var(--on-green); }
@@ -197,7 +188,7 @@ a:hover { color: var(--link-hover); text-decoration-color: currentColor; }
   color: var(--on-green);
 }
 .on-green :is(h1, h2, h3, h4) { color: var(--on-green); }
-.on-green .eyebrow { color: var(--brass); }
+.on-green .eyebrow { color: var(--brass-200); background: rgb(var(--on-green-rgb) / 10%); }
 
 /* A white card with a hairline and a soft shadow */
 .card {

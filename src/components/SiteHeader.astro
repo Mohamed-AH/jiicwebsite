@@ -218,34 +218,45 @@ const mobile = site.mobiles[0];
     .header-actions { gap: 0.4rem; }
     .lang-switch { padding-inline: 0.7rem; }
   }
-  /* Navy and Gold preview: a navy header with white capitals, a gold line under the current section,
-     and the English name first (the header speaks English, the pages Malayalam) */
-  .topbar { background: var(--green-950); border-block-end: 1px solid rgb(255 255 255 / 10%); }
+  /* Teal Academy preview: a light header that floats as a rounded white bar,
+     plain dark menu words with a teal line under the current section, and the English name first */
+  .topbar { background: var(--bg-sunk); color: var(--fg-muted); border-block-end: 1px solid var(--line); }
+  .tb-dot { background: var(--accent); }
+  .tb-phone { color: var(--heading); }
+  .tb-phone :global(svg) { color: var(--accent); }
+  .tb-phone:hover { color: var(--accent); }
+  .tb-social a { background: var(--green-100); color: var(--accent); }
+  .tb-social a:hover { background: var(--accent); color: var(--on-accent); }
   .site-header {
-    background: var(--green-900); border-block-end: 0;
+    background: transparent; border-block-end: 0; box-shadow: none;
     -webkit-backdrop-filter: none; backdrop-filter: none;
-    box-shadow: 0 8px 24px -16px rgb(var(--green-950-rgb) / 60%);
+    padding-block: 0.6rem;
   }
-  .lockup, .lockup:hover { color: #fff; }
-  .lockup :global(.lockup-emblem) { background: #fff; border-radius: 50%; padding: 3px; }
-  :global(.site-header:lang(en)) .lockup-en { color: #fff; }
-  :global(.site-header:lang(en)) .lockup-ml { color: var(--on-green-muted); }
-  :global(.site-header:lang(ml)) .lockup-ml { color: #fff; }
-  :global(.site-header:lang(ml)) .lockup-en { color: var(--brass); }
+  .header-row {
+    background: rgb(var(--bg-rgb) / 92%);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+    border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 10px 30px -18px rgb(15 23 42 / 25%);
+    padding-inline: clamp(0.75rem, 0.5rem + 1vw, 1.25rem);
+  }
+  @media (min-width: 1080px) { .header-row { min-block-size: 4.25rem; } }
+  .lockup, .lockup:hover { color: var(--heading); }
+  :global(.site-header:lang(en)) .lockup-en { color: var(--heading); }
+  :global(.site-header:lang(en)) .lockup-ml { color: var(--accent); }
+  :global(.site-header:lang(ml)) .lockup-ml { color: var(--heading); }
+  :global(.site-header:lang(ml)) .lockup-en { color: var(--accent); }
   .nav-item > a {
-    color: rgb(255 255 255 / 88%); font-family: var(--font-body); font-size: 0.94rem; font-weight: 500; letter-spacing: 0;
+    color: var(--fg); font-family: var(--font-body); font-size: 0.95rem; font-weight: 500; letter-spacing: 0;
   }
-  .nav-item > a::after { block-size: 2px; inset-block-end: 8px; background: var(--brass); border-radius: 2px; }
-  .nav-item > a:hover, .nav-item > a.here { color: #fff; }
-  .submenu { background: var(--green-950); border-color: rgb(255 255 255 / 12%); }
-  .submenu a { color: #fff; }
-  .submenu a:hover { background: rgb(255 255 255 / 8%); color: #fff; }
-  .submenu a[aria-current="page"] { background: rgb(255 255 255 / 8%); color: var(--brass); }
-  .theme-toggle { color: #fff; border-color: rgb(255 255 255 / 28%); }
-  .theme-toggle:hover { background: rgb(255 255 255 / 10%); border-color: var(--brass); }
-  .site-header :global(.admissions-btn) { --btn-bg: var(--brass); --btn-fg: var(--green-950); border-color: var(--brass); color: var(--green-950); }
-  .site-header :global(.admissions-btn:hover) { --btn-bg: var(--brass-200); background: var(--brass-200); }
-  .site-header :global(.admissions-btn .lamp) { background: var(--green-950); }
+  .nav-item > a::after { block-size: 2px; inset-block-end: 8px; background: var(--accent); border-radius: 2px; }
+  .nav-item > a:hover, .nav-item > a.here { color: var(--accent); }
+  .theme-toggle { color: var(--heading); border-color: var(--line); }
+  .theme-toggle:hover { background: var(--green-100); border-color: var(--accent); }
+  .site-header :global(.admissions-btn) { border-radius: var(--radius-s); }
+  .site-header :global(.admissions-btn .lamp) { background: var(--brass); }
+  @media (max-width: 700px) {
+    .site-header { padding-block: 0.45rem; }
+  }
   /* English header: on narrow screens keep the English name and drop the Malayalam line */
   @media (min-width: 1080px) and (max-width: 1279px) {
     :global(.site-header:lang(en)) .lockup-en { display: block; }

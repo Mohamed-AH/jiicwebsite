@@ -1,54 +1,54 @@
 /*
- * JIIC design tokens: "Navy and Gold" preview (17 Dec 2026).
+ * JIIC design tokens: "Teal Academy" preview (28 Dec 2026).
+ * A light, airy look: white page, near-black headings, one deep teal accent and a warm amber for small highlights.
  * The variable names still say green and brass so every component follows without changes:
- * green-* now holds navy and blue, brass holds gold.
- * Gold is used only on navy, or as a gold fill with navy text, never as text on white (1.5:1).
- * Contrast (light): white on navy 13:1, gold on navy 8.6:1, navy on gold 8.6:1,
- * link blue on white 6.0:1, captions on white 6.3:1, light-blue arrows on navy 5.4:1.
+ * green-* holds teal, brass holds amber.
+ * Contrast (light): headings on white 17:1, teal links and buttons on white 5.5:1,
+ * white on teal buttons 5.5:1, captions on white 5.9:1, amber on deep teal 7.4:1.
  */
 :root {
   color-scheme: light;
 
   /* Core palette */
-  --ink: #1c2333;          /* body text */
-  --green-950: #121b3d;
-  --green-900: #1f2f5c;    /* navy: brand, header, headings, footer */
-  --green-800: #273a6e;
-  --green-700: #174a99;
-  --green-600: #1d5fc4;    /* blue: buttons and links, 6.0:1 on white */
-  --green-200: #cdd8f0;
-  --green-100: #e8eef9;
-  --laterite: #b4532f;     /* live and today markers only */
-  --laterite-700: #96421f;
-  --laterite-300: #e58a63;
-  --brass: #ffcd00;        /* gold: on navy only, or as a fill with navy text */
-  --brass-200: #ffe680;
-  --brass-ink: #1d5fc4;    /* small labels on white are blue, never gold */
+  --ink: #1f2a2e;          /* body text */
+  --green-950: #062a28;
+  --green-900: #0b3b38;    /* deep teal: dark bands, live card, menu sheet */
+  --green-800: #0f4c48;
+  --green-700: #115e59;
+  --green-600: #0f766e;    /* teal: buttons and links, 5.5:1 on white */
+  --green-200: #c6e8e3;
+  --green-100: #e7f5f3;
+  --laterite: #c2410c;     /* live and today markers only */
+  --laterite-700: #9a3412;
+  --laterite-300: #fb923c;
+  --brass: #f5b83d;        /* amber: on deep teal, or as a fill with dark text */
+  --brass-200: #fcd98a;
+  --brass-ink: #0f766e;    /* small labels on white are teal */
   --paper: #ffffff;        /* page */
   --paper-2: #ffffff;      /* cards */
-  --paper-3: #f3f5f9;      /* light grey-blue bands */
-  --dust: #566079;         /* captions and meta, 6.3:1 on white */
+  --paper-3: #f4faf9;      /* faint teal bands */
+  --dust: #5b676b;         /* captions and meta, 5.9:1 on white */
   --on-green: #ffffff;
-  --on-green-muted: #c9d1e6;
+  --on-green-muted: #bfe1dc;
 
   /* The same colours as red-green-blue channels, so tints work on older phones too
      (iOS 15 has no color-mix): rgb(var(--brass-rgb) / 20%) */
-  --brass-rgb: 255 205 0;
-  --green-950-rgb: 18 27 61;
-  --green-900-rgb: 31 47 92;
+  --brass-rgb: 245 184 61;
+  --green-950-rgb: 6 42 40;
+  --green-900-rgb: 11 59 56;
   --on-green-rgb: 255 255 255;
-  --laterite-rgb: 180 83 47;
-  --accent-rgb: 29 95 196;
+  --laterite-rgb: 194 65 12;
+  --accent-rgb: 15 118 110;
   --bg-rgb: 255 255 255;
-  --mix-green-paper: #dbe2f0;
-  --mix-brass-paper: #fff3c4;
+  --mix-green-paper: #d5ebe8;
+  --mix-brass-paper: #fdf0d2;
 
-  /* Semantic aliases: components use these, themes swap them */
+/* Semantic aliases: components use these, themes swap them */
   --bg: var(--paper);
   --bg-raised: var(--paper-2);
   --bg-sunk: var(--paper-3);
   --fg: var(--ink);
-  --heading: var(--green-900);
+  --heading: #0d1a1c;
   --fg-muted: var(--dust);
   --link: var(--green-600);
   --link-hover: var(--green-900);
@@ -56,17 +56,17 @@
   --accent-hover: var(--green-700);
   --on-accent: #ffffff;
   --label: var(--brass-ink);
-  --line: rgb(var(--green-900-rgb) / 10%);
+  --line: #e4ebea;
   --rule: rgb(var(--green-900-rgb) / 14%);
   --rule-strong: rgb(var(--green-900-rgb) / 32%);
   --focus: var(--brass);
   --field: #ffffff;
 
   /* Type families */
-  --font-display: "Poppins", "Manjari", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "Poppins", "Manjari", ui-sans-serif, system-ui, sans-serif;
-  --font-ml: "Manjari", "Poppins", "Noto Sans Malayalam", sans-serif;
-  --font-ml-display: "Manjari", "Poppins", "Noto Sans Malayalam", sans-serif;
+  --font-display: "Figtree", "Manjari", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Figtree", "Manjari", ui-sans-serif, system-ui, sans-serif;
+  --font-ml: "Manjari", "Figtree", "Noto Sans Malayalam", sans-serif;
+  --font-ml-display: "Manjari", "Figtree", "Noto Sans Malayalam", sans-serif;
   --font-ar: "Amiri", "Noto Naskh Arabic", serif;
   --font-kufi: "Reem Kufi", "Amiri", sans-serif;
 
@@ -77,9 +77,9 @@
   --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
   --step-1: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
   --step-2: clamp(1.375rem, 1.2rem + 0.8vw, 1.75rem);
-  --step-3: clamp(1.625rem, 1.3rem + 1.3vw, 2.125rem);
+  --step-3: clamp(1.75rem, 1.35rem + 1.6vw, 2.5rem);
   --step-4: clamp(1.75rem, 1.35rem + 1.7vw, 2.5rem);
-  --step-5: clamp(2rem, 1.4rem + 2.6vw, 3rem);
+  --step-5: clamp(2.25rem, 1.4rem + 3.6vw, 4rem);
 
   /* Space */
   --space-3xs: 0.25rem;
@@ -93,12 +93,12 @@
 
   --measure: 68ch;
   --wrap: 76rem;
-  --radius: 12px;
-  --radius-s: 8px;
-  --radius-l: 20px;
+  --radius: 14px;
+  --radius-s: 10px;
+  --radius-l: 18px;
   --radius-pill: 999px;
-  --shadow-1: 0 1px 2px rgb(var(--green-950-rgb) / 4%), 0 8px 24px -12px rgb(var(--green-950-rgb) / 14%);
-  --shadow-2: 0 2px 6px rgb(var(--green-950-rgb) / 8%), 0 24px 48px -20px rgb(var(--green-950-rgb) / 30%);
+  --shadow-1: 0 1px 2px rgb(15 23 42 / 4%), 0 4px 14px -6px rgb(15 23 42 / 8%);
+  --shadow-2: 0 2px 6px rgb(15 23 42 / 6%), 0 18px 40px -18px rgb(15 23 42 / 22%);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-lamp: cubic-bezier(0.45, 0, 0.55, 1);
@@ -109,48 +109,48 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="day"]) {
     color-scheme: dark;
-    --ink: #e6e9f2;
-    --paper: #0d1430;
-    --paper-2: #141d40;
-    --paper-3: #10183a;
-    --green-600: #8fb4ff;
-    --green-700: #b3ccff;
-    --green-100: #1b2650;
-    --brass-ink: #ffd84d;
-    --dust: #a9b1c8;
-    --heading: #f2f4fa;
-    --link-hover: #cfe0ff;
-    --on-accent: #0d1430;
-    --line: rgb(230 233 242 / 12%);
-    --rule: rgb(230 233 242 / 16%);
-    --rule-strong: rgb(230 233 242 / 34%);
-    --accent-rgb: 143 180 255;
-    --bg-rgb: 13 20 48;
-    --mix-green-paper: #8d9bbf;
-    --mix-brass-paper: #3a3a22;
-    --field: #141d40;
+    --ink: #e3eeec;
+    --paper: #0a1615;
+    --paper-2: #10201f;
+    --paper-3: #0d1c1b;
+    --green-600: #5eead4;
+    --green-700: #99f6e4;
+    --green-100: #12302d;
+    --brass-ink: #5eead4;
+    --dust: #a3b8b5;
+    --heading: #f1f7f6;
+    --link-hover: #ccfbf1;
+    --on-accent: #062a28;
+    --line: rgb(227 238 236 / 11%);
+    --rule: rgb(227 238 236 / 16%);
+    --rule-strong: rgb(227 238 236 / 34%);
+    --accent-rgb: 94 234 212;
+    --bg-rgb: 10 22 21;
+    --mix-green-paper: #7fa9a3;
+    --mix-brass-paper: #3a3220;
+    --field: #10201f;
   }
 }
 :root[data-theme="isha"] {
   color-scheme: dark;
-  --ink: #e6e9f2;
-  --paper: #0d1430;
-  --paper-2: #141d40;
-  --paper-3: #10183a;
-  --green-600: #8fb4ff;
-  --green-700: #b3ccff;
-  --green-100: #1b2650;
-  --brass-ink: #ffd84d;
-  --dust: #a9b1c8;
-  --heading: #f2f4fa;
-  --link-hover: #cfe0ff;
-  --on-accent: #0d1430;
-  --line: rgb(230 233 242 / 12%);
-  --rule: rgb(230 233 242 / 16%);
-  --rule-strong: rgb(230 233 242 / 34%);
-  --accent-rgb: 143 180 255;
-  --bg-rgb: 13 20 48;
-  --mix-green-paper: #8d9bbf;
-  --mix-brass-paper: #3a3a22;
-  --field: #141d40;
+  --ink: #e3eeec;
+  --paper: #0a1615;
+  --paper-2: #10201f;
+  --paper-3: #0d1c1b;
+  --green-600: #5eead4;
+  --green-700: #99f6e4;
+  --green-100: #12302d;
+  --brass-ink: #5eead4;
+  --dust: #a3b8b5;
+  --heading: #f1f7f6;
+  --link-hover: #ccfbf1;
+  --on-accent: #062a28;
+  --line: rgb(227 238 236 / 11%);
+  --rule: rgb(227 238 236 / 16%);
+  --rule-strong: rgb(227 238 236 / 34%);
+  --accent-rgb: 94 234 212;
+  --bg-rgb: 10 22 21;
+  --mix-green-paper: #7fa9a3;
+  --mix-brass-paper: #3a3220;
+  --field: #10201f;
 }

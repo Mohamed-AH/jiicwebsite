@@ -17,7 +17,14 @@ const group = (href: string) => mainNav.find((n) => n.href === href)?.children ?
 const quick = [...group("/classes/"), ...group("/videos/"), { label: t.admissions, ml: t.admissions, href: "/admissions/" }, ...group("/about/").filter((c) => c.href !== "/about/")];
 const education = group("/learn/");
 ---
-<footer class="site-footer on-green" lang={lang}>
+<footer class="site-footer" lang={lang}>
+  <div class="wrap">
+    <div class="f-cta on-green">
+      <h2 class="f-cta-title">{t.fCtaTitle}</h2>
+      <p class="f-cta-lede">{t.fCtaLede}</p>
+      <a class="btn f-cta-btn" href={lp(linkLang, "/classes/")}>{t.fCtaBtn}<Icon name="arrow" size={18} /></a>
+    </div>
+  </div>
   <div class="wrap footer-grid">
     <div class="footer-brand">
       <div class="f-lockup">
@@ -135,4 +142,38 @@ const education = group("/learn/");
     margin-block-start: var(--space-l); padding-block-start: var(--space-s);
     border-block-start: 1px solid rgb(var(--on-green-rgb) / 14%); font-size: var(--step--1); color: var(--on-green-muted);
   }
+  /* Teal Academy preview: a teal gradient call-out band, then a light footer with plain grey links */
+  .site-footer {
+    background: var(--bg); color: var(--fg);
+    border-block-start: 1px solid var(--line);
+    padding-block: 0 var(--space-m); overflow: visible;
+  }
+  .site-footer::before, .site-footer::after { display: none; }
+  .f-cta {
+    display: grid; justify-items: center; text-align: center; gap: 0.85rem;
+    margin-block: calc(-1 * var(--space-xl)) var(--space-xl);
+    padding: clamp(2.25rem, 1.6rem + 3vw, 4rem) clamp(1.25rem, 1rem + 2vw, 3rem);
+    border-radius: var(--radius-l);
+    background:
+      radial-gradient(60% 120% at 100% 0%, rgb(var(--brass-rgb) / 26%), transparent 60%),
+      linear-gradient(120deg, #115e59, #0f766e 55%, #14958a);
+    box-shadow: 0 24px 48px -28px rgb(var(--accent-rgb) / 70%);
+  }
+  .f-cta-title { font-size: var(--step-3); color: #fff; }
+  .f-cta-lede { max-inline-size: 52ch; color: rgb(255 255 255 / 88%); font-size: var(--step-0); line-height: 1.7; }
+  .f-cta-btn { --btn-bg: #fff; --btn-fg: #0f4c48; margin-block-start: 0.5rem; border-color: #fff; }
+  .f-cta-btn:hover { --btn-bg: #f0fbf9; --btn-fg: #0b3b38; }
+  .f-name { color: var(--heading); }
+  .f-alt { color: var(--accent); }
+  .f-tag, .f-ar { color: var(--fg-muted); }
+  .f-head { color: var(--heading); font-size: var(--step-0); padding-block-end: 0; }
+  .f-head::after { display: none; }
+  .f-list a, address, .f-action { color: var(--fg-muted); }
+  .f-list a:hover, .f-action:hover { color: var(--accent); }
+  .f-action { color: var(--heading); }
+  .f-links a::before { display: none; }
+  .f-list :global(svg), .f-action :global(svg) { color: var(--accent); }
+  .f-social a { background: var(--green-100); color: var(--accent); }
+  .f-social a:hover { background: var(--accent); color: var(--on-accent); }
+  .footer-base { border-block-start-color: var(--line); color: var(--fg-muted); }
 </style>
